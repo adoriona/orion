@@ -1,0 +1,11 @@
+{
+  "name": "@adoriona/orion-dom",
+  "version": "0.0.1",
+  "description": "Orion's minimal DOM, the API every framework adapter talks to",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "sideEffects": true
+}

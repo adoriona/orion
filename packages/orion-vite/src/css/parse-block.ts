@@ -1,0 +1,51 @@
+import { expandDeclaration } from "./expand-declaration.ts";
+import { catchLintError } from "./lint-error.ts";
+import { expectedDeclaration } from "./messages.ts";
+import { parseSelector } from "./parse-selector.ts";
+import type { Compound, Declaration, Reporter } from "./types.ts";
+
+const leadingSpace = (text: string): number => text.length - text.trimStart().length;
+
+export function parseSelectorList(text: string, offset: number, report: Reporter): Compound[][] {
+  const selectors: Compound[][] = [];
+  let at = offset;
+  for (const part of text.split(",")) {
+    const start = at + leadingSpace(part);
+    catchLintError(
+      () => selectors.push(parseSelector(part)),
+      (message) => report(message, start),
+    );
+    at += part.length + 1;
+  }
+  return selectors;
+}
+
+function parseDeclaration(chunk: string, at: number, report: Reporter): Declaration[] {
+  const colon = chunk.indexOf(":");
+  if (colon < 0) {
+    report(expectedDeclaration(chunk.trim()), at);
+    return [];
+  }
+  const prop = chunk.slice(0, colon).trim().toLowerCase();
+  let declarations: Declaration[] = [];
+  catchLintError(
+    () => (declarations = expandDeclaration(prop, chunk.slice(colon + 1))),
+    (message) => report(message, at),
+  );
+  return declarations;
+}
+
+export function parseDeclarationList(
+  text: string,
+  offset: number,
+  report: Reporter,
+): Declaration[] {
+  const declarations: Declaration[] = [];
+  let at = offset;
+  for (const chunk of text.split(";")) {
+    const start = at + leadingSpace(chunk);
+    at += chunk.length + 1;
+    if (chunk.trim()) declarations.push(...parseDeclaration(chunk, start, report));
+  }
+  return declarations;
+}

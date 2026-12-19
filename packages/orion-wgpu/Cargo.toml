@@ -1,0 +1,16 @@
+[package]
+name = "orion-wgpu"
+description = "Orion reference renderer on wgpu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+orion-core.workspace = true
+wgpu.workspace = true
+
+[lints]
+workspace = true

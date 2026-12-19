@@ -1,0 +1,191 @@
+use std::collections::HashMap;
+
+use slotmap::{SlotMap, new_key_type};
+
+use crate::error::Error;
+use crate::messages;
+use crate::style::ComputedStyle;
+
+pub type NodeId = u32;
+
+new_key_type! {
+    pub(crate) struct NodeKey;
+}
+
+pub(crate) enum NodeKind {
+    Element(Element),
+    Text(String),
+}
+
+#[derive(Default)]
+pub(crate) struct Element {
+    pub tag: String,
+    pub id: Option<String>,
+    pub classes: Vec<String>,
+    pub attributes: Vec<(String, String)>,
+}
+
+pub(crate) struct Node {
+    pub js_id: NodeId,
+    pub kind: NodeKind,
+    pub parent: Option<NodeKey>,
+    pub children: Vec<NodeKey>,
+    pub style: ComputedStyle,
+    pub layout: Option<taffy::NodeId>,
+}
+
+pub(crate) struct Document {
+    nodes: SlotMap<NodeKey, Node>,
+    ids: HashMap<NodeId, NodeKey>,
+    root: NodeKey,
+}
+
+impl Document {
+    pub fn new() -> Self {
+        let mut doc = Self {
+            nodes: SlotMap::with_key(),
+            ids: HashMap::new(),
+            root: NodeKey::default(),
+        };
+        let root = doc
+            .create(
+                crate::ROOT_ID,
+                NodeKind::Element(Element {
+                    tag: "root".into(),
+                    ..Default::default()
+                }),
+            )
+            .expect("fresh document");
+        doc.root = root;
+        doc
+    }
+
+    pub fn root(&self) -> NodeKey {
+        self.root
+    }
+
+    pub fn len(&self) -> usize {
+        self.nodes.len()
+    }
+
+    pub fn key(&self, id: NodeId) -> Option<NodeKey> {
+        self.ids.get(&id).copied()
+    }
+
+    pub fn require(&self, id: NodeId) -> Result<NodeKey, Error> {
+        self.key(id)
+            .ok_or_else(|| Error::new(messages::unknown_node(id)))
+    }
+
+    pub fn get(&self, key: NodeKey) -> &Node {
+        &self.nodes[key]
+    }
+
+    pub fn get_mut(&mut self, key: NodeKey) -> &mut Node {
+        &mut self.nodes[key]
+    }
+
+    pub fn create(&mut self, js_id: NodeId, kind: NodeKind) -> Result<NodeKey, Error> {
+        if self.ids.contains_key(&js_id) {
+            return Err(Error::new(messages::node_exists(js_id)));
+        }
+        let key = self.nodes.insert(Node {
+            js_id,
+            kind,
+            parent: None,
+            children: Vec::new(),
+            style: ComputedStyle::default(),
+            layout: None,
+        });
+        self.ids.insert(js_id, key);
+        Ok(key)
+    }
+
+    pub fn insert_before(
+        &mut self,
+        parent: NodeKey,
+        child: NodeKey,
+        before: Option<NodeKey>,
+    ) -> Result<(), Error> {
+        if matches!(self.nodes[parent].kind, NodeKind::Text(_)) {
+            return Err(Error::new(messages::TEXT_NODE_CHILDREN));
+        }
+        if child == self.root || self.is_ancestor(child, parent) {
+            return Err(Error::new(messages::INSERT_CYCLE));
+        }
+        self.detach(child);
+        let siblings = &mut self.nodes[parent].children;
+        let index = match before {
+            Some(reference) => siblings
+                .iter()
+                .position(|&k| k == reference)
+                .ok_or_else(|| Error::new(messages::REFERENCE_NOT_CHILD))?,
+            None => siblings.len(),
+        };
+        siblings.insert(index, child);
+        self.nodes[child].parent = Some(parent);
+        Ok(())
+    }
+
+    pub fn remove_child(
+        &mut self,
+        parent: NodeKey,
+        child: NodeKey,
+    ) -> Result<Vec<(NodeKey, Node)>, Error> {
+        if self.nodes[child].parent != Some(parent) {
+            return Err(Error::new(messages::NOT_CHILD));
+        }
+        self.detach(child);
+        let mut freed = Vec::new();
+        let mut stack = vec![child];
+        while let Some(key) = stack.pop() {
+            if let Some(node) = self.nodes.remove(key) {
+                self.ids.remove(&node.js_id);
+                stack.extend(node.children.iter().copied());
+                freed.push((key, node));
+            }
+        }
+        Ok(freed)
+    }
+
+    fn detach(&mut self, child: NodeKey) {
+        if let Some(old) = self.nodes[child].parent.take() {
+            self.nodes[old].children.retain(|&k| k != child);
+        }
+    }
+
+    pub fn is_ancestor(&self, ancestor: NodeKey, mut node: NodeKey) -> bool {
+        loop {
+            if node == ancestor {
+                return true;
+            }
+            match self.nodes[node].parent {
+                Some(parent) => node = parent,
+                None => return false,
+            }
+        }
+    }
+
+    pub fn text_content(&self, key: NodeKey) -> String {
+        let mut out = String::new();
+        let mut stack = vec![key];
+        while let Some(k) = stack.pop() {
+            let node = &self.nodes[k];
+            if let NodeKind::Text(text) = &node.kind {
+                out.push_str(text);
+            }
+            stack.extend(node.children.iter().rev().copied());
+        }
+        out
+    }
+
+    pub fn preorder(&self) -> Vec<NodeKey> {
+        let mut order = Vec::with_capacity(self.nodes.len());
+        let mut stack = vec![self.root];
+        while let Some(key) = stack.pop() {
+            order.push(key);
+            stack.extend(self.nodes[key].children.iter().rev().copied());
+        }
+        order
+    }
+}

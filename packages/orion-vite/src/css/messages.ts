@@ -1,0 +1,64 @@
+const LATER = "is part of the CSS contract but not implemented yet in O0";
+
+export const later = (subject: string): string => `${subject} ${LATER}`;
+
+export const UNSUPPORTED_PROPERTIES = new Map<string, string>([
+  ["float", "float is not supported; use display: flex"],
+  ["clear", "clear is not supported; use display: flex"],
+  ["columns", "multi-column layout is not supported; use display: grid or flex"],
+  ["column-count", "multi-column layout is not supported; use display: grid or flex"],
+  ["filter", "filter is not supported (optional in O4)"],
+  ["backdrop-filter", "backdrop-filter is not supported (optional in O4)"],
+  ["border-image", "border-image is not supported"],
+]);
+
+export const AUTO_NOT_VALID = "auto is not valid here";
+export const notALength = (token: string): string => `"${token}" is not a length`;
+export const PERCENT_NOT_VALID = "percentages are not valid here";
+export const physicalUnit = (unit: string): string =>
+  `physical unit ${unit} is not supported; use px`;
+
+export const badColor = (token: string): string => `bad color "${token}"`;
+export const unsupportedColor = (token: string): string =>
+  `"${token}" is not a supported color (use #hex, rgb(), rgba() or a basic name)`;
+export const notANumber = (token: string): string => `"${token}" is not a number`;
+
+export const IMPORTANT_UNSUPPORTED = "!important is not supported";
+export const VAR_CALC_LATER = later("var() and calc()");
+export const takesOneValue = (prop: string): string => `${prop} takes one value`;
+export const takesOneToFour = (prop: string): string => `${prop} takes 1 to 4 values`;
+export const GAP_ARITY = "gap takes 1 or 2 values";
+export const PER_CORNER_RADIUS_LATER = later("per-corner border-radius");
+export const unsupportedKeyword = (prop: string, keyword: string): string =>
+  `${prop}: "${keyword}" is not supported`;
+export const DISPLAY_GRID_LATER = later("display: grid");
+export const unsupportedDisplay = (keyword: string): string =>
+  `display: ${keyword} is not supported; use flex, grid or block`;
+export const unsupportedPosition = (keyword: string): string =>
+  `position: ${keyword} is not supported yet; use relative or absolute`;
+export const unsupportedBorderStyleProperty = (keyword: string): string =>
+  `border-style: ${keyword} is not supported; only solid`;
+export const unsupportedBorderStyle = (keyword: string): string =>
+  `border style ${keyword} is not supported; only solid`;
+export const BACKGROUND_LAYERS_LATER = `${later("background with images or layers")}; use background-color`;
+export const PER_SIDE_BORDER_LATER = later("per-side border");
+export const unknownProperty = (prop: string): string =>
+  `unknown or unsupported property "${prop}"`;
+
+export const EMPTY_SELECTOR = "empty selector";
+export const SIBLING_COMBINATORS = "sibling combinators (+, ~) are not supported";
+export const PSEUDO_ELEMENTS = "pseudo-elements are not supported (planned for O4)";
+export const ATTRIBUTE_SELECTORS_LATER = later("attribute selectors");
+export const HAS_UNSUPPORTED = ":has() is not supported";
+export const SELECTOR_STARTS_WITH_CHILD = "selector cannot start with >";
+export const SELECTOR_ENDS_WITH_CHILD = "selector cannot end with >";
+export const pseudoClassLater = (name: string): string => later(`:${name}`);
+export const unsupportedPseudoClass = (name: string): string => `:${name} is not supported`;
+export const unparsableSelector = (part: string): string => `cannot parse selector "${part}"`;
+
+export const atRuleLater = (name: string): string => later(`at-rule ${name}`);
+export const EXPECTED_OPEN_BRACE = "expected {";
+export const MISSING_CLOSE_BRACE = "missing }";
+export const NESTED_RULES = "nested rules are not supported";
+export const expectedDeclaration = (chunk: string): string =>
+  `expected "property: value" in "${chunk}"`;

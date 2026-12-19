@@ -1,0 +1,118 @@
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Side {
+    Top,
+    Right,
+    Bottom,
+    Left,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Axis {
+    Width,
+    Height,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Property {
+    Display,
+    Position,
+    FlexDirection,
+    FlexWrap,
+    JustifyContent,
+    AlignItems,
+    AlignSelf,
+    AlignContent,
+    FlexGrow,
+    FlexShrink,
+    FlexBasis,
+    Size(Axis),
+    MinSize(Axis),
+    MaxSize(Axis),
+    Margin(Side),
+    Padding(Side),
+    BorderWidth(Side),
+    Inset(Side),
+    Gap(Axis),
+    BackgroundColor,
+    Color,
+    BorderColor,
+    BorderRadius,
+    FontSize,
+    LineHeight,
+    TextAlign,
+    Opacity,
+}
+
+const SINGLE: &[(&str, Property)] = &[
+    ("display", Property::Display),
+    ("position", Property::Position),
+    ("flex-direction", Property::FlexDirection),
+    ("flex-wrap", Property::FlexWrap),
+    ("justify-content", Property::JustifyContent),
+    ("align-items", Property::AlignItems),
+    ("align-self", Property::AlignSelf),
+    ("align-content", Property::AlignContent),
+    ("flex-grow", Property::FlexGrow),
+    ("flex-shrink", Property::FlexShrink),
+    ("flex-basis", Property::FlexBasis),
+    ("background-color", Property::BackgroundColor),
+    ("color", Property::Color),
+    ("border-color", Property::BorderColor),
+    ("border-radius", Property::BorderRadius),
+    ("font-size", Property::FontSize),
+    ("line-height", Property::LineHeight),
+    ("text-align", Property::TextAlign),
+    ("opacity", Property::Opacity),
+    ("row-gap", Property::Gap(Axis::Height)),
+    ("column-gap", Property::Gap(Axis::Width)),
+];
+
+const SIDES: &[(&str, Side)] = &[
+    ("top", Side::Top),
+    ("right", Side::Right),
+    ("bottom", Side::Bottom),
+    ("left", Side::Left),
+];
+
+const AXES: &[(&str, Axis)] = &[("width", Axis::Width), ("height", Axis::Height)];
+
+fn find<T: Copy>(table: &[(&str, T)], name: &str) -> Option<T> {
+    table
+        .iter()
+        .find(|(key, _)| *key == name)
+        .map(|&(_, value)| value)
+}
+
+impl Property {
+    pub fn from_name(name: &str) -> Option<Self> {
+        find(SINGLE, name)
+            .or_else(|| Self::per_side(name))
+            .or_else(|| Self::per_axis(name))
+    }
+
+    fn per_side(name: &str) -> Option<Self> {
+        if let Some(side) = name.strip_prefix("margin-") {
+            return find(SIDES, side).map(Property::Margin);
+        }
+        if let Some(side) = name.strip_prefix("padding-") {
+            return find(SIDES, side).map(Property::Padding);
+        }
+        if let Some(side) = name
+            .strip_prefix("border-")
+            .and_then(|n| n.strip_suffix("-width"))
+        {
+            return find(SIDES, side).map(Property::BorderWidth);
+        }
+        find(SIDES, name).map(Property::Inset)
+    }
+
+    fn per_axis(name: &str) -> Option<Self> {
+        if let Some(axis) = name.strip_prefix("min-") {
+            return find(AXES, axis).map(Property::MinSize);
+        }
+        if let Some(axis) = name.strip_prefix("max-") {
+            return find(AXES, axis).map(Property::MaxSize);
+        }
+        find(AXES, name).map(Property::Size)
+    }
+}

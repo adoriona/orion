@@ -1,0 +1,84 @@
+use taffy::{Dimension, Size};
+
+use super::apply::apply;
+use super::computed::ComputedStyle;
+use super::property::Property;
+use super::selector::matches;
+use super::sheet::{Declaration, Rule, StyleSheet};
+use super::value::{Length, Value};
+use crate::dom::{Document, NodeKey, NodeKind};
+use crate::input::InputState;
+
+pub(crate) fn sheets_use_pointer_state(sheets: &[(String, StyleSheet)]) -> bool {
+    sheets.iter().any(|(_, sheet)| sheet.uses_pointer_state())
+}
+
+pub(crate) fn restyle(doc: &mut Document, sheets: &[(String, StyleSheet)], input: &InputState) {
+    for key in doc.preorder() {
+        let parent = doc
+            .get(key)
+            .parent
+            .map(|p| doc.get(p).style.clone())
+            .unwrap_or_default();
+        let style = match &doc.get(key).kind {
+            NodeKind::Text(_) => ComputedStyle::inherit(&parent),
+            NodeKind::Element(_) => {
+                let rules = matching_rules(doc, key, sheets, input);
+                let declarations = rules.iter().flat_map(|rule| &rule.declarations);
+                compute(&parent, declarations, key == doc.root())
+            }
+        };
+        doc.get_mut(key).style = style;
+    }
+}
+
+fn matching_rules<'a>(
+    doc: &Document,
+    key: NodeKey,
+    sheets: &'a [(String, StyleSheet)],
+    input: &InputState,
+) -> Vec<&'a Rule> {
+    let mut matched: Vec<(u32, usize, &Rule)> = sheets
+        .iter()
+        .flat_map(|(_, sheet)| &sheet.rules)
+        .enumerate()
+        .filter(|(_, rule)| matches(doc, key, &rule.selector, input))
+        .map(|(order, rule)| (rule.specificity, order, rule))
+        .collect();
+    matched.sort_by_key(|&(specificity, order, _)| (specificity, order));
+    matched.into_iter().map(|(_, _, rule)| rule).collect()
+}
+
+fn compute<'a>(
+    parent: &ComputedStyle,
+    declarations: impl Iterator<Item = &'a Declaration> + Clone,
+    is_root: bool,
+) -> ComputedStyle {
+    let mut style = ComputedStyle::inherit(parent);
+    for declaration in declarations
+        .clone()
+        .filter(|d| d.property == Property::FontSize)
+    {
+        style.font_size =
+            font_size(&declaration.value, parent.font_size).unwrap_or(style.font_size);
+    }
+    let em = style.font_size;
+    for declaration in declarations {
+        apply(&mut style, declaration, em);
+    }
+    if is_root {
+        style.layout.size = Size {
+            width: Dimension::percent(1.0),
+            height: Dimension::percent(1.0),
+        };
+    }
+    style
+}
+
+fn font_size(value: &Value, parent_size: f32) -> Option<f32> {
+    match value {
+        Value::Length(Length::Px(v)) | Value::Number(v) => Some(*v),
+        Value::Length(Length::Em(v) | Length::Percent(v)) => Some(v * parent_size),
+        _ => None,
+    }
+}

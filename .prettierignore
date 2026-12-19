@@ -1,0 +1,7 @@
+dist/
+node_modules/
+target/
+pnpm-lock.yaml
+packages/orion-preview/wasm/
+apps/docs/.vitepress/cache/
+apps/docs/.vitepress/dist/

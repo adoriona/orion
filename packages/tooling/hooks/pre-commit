@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+stop() {
+  echo "pre-commit: $1. The commit stops: fix it, stage it and commit again." >&2
+  exit 1
+}
+
+staged() {
+  git diff --cached --name-only --diff-filter=ACMRT -- "$@"
+}
+
+main() {
+  local root forbidden
+  local -a rust web
+  [[ "${ORION_SKIP_HOOK:-}" != "1" ]] || exit 0
+  root="$(git rev-parse --show-toplevel)"
+  cd "$root" || stop "the repository root could not be opened"
+  # shellcheck source=packages/tooling/hooks/policy.sh
+  source packages/tooling/hooks/policy.sh || stop "packages/tooling/hooks/policy.sh could not be read"
+
+  forbidden="$(policy_forbidden_staged)"
+  [[ -z "$forbidden" ]] || stop "these paths must not be committed: $forbidden"
+
+  mapfile -t rust < <(staged '*.rs')
+  if ((${#rust[@]} > 0)); then
+    rustfmt --edition 2024 --check "${rust[@]}" >/dev/null \
+      || stop "Rust files are not formatted (packages/tooling/dev.sh format)"
+  fi
+
+  mapfile -t web < <(staged '*.ts' '*.tsx' '*.js' '*.mjs' '*.css' '*.json' '*.md' '*.yml' '*.yaml')
+  if ((${#web[@]} > 0)); then
+    pnpm exec prettier --check --ignore-unknown "${web[@]}" >/dev/null \
+      || stop "web files are not formatted (packages/tooling/dev.sh format)"
+  fi
+}
+
+main "$@"

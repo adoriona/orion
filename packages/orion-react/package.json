@@ -1,0 +1,22 @@
+{
+  "name": "@adoriona/orion-react",
+  "version": "0.0.1",
+  "description": "React adapter for Orion (react-reconciler over the minimal DOM)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@adoriona/orion-dom": "workspace:*",
+    "react-reconciler": "0.34.0"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-reconciler": "^0.34.1",
+    "react": "19.3.1"
+  }
+}

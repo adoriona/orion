@@ -1,0 +1,52 @@
+[workspace]
+resolver = "3"
+members = [
+    "apps/demo",
+    "packages/orion-capi",
+    "packages/orion-core",
+    "packages/orion-js",
+    "packages/orion-wasm",
+    "packages/orion-wgpu",
+]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/adoriona/orion"
+rust-version = "1.88"
+
+[workspace.dependencies]
+orion-core = { path = "packages/orion-core" }
+orion-js = { path = "packages/orion-js" }
+orion-wgpu = { path = "packages/orion-wgpu" }
+bytemuck = { version = "1", features = ["derive"] }
+console_error_panic_hook = "0.1"
+fontdue = "0.9"
+png = "0.18"
+pollster = "0.4"
+rquickjs = "0.15"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+slotmap = "1"
+taffy = "0.17"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = "0.3"
+wgpu = "31"
+winit = "0.30"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+cognitive_complexity = "warn"
+too_many_lines = "warn"
+
+[profile.dev]
+debug = 0
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+debug = 0
+lto = "thin"

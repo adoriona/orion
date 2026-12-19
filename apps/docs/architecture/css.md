@@ -1,0 +1,74 @@
+# CSS subset
+
+Orion does not parse CSS at run time. `@adoriona/orion-vite` compiles each stylesheet into a typed
+style table when the UI is built (see [ADR 0004](../adr/0004-styles-compiled-at-build-time)).
+The same step is the lint: anything the core cannot draw is a build error with its line and
+column. Nothing is dropped silently.
+
+## Selectors
+
+| Supported                                          | Example                           |
+| -------------------------------------------------- | --------------------------------- |
+| Tag, class, id, universal                          | `button`, `.panel`, `#hud`, `*`   |
+| Compound                                           | `button.primary`                  |
+| Descendant and child combinators                   | `.panel .title`, `.row > .button` |
+| Selector lists                                     | `.a, .b`                          |
+| `:root` (the Orion root node)                      | `:root`                           |
+| `:hover`, `:active`, `:first-child`, `:last-child` | `.button:hover`                   |
+
+Not supported: sibling combinators (`+`, `~`), pseudo-elements (`::before`), `:has()`, and nested
+rules. Attribute selectors and `:focus`, `:focus-visible`, `:disabled`, `:checked`,
+`:nth-child`, `:not` are planned but not implemented yet.
+
+## Properties
+
+| Group                | Properties                                                                                                                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Display and position | `display` (`flex`, `block`, `none`), `position` (`relative`, `absolute`; `static` acts as `relative`), `top`, `right`, `bottom`, `left`, `inset`                                 |
+| Flexbox              | `flex-direction`, `flex-wrap`, `justify-content`, `align-content`, `align-items`, `align-self`, `flex`, `flex-grow`, `flex-shrink`, `flex-basis`, `gap`, `row-gap`, `column-gap` |
+| Box model            | `width`, `height`, `min-*` and `max-*`, `margin` and its sides, `padding` and its sides                                                                                          |
+| Borders              | `border`, `border-width` (1 to 4 values), `border-color`, `border-style` (`solid`, `none`), `border-radius` (one value)                                                          |
+| Color and effects    | `color`, `background-color`, `background` (a single color), `opacity`                                                                                                            |
+| Text                 | `font-size`, `line-height`, `text-align`                                                                                                                                         |
+
+## Values
+
+- Lengths: `px`, `%`, `em`, `rem` (16 px), and `0`. `auto` where CSS allows it.
+- Colors: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, and the names
+  `transparent`, `black`, `white`, `red`, `green`, `blue`, `yellow`, `orange`, `purple`, `gray`
+  and `grey`.
+- Numbers for `flex-grow`, `flex-shrink`, `opacity`, and unitless `line-height`.
+
+## Errors
+
+There are three kinds:
+
+- **Not in the subset**, with what to use instead: `float`, `clear`, multi-column layout,
+  `border-image`, `filter` and `backdrop-filter`, physical units such as `cm` or `pt`, dashed or
+  dotted borders, `!important`.
+- **Planned, not implemented yet**: for example `display: grid`, `overflow`, `z-index`,
+  `transform`, `transition`, `animation`, `box-shadow`, `font-family`, `font-weight`, `vw` and
+  `vh`, `var()` and `calc()`, at-rules such as `@media`, per-side borders and per-corner radius.
+- **Unknown** properties and malformed values.
+
+Given this file:
+
+```css
+.a {
+  color: red;
+  float: left;
+}
+```
+
+the build stops with:
+
+```
+Orion CSS lint failed:
+src/style.css:3:3: float is not supported; use display: flex
+```
+
+Every error in the file is listed, one per line, as `file:line:column: message`. The same text
+shows in the terminal and in the error panel of the [live preview](./preview).
+
+Inline `style` props in components are not supported either; the React adapter warns once and
+ignores them. Use classes.

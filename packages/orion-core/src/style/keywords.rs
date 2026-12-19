@@ -1,0 +1,67 @@
+use taffy::{AlignContent, AlignItems, Display, FlexDirection, FlexWrap, Position};
+
+use super::computed::TextAlign;
+
+pub(super) const DISPLAY: &[(&str, Display)] = &[
+    ("block", Display::Block),
+    ("flex", Display::Flex),
+    ("grid", Display::Grid),
+    ("none", Display::None),
+];
+
+pub(super) const POSITION: &[(&str, Position)] = &[
+    ("relative", Position::Relative),
+    ("absolute", Position::Absolute),
+];
+
+pub(super) const FLEX_DIRECTION: &[(&str, FlexDirection)] = &[
+    ("row", FlexDirection::Row),
+    ("column", FlexDirection::Column),
+    ("row-reverse", FlexDirection::RowReverse),
+    ("column-reverse", FlexDirection::ColumnReverse),
+];
+
+pub(super) const FLEX_WRAP: &[(&str, FlexWrap)] = &[
+    ("nowrap", FlexWrap::NoWrap),
+    ("wrap", FlexWrap::Wrap),
+    ("wrap-reverse", FlexWrap::WrapReverse),
+];
+
+pub(super) const ALIGN_ITEMS: &[(&str, AlignItems)] = &[
+    ("normal", AlignItems::NORMAL),
+    ("flex-start", AlignItems::FLEX_START),
+    ("start", AlignItems::START),
+    ("flex-end", AlignItems::FLEX_END),
+    ("end", AlignItems::END),
+    ("center", AlignItems::CENTER),
+    ("baseline", AlignItems::BASELINE),
+    ("stretch", AlignItems::STRETCH),
+];
+
+pub(super) const ALIGN_CONTENT: &[(&str, AlignContent)] = &[
+    ("normal", AlignContent::NORMAL),
+    ("flex-start", AlignContent::FLEX_START),
+    ("start", AlignContent::START),
+    ("flex-end", AlignContent::FLEX_END),
+    ("end", AlignContent::END),
+    ("center", AlignContent::CENTER),
+    ("stretch", AlignContent::STRETCH),
+    ("space-between", AlignContent::SPACE_BETWEEN),
+    ("space-around", AlignContent::SPACE_AROUND),
+    ("space-evenly", AlignContent::SPACE_EVENLY),
+];
+
+pub(super) const TEXT_ALIGN: &[(&str, TextAlign)] = &[
+    ("left", TextAlign::Left),
+    ("start", TextAlign::Left),
+    ("center", TextAlign::Center),
+    ("right", TextAlign::Right),
+    ("end", TextAlign::Right),
+];
+
+pub(super) fn lookup<T: Copy>(table: &[(&str, T)], keyword: &str) -> Option<T> {
+    table
+        .iter()
+        .find(|(name, _)| *name == keyword)
+        .map(|&(_, value)| value)
+}

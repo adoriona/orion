@@ -1,0 +1,141 @@
+use serde_json::Value as Json;
+
+use crate::Ui;
+use crate::dom::{Element, NodeKind};
+use crate::error::Error;
+use crate::messages;
+use crate::style::StyleSheet;
+
+type OpResult = Result<(), Error>;
+type Handler = fn(&mut Ui, &[Json]) -> OpResult;
+
+const HANDLERS: &[(&str, Handler)] = &[
+    ("c", create_element),
+    ("t", create_text),
+    ("i", insert_before),
+    ("r", remove_child),
+    ("a", set_attribute),
+    ("x", remove_attribute),
+    ("s", set_text),
+    ("S", set_style_sheet),
+];
+
+pub(crate) fn apply(ui: &mut Ui, json: &str) -> Result<bool, Error> {
+    let batch: Vec<Json> =
+        serde_json::from_str(json).map_err(|e| Error::new(messages::bad_ops(e)))?;
+    for op in &batch {
+        let op = op
+            .as_array()
+            .ok_or_else(|| Error::new(messages::OP_NOT_ARRAY))?;
+        let name = string(op, 0)?;
+        let handler = HANDLERS
+            .iter()
+            .find(|(key, _)| *key == name)
+            .map(|&(_, handler)| handler)
+            .ok_or_else(|| Error::new(messages::unknown_op(name)))?;
+        handler(ui, op)?;
+    }
+    Ok(!batch.is_empty())
+}
+
+fn op_name(op: &[Json]) -> Option<&str> {
+    op.first().and_then(Json::as_str)
+}
+
+fn id(op: &[Json], index: usize) -> Result<u32, Error> {
+    op.get(index)
+        .and_then(Json::as_u64)
+        .map(|v| v as u32)
+        .ok_or_else(|| Error::new(messages::op_argument_not_id(op_name(op), index)))
+}
+
+fn string(op: &[Json], index: usize) -> Result<&str, Error> {
+    op.get(index)
+        .and_then(Json::as_str)
+        .ok_or_else(|| Error::new(messages::op_argument_not_string(op_name(op), index)))
+}
+
+fn create_element(ui: &mut Ui, op: &[Json]) -> OpResult {
+    let element = Element {
+        tag: string(op, 2)?.to_owned(),
+        ..Default::default()
+    };
+    let key = ui.doc.create(id(op, 1)?, NodeKind::Element(element))?;
+    ui.layout.attach(&mut ui.doc, key);
+    Ok(())
+}
+
+fn create_text(ui: &mut Ui, op: &[Json]) -> OpResult {
+    let key = ui
+        .doc
+        .create(id(op, 1)?, NodeKind::Text(string(op, 2)?.to_owned()))?;
+    ui.layout.attach(&mut ui.doc, key);
+    Ok(())
+}
+
+fn insert_before(ui: &mut Ui, op: &[Json]) -> OpResult {
+    let parent = ui.doc.require(id(op, 1)?)?;
+    let child = ui.doc.require(id(op, 2)?)?;
+    let before = match op.get(3) {
+        Some(Json::Null) | None => None,
+        Some(_) => Some(ui.doc.require(id(op, 3)?)?),
+    };
+    ui.doc.insert_before(parent, child, before)
+}
+
+fn remove_child(ui: &mut Ui, op: &[Json]) -> OpResult {
+    let parent = ui.doc.require(id(op, 1)?)?;
+    let child = ui.doc.require(id(op, 2)?)?;
+    for (key, node) in ui.doc.remove_child(parent, child)? {
+        ui.input.forget(key);
+        ui.layout.release(key, node.layout);
+    }
+    Ok(())
+}
+
+fn set_attribute(ui: &mut Ui, op: &[Json]) -> OpResult {
+    let value = string(op, 3)?.to_owned();
+    write_attribute(ui, op, Some(value))
+}
+
+fn remove_attribute(ui: &mut Ui, op: &[Json]) -> OpResult {
+    write_attribute(ui, op, None)
+}
+
+fn write_attribute(ui: &mut Ui, op: &[Json], value: Option<String>) -> OpResult {
+    let key = ui.doc.require(id(op, 1)?)?;
+    let name = string(op, 2)?;
+    let NodeKind::Element(element) = &mut ui.doc.get_mut(key).kind else {
+        return Err(Error::new(messages::ATTRIBUTE_ON_TEXT));
+    };
+    match name {
+        "class" => {
+            let classes = value.unwrap_or_default();
+            element.classes = classes.split_whitespace().map(str::to_owned).collect();
+        }
+        "id" => element.id = value,
+        _ => {
+            element.attributes.retain(|(k, _)| k != name);
+            if let Some(value) = value {
+                element.attributes.push((name.to_owned(), value));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn set_text(ui: &mut Ui, op: &[Json]) -> OpResult {
+    let key = ui.doc.require(id(op, 1)?)?;
+    let text = string(op, 2)?.to_owned();
+    match &mut ui.doc.get_mut(key).kind {
+        NodeKind::Text(current) => *current = text,
+        NodeKind::Element(_) => return Err(Error::new(messages::SET_TEXT_ON_ELEMENT)),
+    }
+    Ok(())
+}
+
+fn set_style_sheet(ui: &mut Ui, op: &[Json]) -> OpResult {
+    let sheet = StyleSheet::from_value(op.get(2).unwrap_or(&Json::Null))?;
+    ui.set_style_sheet(string(op, 1)?, sheet);
+    Ok(())
+}

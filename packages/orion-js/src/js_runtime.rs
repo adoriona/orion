@@ -1,0 +1,104 @@
+use rquickjs::context::EvalOptions;
+use rquickjs::{Context, Ctx, Function, Runtime};
+
+use crate::bridge;
+use crate::error::JsError;
+use crate::log::{LogLevel, LogSink};
+
+const MAX_TIMERS_PER_UPDATE: usize = 1000;
+const MAX_STACK_BYTES: usize = 1024 * 1024;
+
+pub struct JsRuntime {
+    runtime: Runtime,
+    context: Context,
+}
+
+fn drain(ctx: &Ctx<'_>) -> Result<(), JsError> {
+    ctx.drain_jobs().map_err(|job| match job.into_value(ctx) {
+        Ok(value) => JsError::caught(value),
+        Err(e) => JsError::from_engine(ctx, e),
+    })
+}
+
+fn install_log(ctx: &Ctx<'_>, log: LogSink) -> Result<(), JsError> {
+    let engine_error = |e| JsError::from_engine(ctx, e);
+    let log_fn = Function::new(ctx.clone(), move |level: i32, message: String| {
+        log(LogLevel::from_js(level), &message);
+    })
+    .map_err(engine_error)?;
+    ctx.globals().set(bridge::LOG, log_fn).map_err(engine_error)
+}
+
+impl JsRuntime {
+    pub fn new(log: LogSink) -> Result<Self, JsError> {
+        let plain = |e: rquickjs::Error| JsError::plain(e.to_string());
+        let runtime = Runtime::new().map_err(plain)?;
+        runtime.set_max_stack_size(MAX_STACK_BYTES);
+        let context = Context::full(&runtime).map_err(plain)?;
+        let js = Self { runtime, context };
+        js.context.with(|ctx| install_log(&ctx, log))?;
+        js.eval(bridge::PRELUDE_NAME, bridge::PRELUDE)?;
+        Ok(js)
+    }
+
+    pub fn set_memory_limit(&self, bytes: usize) {
+        self.runtime.set_memory_limit(bytes);
+    }
+
+    pub fn memory_used(&self) -> i64 {
+        self.runtime.memory_usage().memory_used_size
+    }
+
+    pub fn eval(&self, name: &str, source: &str) -> Result<(), JsError> {
+        self.context.with(|ctx| {
+            let mut options = EvalOptions::default();
+            options.global = true;
+            options.filename = Some(name.to_owned());
+            ctx.eval_with_options::<(), _>(source, options)
+                .map_err(|e| JsError::from_engine(&ctx, e))?;
+            drain(&ctx)
+        })
+    }
+
+    fn call<R>(
+        &self,
+        name: &str,
+        call: impl FnOnce(Function<'_>) -> rquickjs::Result<R>,
+    ) -> Result<Option<R>, JsError> {
+        self.context.with(|ctx| {
+            let function: Option<Function> = ctx
+                .globals()
+                .get(name)
+                .map_err(|e| JsError::from_engine(&ctx, e))?;
+            let Some(function) = function else {
+                return Ok(None);
+            };
+            let out = call(function).map_err(|e| JsError::from_engine(&ctx, e))?;
+            drain(&ctx)?;
+            Ok(Some(out))
+        })
+    }
+
+    pub fn tick(&self, now_ms: f64) -> Result<(), JsError> {
+        self.call(bridge::SET_NOW, |f| f.call::<_, ()>((now_ms,)))?;
+        for _ in 0..MAX_TIMERS_PER_UPDATE {
+            if self.call(bridge::RUN_TIMER, |f| f.call::<_, bool>(()))? != Some(true) {
+                break;
+            }
+        }
+        self.call(bridge::RUN_FRAME, |f| f.call::<_, ()>(()))?;
+        Ok(())
+    }
+
+    pub fn take_ops(&self) -> Result<Option<String>, JsError> {
+        Ok(self
+            .call(bridge::TAKE_OPS, |f| f.call::<_, Option<String>>(()))?
+            .flatten())
+    }
+
+    pub fn dispatch(&self, event: &orion_core::UiEvent) -> Result<(), JsError> {
+        let args = (event.target, event.kind.name(), event.x, event.y);
+        self.call(bridge::DISPATCH, |f| f.call::<_, ()>(args))?;
+        Ok(())
+    }
+}

@@ -1,0 +1,14 @@
+pub const SHADER: &str = "orion shader";
+pub const BIND_GROUP_LAYOUT: &str = "orion bind group layout";
+pub const BIND_GROUP: &str = "orion bind group";
+pub const PIPELINE_LAYOUT: &str = "orion pipeline layout";
+pub const PIPELINE: &str = "orion pipeline";
+pub const GLOBALS: &str = "orion globals";
+pub const ATLAS: &str = "orion glyph atlas";
+pub const ATLAS_SAMPLER: &str = "orion atlas sampler";
+pub const INSTANCES: &str = "orion instances";
+pub const FRAME: &str = "orion frame";
+pub const UI_PASS: &str = "orion ui pass";
+pub const OFFSCREEN: &str = "orion offscreen";
+pub const READBACK: &str = "orion readback";
+pub const MAPPED_READBACK: &str = "a mapped readback buffer";

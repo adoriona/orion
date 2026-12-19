@@ -1,0 +1,176 @@
+#[cfg(target_arch = "wasm32")]
+mod web {
+    use orion_core::{Ui, UiEvent};
+    use orion_wgpu::Renderer;
+    use wasm_bindgen::prelude::*;
+    use web_sys::HtmlCanvasElement;
+
+    const NO_SURFACE_FORMAT: &str = "no surface format the renderer supports";
+
+    fn js_err(e: impl std::fmt::Display) -> JsValue {
+        JsValue::from_str(&e.to_string())
+    }
+
+    fn events_json(events: Vec<UiEvent>) -> String {
+        let list: Vec<_> = events
+            .iter()
+            .map(|e| serde_json::json!([e.target, e.kind.name(), e.x, e.y]))
+            .collect();
+        serde_json::Value::Array(list).to_string()
+    }
+
+    #[wasm_bindgen]
+    pub struct OrionPreview {
+        ui: Ui,
+        surface: wgpu::Surface<'static>,
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+        config: wgpu::SurfaceConfiguration,
+        renderer: Renderer,
+        backend: String,
+        resized: bool,
+    }
+
+    #[wasm_bindgen]
+    impl OrionPreview {
+        pub async fn create(canvas: HtmlCanvasElement) -> Result<OrionPreview, JsValue> {
+            console_error_panic_hook::set_once();
+            let (width, height) = (canvas.width().max(1), canvas.height().max(1));
+            let instance = wgpu::util::new_instance_with_webgpu_detection(
+                wgpu::InstanceDescriptor::new_without_display_handle(),
+            )
+            .await;
+            let surface = instance
+                .create_surface(wgpu::SurfaceTarget::Canvas(canvas))
+                .map_err(js_err)?;
+            let adapter = instance
+                .request_adapter(&wgpu::RequestAdapterOptions {
+                    power_preference: wgpu::PowerPreference::HighPerformance,
+                    compatible_surface: Some(&surface),
+                    force_fallback_adapter: false,
+                    apply_limit_buckets: false,
+                })
+                .await
+                .map_err(js_err)?;
+            let backend = format!("{:?}", adapter.get_info().backend);
+            let (device, queue) = adapter
+                .request_device(&wgpu::DeviceDescriptor {
+                    required_limits: wgpu::Limits::downlevel_webgl2_defaults()
+                        .using_resolution(adapter.limits()),
+                    ..Default::default()
+                })
+                .await
+                .map_err(js_err)?;
+            let caps = surface.get_capabilities(&adapter);
+            let format = orion_wgpu::preferred_format(&caps.formats)
+                .ok_or_else(|| js_err(NO_SURFACE_FORMAT))?;
+            let config = wgpu::SurfaceConfiguration {
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                format,
+                width,
+                height,
+                present_mode: wgpu::PresentMode::Fifo,
+                desired_maximum_frame_latency: 2,
+                alpha_mode: caps.alpha_modes[0],
+                view_formats: vec![],
+                color_space: wgpu::SurfaceColorSpace::Auto,
+            };
+            surface.configure(&device, &config);
+            let renderer = Renderer::new(&device, format);
+            Ok(OrionPreview {
+                ui: Ui::new(),
+                surface,
+                device,
+                queue,
+                config,
+                renderer,
+                backend,
+                resized: true,
+            })
+        }
+
+        pub fn backend(&self) -> String {
+            self.backend.clone()
+        }
+
+        pub fn add_font(&mut self, bytes: &[u8]) -> Result<(), JsValue> {
+            self.ui.add_font(bytes).map_err(js_err)
+        }
+
+        pub fn resize(&mut self, width: u32, height: u32, scale: f32) {
+            let (width, height) = (width.max(1), height.max(1));
+            self.ui
+                .set_viewport(width as f32 / scale, height as f32 / scale, scale);
+            if (width, height) != (self.config.width, self.config.height) {
+                self.config.width = width;
+                self.config.height = height;
+                self.surface.configure(&self.device, &self.config);
+            }
+            self.resized = true;
+        }
+
+        pub fn apply(&mut self, ops: &str) -> Result<(), JsValue> {
+            self.ui.apply_ops(ops).map_err(js_err)
+        }
+
+        pub fn pointer_move(&mut self, x: f32, y: f32) -> String {
+            events_json(self.ui.pointer_move(x, y))
+        }
+
+        pub fn pointer_down(&mut self, x: f32, y: f32) -> String {
+            events_json(self.ui.pointer_down(x, y))
+        }
+
+        pub fn pointer_up(&mut self, x: f32, y: f32) -> String {
+            events_json(self.ui.pointer_up(x, y))
+        }
+
+        pub fn frame(&mut self) -> bool {
+            let changed = self.ui.update();
+            if !changed && !self.resized {
+                return false;
+            }
+            self.resized = false;
+            self.renderer
+                .prepare(&self.device, &self.queue, &mut self.ui);
+            let texture = match self.surface.get_current_texture() {
+                wgpu::CurrentSurfaceTexture::Success(t)
+                | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
+                _ => {
+                    self.surface.configure(&self.device, &self.config);
+                    self.resized = true;
+                    return false;
+                }
+            };
+            let view = texture
+                .texture
+                .create_view(&wgpu::TextureViewDescriptor::default());
+            self.renderer
+                .draw(&self.device, &self.queue, &view, wgpu::Color::BLACK);
+            self.queue.present(texture);
+            true
+        }
+
+        pub fn node_count(&self) -> usize {
+            self.ui.node_count()
+        }
+
+        pub fn text_by_class(&self, class: &str) -> String {
+            self.ui
+                .elements_by_class(class)
+                .into_iter()
+                .filter_map(|id| self.ui.text_content(id))
+                .collect::<Vec<_>>()
+                .join("\n")
+        }
+
+        pub fn box_by_class(&self, class: &str) -> Vec<f32> {
+            self.ui
+                .elements_by_class(class)
+                .first()
+                .and_then(|&id| self.ui.node_box(id))
+                .map(|b| b.to_vec())
+                .unwrap_or_default()
+        }
+    }
+}

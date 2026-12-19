@@ -1,0 +1,16 @@
+{
+  "name": "@adoriona/orion-vite",
+  "version": "0.0.1",
+  "description": "Vite plugin for Orion: CSS to style table with lint, preview page and the game bundle",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "vite": "^8.0.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
+  }
+}

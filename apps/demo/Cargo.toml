@@ -1,0 +1,22 @@
+[package]
+name = "orion-demo"
+description = "Native viewer for an Orion UI build, in a window or headless"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+orion-core.workspace = true
+orion-js.workspace = true
+orion-wgpu.workspace = true
+png.workspace = true
+pollster.workspace = true
+serde_json.workspace = true
+wgpu.workspace = true
+winit.workspace = true
+
+[lints]
+workspace = true

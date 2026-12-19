@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { compileCss } from "../src/css/compile-css.ts";
+import { expandDeclaration } from "../src/css/expand-declaration.ts";
+import { parseLength } from "../src/css/parse-length.ts";
+import { parseColor } from "../src/css/parse-color.ts";
+import { parseSelector } from "../src/css/parse-selector.ts";
+
+test("compiles selectors and expands shorthands", () => {
+  const { table, errors } = compileCss(`
+    :root { display: flex; }
+    .panel > button.primary:hover, #title { padding: 4px 8px; border: 2px solid #fff; gap: 10px; }
+  `);
+  assert.deepEqual(errors, []);
+  assert.equal(table.version, 0);
+  assert.deepEqual(table.rules[0].selector, [{ tag: "root" }]);
+  assert.deepEqual(table.rules[1].selector, [
+    { classes: ["panel"] },
+    { tag: "button", classes: ["primary"], pseudo: ["hover"], combinator: "child" },
+  ]);
+  assert.deepEqual(table.rules[2].selector, [{ id: "title" }]);
+  const decls = Object.fromEntries(table.rules[1].declarations);
+  assert.deepEqual(decls["padding-top"], { px: 4 });
+  assert.deepEqual(decls["padding-left"], { px: 8 });
+  assert.deepEqual(decls["border-left-width"], { px: 2 });
+  assert.deepEqual(decls["border-color"], { color: [1, 1, 1, 1] });
+  assert.deepEqual(decls["column-gap"], { px: 10 });
+});
+
+test("float is an error with its line and the alternative", () => {
+  const { errors } = compileCss(".a {\n  color: red;\n  float: left;\n}");
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].line, 3);
+  assert.match(errors[0].message, /float is not supported; use display: flex/);
+});
+
+test("nothing outside the contract passes silently", () => {
+  const { errors } = compileCss(`
+    .a + .b { color: red; }
+    .c::before { color: red; }
+    .d { display: inline-block; box-shadow: none; width: 2cm; color: hsl(0 0% 0%); }
+    @media (orientation: portrait) { .e { color: red; } }
+  `);
+  assert.equal(errors.length, 7);
+});
+
+test("colors", () => {
+  assert.deepEqual(parseColor("#f00"), { color: [1, 0, 0, 1] });
+  assert.deepEqual(parseColor("#00000080"), { color: [0, 0, 0, 128 / 255] });
+  assert.deepEqual(parseColor("rgba(255, 0, 0, 0.5)"), { color: [1, 0, 0, 0.5] });
+  assert.deepEqual(parseColor("transparent"), { color: [0, 0, 0, 0] });
+});
+
+test("selectors reject what the core cannot match", () => {
+  assert.throws(() => parseSelector("a ~ b"));
+  assert.throws(() => parseSelector("[data-x]"));
+  assert.throws(() => parseSelector(".a:focus"));
+  assert.deepEqual(parseSelector("div .a"), [{ tag: "div" }, { classes: ["a"] }]);
+});
+
+test("shorthands expand through the property table", () => {
+  assert.deepEqual(expandDeclaration("flex", "none"), [
+    ["flex-grow", 0],
+    ["flex-shrink", 0],
+    ["flex-basis", "auto"],
+  ]);
+  assert.deepEqual(expandDeclaration("flex", "2"), [
+    ["flex-grow", 2],
+    ["flex-shrink", 1],
+    ["flex-basis", { pct: 0 }],
+  ]);
+  assert.deepEqual(expandDeclaration("inset", "0 auto"), [
+    ["top", { px: 0 }],
+    ["right", "auto"],
+    ["bottom", { px: 0 }],
+    ["left", "auto"],
+  ]);
+  assert.deepEqual(expandDeclaration("position", "static"), [["position", "relative"]]);
+  assert.deepEqual(expandDeclaration("line-height", "1.5"), [["line-height", 1.5]]);
+  assert.deepEqual(expandDeclaration("border-style", "solid"), []);
+  assert.throws(() => expandDeclaration("border-top", "1px solid red"), /per-side border/);
+  assert.throws(() => expandDeclaration("width", "1px 2px"), /width takes one value/);
+});
+
+test("lengths by unit", () => {
+  assert.deepEqual(parseLength("2rem"), { px: 32 });
+  assert.deepEqual(parseLength("1.5em"), { em: 1.5 });
+  assert.throws(() => parseLength("50%", { percent: false }), /percentages are not valid here/);
+  assert.throws(() => parseLength("10vw"), /vw is part of the CSS contract/);
+  assert.throws(() => parseLength("1cm"), /physical unit cm is not supported; use px/);
+  assert.throws(() => parseLength("auto"), /auto is not valid here/);
+});
+
+test("names inherited from Object are not properties or colors", () => {
+  const { errors } = compileCss(".x { constructor: red; color: constructor; }");
+  assert.match(errors[0].message, /unknown or unsupported property "constructor"/);
+  assert.match(errors[1].message, /"constructor" is not a supported color/);
+});

@@ -1,0 +1,15 @@
+[package]
+name = "orion-js"
+description = "Orion JS runtime: QuickJS-ng, event loop and the minimal DOM bridge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+orion-core.workspace = true
+rquickjs.workspace = true
+
+[lints]
+workspace = true

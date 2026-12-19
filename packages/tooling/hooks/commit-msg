@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+stop() {
+  echo "commit-msg: $1. The commit stops: fix the message and commit again." >&2
+  exit 1
+}
+
+message_text() {
+  local comment
+  comment="$(git config core.commentChar)" || comment="#"
+  [[ "${#comment}" == 1 ]] || comment="#"
+  awk -v comment="$comment" '
+    $0 ~ /^.? -+ >8 -+$/ && substr($0, 1, 1) == comment { exit }
+    substr($0, 1, 1) != comment { print }
+  ' "$1"
+}
+
+main() {
+  local root message subject hits
+  [[ "${ORION_SKIP_HOOK:-}" != "1" ]] || exit 0
+  root="$(git rev-parse --show-toplevel)"
+  # shellcheck source=packages/tooling/hooks/policy.sh
+  source "$root/packages/tooling/hooks/policy.sh" \
+    || stop "packages/tooling/hooks/policy.sh could not be read"
+  message="$(message_text "$1")"
+  subject="$(head -n 1 <<<"$message")"
+  [[ "$subject" =~ $policy_subject ]] \
+    || stop "the subject is not 'type(scope): lowercase description' (Conventional Commits)"
+  ((${#subject} <= policy_subject_max)) \
+    || stop "the subject is longer than $policy_subject_max characters"
+  hits="$(grep -niE "$policy_assistant_text" <<<"$message")"
+  [[ -z "$hits" ]] || stop "the message names a co-author or a generator: $hits"
+}
+
+main "$@"

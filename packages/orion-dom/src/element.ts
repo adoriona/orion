@@ -1,0 +1,114 @@
+import type { Listener } from "./event-types.ts";
+import { NODE_NOT_A_CHILD, REFERENCE_NOT_A_CHILD } from "./messages.ts";
+import { allocateNodeId, unregisterNode } from "./node-registry.ts";
+import { OrionNode } from "./node.ts";
+import { ELEMENT_NODE } from "./node-types.ts";
+import {
+  OP_CREATE_ELEMENT,
+  OP_INSERT,
+  OP_REMOVE,
+  OP_REMOVE_ATTRIBUTE,
+  OP_SET_ATTRIBUTE,
+} from "./op-codes.ts";
+import { queueOp } from "./op-queue.ts";
+import { OrionText } from "./text.ts";
+
+export class OrionElement extends OrionNode {
+  readonly nodeType = ELEMENT_NODE;
+  readonly tagName: string;
+  firstChild: OrionNode | null = null;
+  lastChild: OrionNode | null = null;
+  readonly #attributes = new Map<string, string>();
+  readonly #listeners = new Map<string, Set<Listener>>();
+
+  constructor(id: number, tag: string, created = true) {
+    super(id);
+    this.tagName = tag;
+    if (created) queueOp([OP_CREATE_ELEMENT, id, tag]);
+  }
+
+  insertBefore<T extends OrionNode>(node: T, ref: OrionNode | null): T {
+    if (ref && ref.parentNode !== this) throw new Error(REFERENCE_NOT_A_CHILD);
+    if (node.parentNode) node.parentNode.#unlink(node);
+    node.parentNode = this;
+    node.nextSibling = ref;
+    node.previousSibling = ref ? ref.previousSibling : this.lastChild;
+    if (node.previousSibling) node.previousSibling.nextSibling = node;
+    else this.firstChild = node;
+    if (ref) ref.previousSibling = node;
+    else this.lastChild = node;
+    queueOp([OP_INSERT, this.id, node.id, ref ? ref.id : null]);
+    return node;
+  }
+
+  appendChild<T extends OrionNode>(node: T): T {
+    return this.insertBefore(node, null);
+  }
+
+  removeChild<T extends OrionNode>(node: T): T {
+    if (node.parentNode !== this) throw new Error(NODE_NOT_A_CHILD);
+    this.#unlink(node);
+    node.parentNode = null;
+    queueOp([OP_REMOVE, this.id, node.id]);
+    OrionElement.#forgetTree(node);
+    return node;
+  }
+
+  #unlink(node: OrionNode): void {
+    if (node.previousSibling) node.previousSibling.nextSibling = node.nextSibling;
+    else this.firstChild = node.nextSibling;
+    if (node.nextSibling) node.nextSibling.previousSibling = node.previousSibling;
+    else this.lastChild = node.previousSibling;
+    node.nextSibling = node.previousSibling = null;
+  }
+
+  static #forgetTree(node: OrionNode): void {
+    unregisterNode(node);
+    if (!(node instanceof OrionElement)) return;
+    for (let child = node.firstChild; child; child = child.nextSibling) {
+      OrionElement.#forgetTree(child);
+    }
+  }
+
+  setAttribute(name: string, value: string): void {
+    const text = String(value);
+    if (this.#attributes.get(name) === text) return;
+    this.#attributes.set(name, text);
+    queueOp([OP_SET_ATTRIBUTE, this.id, name, text]);
+  }
+
+  getAttribute(name: string): string | null {
+    return this.#attributes.get(name) ?? null;
+  }
+
+  removeAttribute(name: string): void {
+    if (!this.#attributes.delete(name)) return;
+    queueOp([OP_REMOVE_ATTRIBUTE, this.id, name]);
+  }
+
+  addEventListener(type: string, fn: Listener): void {
+    let set = this.#listeners.get(type);
+    if (!set) this.#listeners.set(type, (set = new Set()));
+    set.add(fn);
+  }
+
+  removeEventListener(type: string, fn: Listener): void {
+    this.#listeners.get(type)?.delete(fn);
+  }
+
+  /** @internal */
+  listenersFor(type: string): Listener[] {
+    return [...(this.#listeners.get(type) ?? [])];
+  }
+
+  get textContent(): string {
+    let out = "";
+    for (let n = this.firstChild; n; n = n.nextSibling) out += n.textContent;
+    return out;
+  }
+
+  set textContent(value: string) {
+    while (this.firstChild) this.removeChild(this.firstChild);
+    if (value !== "") this.appendChild(new OrionText(allocateNodeId(), String(value)));
+  }
+}

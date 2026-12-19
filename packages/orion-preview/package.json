@@ -1,0 +1,13 @@
+{
+  "name": "@adoriona/orion-preview",
+  "version": "0.0.1",
+  "description": "Orion preview: the core compiled to WASM, drawing with wgpu on a canvas",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@adoriona/orion-dom": "workspace:*"
+  }
+}

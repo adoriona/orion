@@ -1,0 +1,118 @@
+use taffy::{Rect, Size};
+
+use super::computed::ComputedStyle;
+use super::keywords::{self, lookup};
+use super::property::{Axis, Property, Side};
+use super::sheet::Declaration;
+use super::value::{Length, Value};
+
+fn set<T>(slot: &mut T, value: Option<T>) {
+    if let Some(value) = value {
+        *slot = value;
+    }
+}
+
+fn side<T>(rect: &mut Rect<T>, side: Side) -> &mut T {
+    match side {
+        Side::Top => &mut rect.top,
+        Side::Right => &mut rect.right,
+        Side::Bottom => &mut rect.bottom,
+        Side::Left => &mut rect.left,
+    }
+}
+
+fn axis<T>(size: &mut Size<T>, axis: Axis) -> &mut T {
+    match axis {
+        Axis::Width => &mut size.width,
+        Axis::Height => &mut size.height,
+    }
+}
+
+pub(super) fn apply(style: &mut ComputedStyle, declaration: &Declaration, em: f32) {
+    let value = &declaration.value;
+    if !apply_flex(style, declaration.property, value, em) {
+        apply_box(style, declaration.property, value, em);
+        apply_paint(style, declaration.property, value, em);
+    }
+}
+
+fn apply_flex(style: &mut ComputedStyle, property: Property, value: &Value, em: f32) -> bool {
+    let layout = &mut style.layout;
+    let keyword = value.keyword();
+    match property {
+        Property::Display => set(&mut layout.display, lookup(keywords::DISPLAY, keyword)),
+        Property::Position => set(&mut layout.position, lookup(keywords::POSITION, keyword)),
+        Property::FlexDirection => set(
+            &mut layout.flex_direction,
+            lookup(keywords::FLEX_DIRECTION, keyword),
+        ),
+        Property::FlexWrap => set(&mut layout.flex_wrap, lookup(keywords::FLEX_WRAP, keyword)),
+        Property::JustifyContent => set(
+            &mut layout.justify_content,
+            lookup(keywords::ALIGN_CONTENT, keyword),
+        ),
+        Property::AlignItems => set(
+            &mut layout.align_items,
+            lookup(keywords::ALIGN_ITEMS, keyword),
+        ),
+        Property::AlignSelf => layout.align_self = lookup(keywords::ALIGN_ITEMS, keyword),
+        Property::AlignContent => set(
+            &mut layout.align_content,
+            lookup(keywords::ALIGN_CONTENT, keyword),
+        ),
+        Property::FlexGrow => set(&mut layout.flex_grow, value.px(em)),
+        Property::FlexShrink => set(&mut layout.flex_shrink, value.px(em)),
+        Property::FlexBasis => set(&mut layout.flex_basis, value.dimension(em)),
+        _ => return false,
+    }
+    true
+}
+
+fn apply_box(style: &mut ComputedStyle, property: Property, value: &Value, em: f32) {
+    let layout = &mut style.layout;
+    match property {
+        Property::Size(a) => set(axis(&mut layout.size, a), value.dimension(em)),
+        Property::MinSize(a) => set(
+            axis(&mut layout.min_size, a),
+            value.length_percentage_auto(em),
+        ),
+        Property::MaxSize(a) => set(
+            axis(&mut layout.max_size, a),
+            value.length_percentage_auto(em),
+        ),
+        Property::Margin(s) => set(
+            side(&mut layout.margin, s),
+            value.length_percentage_auto(em),
+        ),
+        Property::Padding(s) => set(side(&mut layout.padding, s), value.length_percentage(em)),
+        Property::BorderWidth(s) => set(side(&mut layout.border, s), value.length_percentage(em)),
+        Property::Inset(s) => set(side(&mut layout.inset, s), value.length_percentage_auto(em)),
+        Property::Gap(a) => set(axis(&mut layout.gap, a), value.length_percentage(em)),
+        _ => {}
+    }
+}
+
+fn apply_paint(style: &mut ComputedStyle, property: Property, value: &Value, em: f32) {
+    match property {
+        Property::BackgroundColor => set(&mut style.background, value.color()),
+        Property::Color => set(&mut style.color, value.color()),
+        Property::BorderColor => set(&mut style.border_color, value.color()),
+        Property::BorderRadius => set(&mut style.border_radius, value.px(em)),
+        Property::LineHeight => set(&mut style.line_height, line_height(value, style.font_size)),
+        Property::TextAlign => set(
+            &mut style.text_align,
+            lookup(keywords::TEXT_ALIGN, value.keyword()),
+        ),
+        Property::Opacity => style.opacity = value.px(em).unwrap_or(1.0).clamp(0.0, 1.0),
+        _ => {}
+    }
+}
+
+fn line_height(value: &Value, font_size: f32) -> Option<f32> {
+    match value {
+        Value::Number(n) => Some(*n),
+        Value::Length(Length::Px(px)) => Some(px / font_size),
+        Value::Length(Length::Em(em)) => Some(*em),
+        _ => None,
+    }
+}

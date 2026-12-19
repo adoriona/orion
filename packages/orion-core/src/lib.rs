@@ -1,0 +1,205 @@
+mod dom;
+mod error;
+mod input;
+mod layout;
+mod messages;
+mod ops;
+mod paint;
+mod style;
+mod text;
+
+pub use dom::NodeId;
+pub use error::Error;
+pub use input::{EventKind, UiEvent};
+pub use paint::{DisplayList, DrawItem, GlyphKey, GlyphUpload};
+pub use style::StyleSheet;
+
+use dom::Document;
+use layout::Layout;
+use text::Fonts;
+
+pub const ROOT_ID: NodeId = 0;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Viewport {
+    pub width: f32,
+    pub height: f32,
+    pub scale: f32,
+}
+
+#[derive(Debug, Default, Clone, Copy)]
+struct Dirty {
+    style: bool,
+    layout: bool,
+    paint: bool,
+}
+
+impl Dirty {
+    fn all() -> Self {
+        Self {
+            style: true,
+            layout: true,
+            paint: true,
+        }
+    }
+
+    fn any(&self) -> bool {
+        self.style || self.layout || self.paint
+    }
+}
+
+pub struct Ui {
+    doc: Document,
+    sheets: Vec<(String, StyleSheet)>,
+    layout: Layout,
+    fonts: Fonts,
+    viewport: Viewport,
+    dirty: Dirty,
+    display: DisplayList,
+    input: input::InputState,
+}
+
+impl Default for Ui {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Ui {
+    pub fn new() -> Self {
+        let mut doc = Document::new();
+        let mut layout = Layout::new();
+        let root = doc.root();
+        layout.attach(&mut doc, root);
+        Self {
+            doc,
+            sheets: Vec::new(),
+            layout,
+            fonts: Fonts::default(),
+            viewport: Viewport {
+                width: 0.0,
+                height: 0.0,
+                scale: 1.0,
+            },
+            dirty: Dirty::all(),
+            display: DisplayList::default(),
+            input: input::InputState::default(),
+        }
+    }
+
+    pub fn add_font(&mut self, bytes: &[u8]) -> Result<(), Error> {
+        self.fonts.add(bytes)?;
+        self.dirty = Dirty::all();
+        Ok(())
+    }
+
+    pub fn set_viewport(&mut self, width: f32, height: f32, scale: f32) {
+        let viewport = Viewport {
+            width,
+            height,
+            scale,
+        };
+        if viewport != self.viewport {
+            self.viewport = viewport;
+            self.dirty.layout = true;
+            self.dirty.paint = true;
+        }
+    }
+
+    pub fn viewport(&self) -> Viewport {
+        self.viewport
+    }
+
+    pub fn apply_ops(&mut self, json: &str) -> Result<(), Error> {
+        let changed = ops::apply(self, json)?;
+        if changed {
+            self.dirty = Dirty::all();
+        }
+        Ok(())
+    }
+
+    pub fn set_style_sheet(&mut self, key: &str, sheet: StyleSheet) {
+        match self.sheets.iter_mut().find(|(k, _)| k == key) {
+            Some(entry) => entry.1 = sheet,
+            None => self.sheets.push((key.to_owned(), sheet)),
+        }
+        self.dirty = Dirty::all();
+    }
+
+    pub fn pointer_move(&mut self, x: f32, y: f32) -> Vec<UiEvent> {
+        input::pointer_move(self, x, y)
+    }
+
+    pub fn pointer_down(&mut self, x: f32, y: f32) -> Vec<UiEvent> {
+        input::pointer_down(self, x, y)
+    }
+
+    pub fn pointer_up(&mut self, x: f32, y: f32) -> Vec<UiEvent> {
+        input::pointer_up(self, x, y)
+    }
+
+    pub fn update(&mut self) -> bool {
+        if !self.dirty.any() {
+            return false;
+        }
+        self.ensure_layout();
+        if self.dirty.paint {
+            paint::build(
+                &self.doc,
+                &self.layout,
+                &mut self.fonts,
+                self.viewport,
+                &mut self.display,
+            );
+        }
+        self.dirty = Dirty::default();
+        true
+    }
+
+    fn ensure_layout(&mut self) {
+        if self.dirty.style {
+            style::restyle(&mut self.doc, &self.sheets, &self.input);
+            self.dirty.style = false;
+            self.dirty.layout = true;
+        }
+        if self.dirty.layout {
+            self.layout
+                .compute(&mut self.doc, &mut self.fonts, self.viewport);
+            self.dirty.layout = false;
+            self.dirty.paint = true;
+        }
+    }
+
+    pub fn display_list(&self) -> &DisplayList {
+        &self.display
+    }
+
+    pub fn take_glyph_uploads(&mut self) -> Vec<GlyphUpload> {
+        self.fonts.take_uploads()
+    }
+
+    pub fn node_count(&self) -> usize {
+        self.doc.len()
+    }
+
+    pub fn node_box(&self, id: NodeId) -> Option<[f32; 4]> {
+        let key = self.doc.key(id)?;
+        Some(self.layout.absolute_box(&self.doc, key))
+    }
+
+    pub fn elements_by_class(&self, class: &str) -> Vec<NodeId> {
+        self.doc
+            .preorder()
+            .into_iter()
+            .filter(
+                |&k| matches!(&self.doc.get(k).kind, dom::NodeKind::Element(e) if e.classes.iter().any(|c| c == class)),
+            )
+            .map(|k| self.doc.get(k).js_id)
+            .collect()
+    }
+
+    pub fn text_content(&self, id: NodeId) -> Option<String> {
+        let key = self.doc.key(id)?;
+        Some(self.doc.text_content(key))
+    }
+}
