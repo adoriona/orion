@@ -32,10 +32,10 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - name: Software GPU for the headless demo
+      - name: Software GPU and gamepad headers for the demo
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libudev-dev pkg-config
       - run: pnpm install --frozen-lockfile
       - run: packages/tooling/dev.sh check
         env:
