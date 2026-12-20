@@ -43,6 +43,11 @@ pub(super) enum Property {
     Direction,
     Opacity,
     Overflow(Axis),
+    TransitionProperties,
+    TransitionDuration,
+    TransitionTimingFunction,
+    TransitionDelay,
+    Transform,
 }
 
 const SINGLE: &[(&str, Property)] = &[
@@ -70,6 +75,14 @@ const SINGLE: &[(&str, Property)] = &[
     ("column-gap", Property::Gap(Axis::Width)),
     ("overflow-x", Property::Overflow(Axis::Width)),
     ("overflow-y", Property::Overflow(Axis::Height)),
+    ("transition-property", Property::TransitionProperties),
+    ("transition-duration", Property::TransitionDuration),
+    (
+        "transition-timing-function",
+        Property::TransitionTimingFunction,
+    ),
+    ("transition-delay", Property::TransitionDelay),
+    ("transform", Property::Transform),
 ];
 
 const SIDES: &[(&str, Side)] = &[

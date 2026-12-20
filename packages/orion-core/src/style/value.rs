@@ -5,6 +5,10 @@ use crate::error::Error;
 use crate::messages;
 
 const AUTO: &str = "auto";
+const LIST: &str = "list";
+const MS: &str = "ms";
+const BEZIER: &str = "bezier";
+const TRANSLATE: &str = "translate";
 const OPAQUE_BLACK: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -21,6 +25,10 @@ pub(super) enum Value {
     Length(Length),
     Number(f32),
     Keyword(String),
+    Time(f32),
+    Bezier([f32; 4]),
+    Translate([Length; 2]),
+    List(Vec<Value>),
 }
 
 impl Value {
@@ -36,6 +44,24 @@ impl Value {
 
     fn from_object(map: &serde_json::Map<String, Json>, property: &str) -> Result<Self, Error> {
         let number = |key: &str| map.get(key).and_then(Json::as_f64).map(|v| v as f32);
+        if let Some(items) = map.get(LIST).and_then(Json::as_array) {
+            return items
+                .iter()
+                .map(|item| Self::from_json(item, property))
+                .collect::<Result<_, _>>()
+                .map(Value::List);
+        }
+        if let Some(ms) = number(MS) {
+            return Ok(Value::Time(ms));
+        }
+        if let Some(points) = map.get(BEZIER).and_then(Json::as_array) {
+            return numbers(points)
+                .map(Value::Bezier)
+                .ok_or_else(|| Error::new(messages::bad_value(property)));
+        }
+        if let Some(axes) = map.get(TRANSLATE).and_then(Json::as_array) {
+            return translate(axes, property);
+        }
         if let Some(rgba) = map.get("color").and_then(Json::as_array) {
             let mut color = OPAQUE_BLACK;
             for (slot, channel) in color.iter_mut().zip(rgba) {
@@ -53,6 +79,13 @@ impl Value {
             return Err(Error::new(messages::bad_value(property)));
         };
         Ok(Value::Length(length))
+    }
+
+    pub fn items(&self) -> &[Value] {
+        match self {
+            Value::List(items) => items,
+            _ => std::slice::from_ref(self),
+        }
     }
 
     pub fn keyword(&self) -> &str {
@@ -110,4 +143,26 @@ impl Value {
             _ => None,
         }
     }
+}
+
+fn numbers<const N: usize>(items: &[Json]) -> Option<[f32; N]> {
+    let values: Vec<f32> = items
+        .iter()
+        .map(|v| v.as_f64().map(|v| v as f32))
+        .collect::<Option<_>>()?;
+    values.try_into().ok()
+}
+
+fn translate(axes: &[Json], property: &str) -> Result<Value, Error> {
+    let lengths: Vec<Length> = axes
+        .iter()
+        .map(|axis| match Value::from_json(axis, property)? {
+            Value::Length(length) if length != Length::Auto => Ok(length),
+            _ => Err(Error::new(messages::bad_value(property))),
+        })
+        .collect::<Result<_, _>>()?;
+    lengths
+        .try_into()
+        .map(Value::Translate)
+        .map_err(|_| Error::new(messages::bad_value(property)))
 }

@@ -127,8 +127,9 @@ impl Painter<'_> {
             return;
         }
         let local = self.layout.local_box(self.doc, key);
-        let x = parent.origin[0] + local[0];
-        let y = parent.origin[1] + local[1];
+        let shift = style.shift([local[2], local[3]]);
+        let x = parent.origin[0] + local[0] + shift[0];
+        let y = parent.origin[1] + local[1] + shift[1];
         let scale = self.scale;
         let phys = [x * scale, y * scale, local[2] * scale, local[3] * scale];
         let frame = Frame {

@@ -22,6 +22,14 @@ import {
   overflow,
   padding,
 } from "./shorthands.ts";
+import {
+  transform,
+  transition,
+  transitionDelay,
+  transitionDuration,
+  transitionProperty,
+  transitionTimingFunction,
+} from "./motion.ts";
 import type { Expander } from "./types.ts";
 
 const LENGTH_OR_AUTO = [
@@ -78,4 +86,10 @@ export const PROPERTIES = new Map<string, Expander>([
   ["border-style", borderStyle],
   ["border", border],
   ["background", background],
+  ["transition", transition],
+  ["transition-property", transitionProperty],
+  ["transition-duration", transitionDuration],
+  ["transition-timing-function", transitionTimingFunction],
+  ["transition-delay", transitionDelay],
+  ["transform", transform],
 ]);

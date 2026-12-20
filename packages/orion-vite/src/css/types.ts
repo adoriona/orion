@@ -7,7 +7,16 @@ export interface Compound {
 }
 
 export type Value =
-  string | number | { px: number } | { pct: number } | { em: number } | { color: number[] };
+  | string
+  | number
+  | { px: number }
+  | { pct: number }
+  | { em: number }
+  | { color: number[] }
+  | { ms: number }
+  | { bezier: number[] }
+  | { translate: [Value, Value] }
+  | { list: Value[] };
 
 export type Declaration = [string, Value];
 

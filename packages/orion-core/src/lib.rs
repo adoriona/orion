@@ -1,3 +1,4 @@
+mod animate;
 mod dom;
 mod error;
 mod focus;
@@ -62,6 +63,7 @@ pub struct Ui {
     input: input::InputState,
     pending: Vec<UiEvent>,
     touch: touch::TouchState,
+    motion: animate::Motion,
 }
 
 impl Default for Ui {
@@ -91,6 +93,7 @@ impl Ui {
             input: input::InputState::default(),
             pending: Vec::new(),
             touch: touch::TouchState::default(),
+            motion: animate::Motion::default(),
         }
     }
 
@@ -179,12 +182,18 @@ impl Ui {
     /// Moves time-based work (kinetic scrolling, transitions) forward by `dt_ms`.
     pub fn advance(&mut self, dt_ms: f32) {
         touch::advance(self, dt_ms);
+        animate::advance(self, dt_ms);
+    }
+
+    /// Reduced motion: transitions jump straight to their end value.
+    pub fn set_reduced_motion(&mut self, reduced: bool) {
+        animate::set_reduced(self, reduced);
     }
 
     /// True while something keeps changing without input; hosts that only redraw on input keep
     /// calling `advance` and `update` until it turns false.
     pub fn animating(&self) -> bool {
-        touch::animating(self)
+        touch::animating(self) || self.motion.active()
     }
 
     pub fn element_at(&mut self, x: f32, y: f32) -> Option<NodeId> {
@@ -222,9 +231,11 @@ impl Ui {
 
     fn ensure_layout(&mut self) {
         if self.dirty.style {
-            style::restyle(&mut self.doc, &self.sheets, &self.input);
+            let layout_changed =
+                style::restyle(&mut self.doc, &self.sheets, &self.input, &mut self.motion);
             self.dirty.style = false;
-            self.dirty.layout = true;
+            self.dirty.layout |= layout_changed;
+            self.dirty.paint = true;
         }
         if self.dirty.layout {
             self.layout

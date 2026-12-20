@@ -1,0 +1,198 @@
+use super::computed::ComputedStyle;
+
+const SOLVE_STEPS: u32 = 24;
+const SOLVE_EPSILON: f32 = 1e-5;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Animatable {
+    Opacity,
+    Color,
+    BackgroundColor,
+    BorderColor,
+    Transform,
+}
+
+pub(super) const ALL_PROPERTIES: &str = "all";
+
+const ANIMATABLE: &[(&str, Animatable)] = &[
+    ("opacity", Animatable::Opacity),
+    ("color", Animatable::Color),
+    ("background-color", Animatable::BackgroundColor),
+    ("border-color", Animatable::BorderColor),
+    ("transform", Animatable::Transform),
+];
+
+impl Animatable {
+    pub const EVERY: [Animatable; 5] = [
+        Animatable::Opacity,
+        Animatable::Color,
+        Animatable::BackgroundColor,
+        Animatable::BorderColor,
+        Animatable::Transform,
+    ];
+
+    pub(super) fn parse(name: &str) -> Option<Self> {
+        ANIMATABLE
+            .iter()
+            .find(|(key, _)| *key == name)
+            .map(|&(_, property)| property)
+    }
+
+    pub fn inherited(self) -> bool {
+        self == Animatable::Color
+    }
+
+    pub fn read(self, style: &ComputedStyle) -> AnimValue {
+        match self {
+            Animatable::Opacity => AnimValue::Number(style.opacity),
+            Animatable::Color => AnimValue::Color(style.color),
+            Animatable::BackgroundColor => AnimValue::Color(style.background),
+            Animatable::BorderColor => AnimValue::Color(style.border_color),
+            Animatable::Transform => AnimValue::Translate(style.translate),
+        }
+    }
+
+    pub fn write(self, style: &mut ComputedStyle, value: AnimValue) {
+        match (self, value) {
+            (Animatable::Opacity, AnimValue::Number(n)) => style.opacity = n.clamp(0.0, 1.0),
+            (Animatable::Color, AnimValue::Color(c)) => style.color = c,
+            (Animatable::BackgroundColor, AnimValue::Color(c)) => style.background = c,
+            (Animatable::BorderColor, AnimValue::Color(c)) => style.border_color = c,
+            (Animatable::Transform, AnimValue::Translate(t)) => style.translate = t,
+            _ => {}
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub(crate) struct Translate {
+    pub px: [f32; 2],
+    pub fraction: [f32; 2],
+}
+
+impl Translate {
+    pub fn offset(&self, size: [f32; 2]) -> [f32; 2] {
+        [0, 1].map(|axis| self.px[axis] + self.fraction[axis] * size[axis])
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum AnimValue {
+    Number(f32),
+    Color([f32; 4]),
+    Translate(Translate),
+}
+
+fn lerp(a: f32, b: f32, t: f32) -> f32 {
+    a + (b - a) * t
+}
+
+fn mix_colors(a: [f32; 4], b: [f32; 4], t: f32) -> [f32; 4] {
+    let alpha = lerp(a[3], b[3], t);
+    if alpha <= 0.0 {
+        return [0.0; 4];
+    }
+    let mut out = [0.0, 0.0, 0.0, alpha];
+    for channel in 0..3 {
+        out[channel] = lerp(a[channel] * a[3], b[channel] * b[3], t) / alpha;
+    }
+    out
+}
+
+impl AnimValue {
+    pub fn mix(self, to: AnimValue, t: f32) -> AnimValue {
+        match (self, to) {
+            (AnimValue::Number(a), AnimValue::Number(b)) => AnimValue::Number(lerp(a, b, t)),
+            (AnimValue::Color(a), AnimValue::Color(b)) => AnimValue::Color(mix_colors(a, b, t)),
+            (AnimValue::Translate(a), AnimValue::Translate(b)) => AnimValue::Translate(Translate {
+                px: [0, 1].map(|i| lerp(a.px[i], b.px[i], t)),
+                fraction: [0, 1].map(|i| lerp(a.fraction[i], b.fraction[i], t)),
+            }),
+            _ => to,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Easing(pub [f32; 4]);
+
+impl Easing {
+    pub const EASE: Easing = Easing([0.25, 0.1, 0.25, 1.0]);
+
+    pub fn at(self, x: f32) -> f32 {
+        if x <= 0.0 {
+            return 0.0;
+        }
+        if x >= 1.0 {
+            return 1.0;
+        }
+        let [x1, y1, x2, y2] = self.0;
+        let curve = |a: f32, b: f32, t: f32| {
+            let u = 1.0 - t;
+            3.0 * a * u * u * t + 3.0 * b * u * t * t + t * t * t
+        };
+        let (mut low, mut high, mut t) = (0.0, 1.0, x);
+        for _ in 0..SOLVE_STEPS {
+            let found = curve(x1, x2, t);
+            if (found - x).abs() < SOLVE_EPSILON {
+                break;
+            }
+            if found < x {
+                low = t;
+            } else {
+                high = t;
+            }
+            t = (low + high) / 2.0;
+        }
+        curve(y1, y2, t)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Timing {
+    pub duration: f32,
+    pub delay: f32,
+    pub easing: Easing,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct TransitionSpec {
+    pub properties: Vec<Option<Animatable>>,
+    pub durations: Vec<f32>,
+    pub delays: Vec<f32>,
+    pub easings: Vec<Easing>,
+}
+
+impl Default for TransitionSpec {
+    fn default() -> Self {
+        Self {
+            properties: vec![None],
+            durations: vec![0.0],
+            delays: vec![0.0],
+            easings: vec![Easing::EASE],
+        }
+    }
+}
+
+fn cycled<T: Copy>(list: &[T], index: usize, fallback: T) -> T {
+    if list.is_empty() {
+        fallback
+    } else {
+        list[index % list.len()]
+    }
+}
+
+impl TransitionSpec {
+    pub fn timing(&self, property: Animatable) -> Option<Timing> {
+        let index = self
+            .properties
+            .iter()
+            .rposition(|p| p.is_none_or(|p| p == property))?;
+        let timing = Timing {
+            duration: cycled(&self.durations, index, 0.0).max(0.0),
+            delay: cycled(&self.delays, index, 0.0),
+            easing: cycled(&self.easings, index, Easing::EASE),
+        };
+        (timing.duration > 0.0 || timing.delay > 0.0).then_some(timing)
+    }
+}

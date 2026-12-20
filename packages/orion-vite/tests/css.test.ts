@@ -119,3 +119,38 @@ test("a pinned contract rejects properties added after it", () => {
     ],
   );
 });
+
+test("transitions expand into list longhands", () => {
+  const { table, errors } = compileCss(
+    ".a { transition: opacity 200ms ease-out, transform 0.3s cubic-bezier(0.2, 0, 0, 1) 50ms; }",
+  );
+  assert.deepEqual(errors, []);
+  const decls = Object.fromEntries(table.rules[0].declarations);
+  assert.deepEqual(decls["transition-property"], { list: ["opacity", "transform"] });
+  assert.deepEqual(decls["transition-duration"], { list: [{ ms: 200 }, { ms: 300 }] });
+  assert.deepEqual(decls["transition-timing-function"], {
+    list: [{ bezier: [0, 0, 0.58, 1] }, { bezier: [0.2, 0, 0, 1] }],
+  });
+  assert.deepEqual(decls["transition-delay"], { list: [{ ms: 0 }, { ms: 50 }] });
+});
+
+test("transform takes one translate function", () => {
+  assert.deepEqual(expandDeclaration("transform", "translateY(-4px)"), [
+    ["transform", { translate: [{ px: 0 }, { px: -4 }] }],
+  ]);
+  assert.deepEqual(expandDeclaration("transform", "translate(50%, 1em)"), [
+    ["transform", { translate: [{ pct: 50 }, { em: 1 }] }],
+  ]);
+  assert.throws(() => expandDeclaration("transform", "scale(2)"), /not implemented yet/);
+  assert.throws(
+    () => expandDeclaration("transform", "translateX(1px) translateY(2px)"),
+    /one translate/,
+  );
+});
+
+test("transitions reject what the core cannot animate", () => {
+  assert.throws(() => expandDeclaration("transition", "width 1s"), /not supported/);
+  assert.throws(() => expandDeclaration("transition-duration", "-1s"), /negative/);
+  assert.throws(() => expandDeclaration("transition-timing-function", "steps(4)"), /not an easing/);
+  assert.throws(() => expandDeclaration("transition", "opacity 1s", 1), /needs CSS contract 2/);
+});

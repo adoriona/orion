@@ -170,11 +170,17 @@ impl Layout {
         }
     }
 
+    fn shifted_box(&self, doc: &Document, key: NodeKey) -> [f32; 4] {
+        let b = self.local_box(doc, key);
+        let shift = doc.get(key).style.shift([b[2], b[3]]);
+        [b[0] + shift[0], b[1] + shift[1], b[2], b[3]]
+    }
+
     pub fn absolute_box(&self, doc: &Document, key: NodeKey) -> [f32; 4] {
-        let mut b = self.local_box(doc, key);
+        let mut b = self.shifted_box(doc, key);
         let mut parent = doc.get(key).parent;
         while let Some(p) = parent {
-            let pb = self.local_box(doc, p);
+            let pb = self.shifted_box(doc, p);
             let scroll = doc.get(p).scroll;
             b[0] += pb[0] - scroll[0];
             b[1] += pb[1] - scroll[1];

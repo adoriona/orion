@@ -51,6 +51,7 @@ pub(crate) struct Node {
     pub layout: Option<taffy::NodeId>,
     pub scroll: [f32; 2],
     pub flags: NodeFlags,
+    pub styled: bool,
 }
 
 pub(crate) struct Document {
@@ -121,6 +122,7 @@ impl Document {
             layout: None,
             scroll: [0.0, 0.0],
             flags: NodeFlags::ALL,
+            styled: false,
         });
         self.ids.insert(js_id, key);
         Ok(key)

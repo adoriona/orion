@@ -1,5 +1,6 @@
 use taffy::{Display, Style};
 
+use super::motion::{TransitionSpec, Translate};
 use crate::text::Direction;
 
 const DEFAULT_FONT_SIZE: f32 = 16.0;
@@ -29,6 +30,8 @@ pub(crate) struct ComputedStyle {
     pub text_align: TextAlign,
     pub direction: Direction,
     pub opacity: f32,
+    pub translate: Translate,
+    pub transition: TransitionSpec,
 }
 
 impl Default for ComputedStyle {
@@ -47,11 +50,17 @@ impl Default for ComputedStyle {
             text_align: TextAlign::Start,
             direction: Direction::Ltr,
             opacity: 1.0,
+            translate: Translate::default(),
+            transition: TransitionSpec::default(),
         }
     }
 }
 
 impl ComputedStyle {
+    pub fn shift(&self, size: [f32; 2]) -> [f32; 2] {
+        self.translate.offset(size)
+    }
+
     pub fn same_inherited(&self, other: &Self) -> bool {
         self.color == other.color
             && self.font_size == other.font_size

@@ -152,6 +152,10 @@ mod web {
             self.ui.advance(dt_ms);
         }
 
+        pub fn set_reduced_motion(&mut self, reduced: bool) {
+            self.ui.set_reduced_motion(reduced);
+        }
+
         pub fn take_events(&mut self) -> String {
             events_json(self.ui.take_events())
         }

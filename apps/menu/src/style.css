@@ -79,3 +79,26 @@
 .language:focus-visible {
   border-color: #f5f7ff;
 }
+
+.item {
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.item:focus-visible {
+  transform: translateX(6px);
+}
+
+.rtl .item:focus-visible {
+  transform: translateX(-6px);
+}
+
+.language {
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out;
+}

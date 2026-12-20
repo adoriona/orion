@@ -172,3 +172,27 @@
 .button:focus-visible {
   border-color: #f5f7ff;
 }
+
+.button {
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out,
+    transform 90ms ease-out;
+}
+
+.button:active {
+  transform: translateY(1px);
+}
+
+.item {
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.item:focus-visible {
+  transform: translateY(-3px);
+}

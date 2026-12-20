@@ -48,6 +48,19 @@ export const PER_SIDE_BORDER_LATER = later("per-side border");
 export const unknownProperty = (prop: string): string =>
   `unknown or unsupported property "${prop}"`;
 
+export const notATime = (token: string): string => `"${token}" is not a time (use ms or s)`;
+export const NEGATIVE_DURATION = "a transition duration cannot be negative";
+export const unsupportedTransition = (prop: string): string =>
+  `transitions on "${prop}" are not supported; use opacity, color, background-color, border-color or transform`;
+export const unknownEasing = (token: string): string =>
+  `"${token}" is not an easing (use ease, linear, ease-in, ease-out, ease-in-out or cubic-bezier())`;
+export const bezierArity = (token: string): string => `${token} needs 4 numbers`;
+export const transitionItemArity = (item: string): string =>
+  `"${item}" has more than two times (duration and delay)`;
+export const ONE_TRANSFORM = "transform takes one translate() function";
+export const unknownTransform = (token: string): string =>
+  `"${token}" is not a supported transform; use translate(), translateX() or translateY()`;
+
 export const EMPTY_SELECTOR = "empty selector";
 export const SIBLING_COMBINATORS = "sibling combinators (+, ~) are not supported";
 export const PSEUDO_ELEMENTS = "pseudo-elements are not supported (planned for O4)";

@@ -225,6 +225,12 @@ OrionStatus orion_touch_cancel(OrionRuntime *runtime, uint64_t id);
 // `runtime` must be a live runtime.
 bool orion_animating(const OrionRuntime *runtime);
 
+// Reduced motion: transitions jump to their end value. Hosts pass the system setting here.
+//
+// # Safety
+// `runtime` must be a live runtime.
+OrionStatus orion_set_reduced_motion(OrionRuntime *runtime, bool reduced);
+
 // The current display list, valid until the next call to this function or `orion_update`.
 //
 // # Safety

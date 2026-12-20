@@ -6,6 +6,7 @@ use super::property::Property;
 use super::selector::matches;
 use super::sheet::{Declaration, Rule, StyleSheet};
 use super::value::{Length, Value};
+use crate::animate::Motion;
 use crate::dom::{Document, NodeKey, NodeKind};
 use crate::input::InputState;
 
@@ -19,7 +20,14 @@ pub(crate) fn pointer_state_reaches_descendants(sheets: &[(String, StyleSheet)])
         .any(|(_, sheet)| sheet.pointer_state_reaches_descendants())
 }
 
-pub(crate) fn restyle(doc: &mut Document, sheets: &[(String, StyleSheet)], input: &InputState) {
+/// Recomputes flagged nodes; returns true when a change reaches layout.
+pub(crate) fn restyle(
+    doc: &mut Document,
+    sheets: &[(String, StyleSheet)],
+    input: &InputState,
+    motion: &mut Motion,
+) -> bool {
+    let mut layout_changed = false;
     for key in doc.preorder() {
         if !doc.get(key).flags.restyle {
             continue;
@@ -34,13 +42,19 @@ pub(crate) fn restyle(doc: &mut Document, sheets: &[(String, StyleSheet)], input
             NodeKind::Element(_) => {
                 let rules = matching_rules(doc, key, sheets, input);
                 let declarations = rules.iter().flat_map(|rule| &rule.declarations);
-                compute(&parent, declarations, key == doc.root())
+                let mut style = compute(&parent, declarations, key == doc.root());
+                let node = doc.get(key);
+                motion.restyle(key, &node.style, &mut style, !node.styled);
+                style
             }
         };
         let node = doc.get_mut(key);
         let inherited_changed = !node.style.same_inherited(&style);
-        node.flags.layout_style |= !node.style.same_layout(&style);
+        let layout_style = !node.style.same_layout(&style) || !node.styled;
+        layout_changed |= layout_style;
+        node.flags.layout_style |= layout_style;
         node.flags.restyle = false;
+        node.styled = true;
         node.style = style;
         if inherited_changed {
             let children = node.children.clone();
@@ -49,6 +63,7 @@ pub(crate) fn restyle(doc: &mut Document, sheets: &[(String, StyleSheet)], input
             }
         }
     }
+    layout_changed
 }
 
 fn matching_rules<'a>(

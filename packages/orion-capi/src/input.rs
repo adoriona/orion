@@ -123,3 +123,20 @@ pub unsafe extern "C" fn orion_touch_cancel(runtime: *mut OrionRuntime, id: u64)
 pub unsafe extern "C" fn orion_animating(runtime: *const OrionRuntime) -> bool {
     unsafe { runtime.as_ref() }.is_some_and(|r| r.runtime.ui.animating())
 }
+
+/// Reduced motion: transitions jump to their end value. Hosts pass the system setting here.
+///
+/// # Safety
+/// `runtime` must be a live runtime.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn orion_set_reduced_motion(
+    runtime: *mut OrionRuntime,
+    reduced: bool,
+) -> OrionStatus {
+    unsafe {
+        with(runtime, |r| {
+            r.runtime.ui.set_reduced_motion(reduced);
+            Ok(())
+        })
+    }
+}

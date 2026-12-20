@@ -143,3 +143,22 @@
 .switch:focus-visible {
   border-color: #f5f7ff;
 }
+
+.button {
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out,
+    transform 90ms ease-out;
+}
+
+.button:active {
+  transform: translateY(1px);
+}
+
+.switch {
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out;
+}

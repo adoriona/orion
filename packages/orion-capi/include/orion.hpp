@@ -117,6 +117,7 @@ class Runtime {
   void touch_end(std::uint64_t id, float x, float y) { check(orion_touch_end(get(), id, x, y)); }
   void touch_cancel(std::uint64_t id) { check(orion_touch_cancel(get(), id)); }
   bool animating() const { return orion_animating(get()); }
+  void set_reduced_motion(bool reduced) { check(orion_set_reduced_motion(get(), reduced)); }
 
   void click(float x, float y) {
     pointer_move(x, y);

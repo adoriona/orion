@@ -7,6 +7,12 @@ export const PROPERTY_SINCE = new Map([
   ["overflow", 1],
   ["overflow-x", 1],
   ["overflow-y", 1],
+  ["transition", 2],
+  ["transition-property", 2],
+  ["transition-duration", 2],
+  ["transition-timing-function", 2],
+  ["transition-delay", 2],
+  ["transform", 2],
 ]);
 
 export const CONTRACT_LATER = new Set([
@@ -23,9 +29,7 @@ export const CONTRACT_LATER = new Set([
   "background-image",
   "box-shadow",
   "outline",
-  "transition",
   "animation",
-  "transform",
   "grid-template-columns",
   "grid-template-rows",
   "grid-column",
@@ -77,3 +81,27 @@ export const PSEUDO_SINCE = new Map([
 export const PSEUDO_CLASSES_LATER = new Set(["checked", "nth-child", "not"]);
 export const ROOT_PSEUDO_CLASS = "root";
 export const ROOT_TAG = "root";
+
+export const NONE = "none";
+export const ALL_PROPERTIES = "all";
+export const ANIMATABLE = ["opacity", "color", "background-color", "border-color", "transform"];
+export const EASE = [0.25, 0.1, 0.25, 1];
+export const EASINGS = new Map([
+  ["ease", EASE],
+  ["linear", [0, 0, 1, 1]],
+  ["ease-in", [0.42, 0, 1, 1]],
+  ["ease-out", [0, 0, 0.58, 1]],
+  ["ease-in-out", [0.42, 0, 0.58, 1]],
+]);
+export const TRANSFORMS_LATER = new Set([
+  "scale",
+  "scaleX",
+  "scaleY",
+  "rotate",
+  "skew",
+  "skewX",
+  "skewY",
+  "matrix",
+  "translate3d",
+  "perspective",
+]);

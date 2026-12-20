@@ -72,7 +72,8 @@ fn hit_test(
         return None;
     }
     let b = layout.local_box(doc, key);
-    let (left, top) = (origin[0] + b[0], origin[1] + b[1]);
+    let shift = node.style.shift([b[2], b[3]]);
+    let (left, top) = (origin[0] + b[0] + shift[0], origin[1] + b[1] + shift[1]);
     let inside = x >= left && y >= top && x < left + b[2] && y < top + b[3];
     if inside || !scrolls(node) {
         let child_origin = [left - node.scroll[0], top - node.scroll[1]];

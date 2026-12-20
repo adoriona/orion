@@ -104,3 +104,15 @@
 .buy:focus-visible {
   border-color: #f5f7ff;
 }
+
+.buy {
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out,
+    transform 90ms ease-out;
+}
+
+.buy:active {
+  transform: translateY(1px);
+}

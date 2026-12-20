@@ -136,10 +136,14 @@ fn a_tap_presses_the_button_under_the_finger() {
     unsafe {
         assert_eq!(orion_touch_start(runtime.0, 3, x, y), OrionStatus::Ok);
         assert_eq!(orion_touch_end(runtime.0, 3, x, y), OrionStatus::Ok);
-        assert!(!orion_animating(runtime.0));
     }
     frame(&runtime, 16.0);
     assert_eq!(text(&runtime, "count").as_deref(), Some("1"));
+    let settled = (2..30).any(|n| {
+        frame(&runtime, n as f64 * 16.0);
+        !unsafe { orion_animating(runtime.0) }
+    });
+    assert!(settled, "the press transitions end and no fling is left");
 }
 
 #[test]

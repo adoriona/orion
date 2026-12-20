@@ -93,3 +93,10 @@
 .row:focus-visible {
   border-color: #f5f7ff;
 }
+
+.row {
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out;
+}
