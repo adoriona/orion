@@ -13,6 +13,7 @@ const ADRS = [
   ["0007", "community-ui-permissions"],
   ["0008", "repository-layout"],
   ["0009", "host-bridge-protocol"],
+  ["0010", "spatial-focus-model"],
 ];
 
 const ADR_TITLES = {
@@ -26,6 +27,7 @@ const ADR_TITLES = {
     "Permissions for community UIs",
     "Repository layout",
     "Host bridge protocol and host.d.ts",
+    "Spatial focus model",
   ],
   es: [
     "Núcleo en Rust con API en C",
@@ -37,6 +39,7 @@ const ADR_TITLES = {
     "Permisos para UIs de la comunidad",
     "Estructura del repositorio",
     "Protocolo del puente y host.d.ts",
+    "Modelo de foco espacial",
   ],
 };
 
@@ -65,6 +68,10 @@ function sidebar(prefix, lang, t) {
         { text: t.css, link: `${prefix}/architecture/css` },
         { text: t.text, link: `${prefix}/architecture/text` },
         { text: t.preview, link: `${prefix}/architecture/preview` },
+        { text: t.input, link: `${prefix}/architecture/input` },
+        { text: t.animations, link: `${prefix}/architecture/animations` },
+        { text: t.images, link: `${prefix}/architecture/images` },
+        { text: t.accessibility, link: `${prefix}/architecture/accessibility` },
         { text: t.hostBridge, link: `${prefix}/architecture/host-bridge` },
         { text: t.cApi, link: `${prefix}/architecture/c-api` },
         { text: t.frameworks, link: `${prefix}/architecture/frameworks` },
@@ -111,6 +118,10 @@ const EN = {
   css: "CSS subset",
   text: "Text",
   preview: "Live preview",
+  input: "Input and focus",
+  animations: "Animations",
+  images: "Images",
+  accessibility: "Accessibility",
   hostBridge: "Host bridge",
   cApi: "C API",
   frameworks: "Frameworks",
@@ -137,6 +148,10 @@ const ES = {
   css: "Subconjunto de CSS",
   text: "Texto",
   preview: "Vista previa",
+  input: "Entrada y foco",
+  animations: "Animaciones",
+  images: "Imágenes",
+  accessibility: "Accesibilidad",
   hostBridge: "Puente con el host",
   cApi: "API de C",
   frameworks: "Frameworks",

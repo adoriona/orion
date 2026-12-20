@@ -15,10 +15,12 @@ núcleo no sabe dibujar es un error de build con su línea y columna. Nada se de
 | Listas de selectores                               | `.a, .b`                          |
 | `:root` (el nodo raíz de Orion)                    | `:root`                           |
 | `:hover`, `:active`, `:first-child`, `:last-child` | `.button:hover`                   |
+| `:focus`, `:focus-visible`, `:focus-within`        | `.button:focus-visible`           |
+| `:disabled`                                        | `button:disabled`                 |
 
 No soportado: combinadores de hermanos (`+`, `~`), pseudo-elementos (`::before`), `:has()` y
-reglas anidadas. Los selectores de atributo y `:focus`, `:focus-visible`, `:disabled`,
-`:checked`, `:nth-child` y `:not` están previstos, pero todavía no.
+reglas anidadas. Los selectores de atributo, `:checked`, `:nth-child` y `:not` están previstos,
+pero todavía no. Mira [Entrada y foco](./input) para saber cuándo se aplica `:focus-visible`.
 
 ## Propiedades
 
@@ -31,6 +33,7 @@ reglas anidadas. Los selectores de atributo y `:focus`, `:focus-visible`, `:disa
 | Color y efectos    | `color`, `background-color`, `background` (un solo color), `opacity`                                                                                                             |
 | Texto              | `font-size`, `line-height`, `text-align` (`start`, `end`, `left`, `center`, `right`), `direction` (`ltr`, `rtl`)                                                                 |
 | Desbordamiento     | `overflow`, `overflow-x`, `overflow-y` (`visible`, `hidden`, `clip`, `scroll`, `auto`); `scroll` y `auto` recortan y se desplazan con la rueda, sin barras                       |
+| Movimiento         | `transition` y sus longhands, `transform` (`translate()`, `translateX()`, `translateY()`); ver [Animaciones](./animations)                                                       |
 
 ## Versiones del contrato
 
@@ -65,7 +68,7 @@ Hay tres tipos:
   `border-image`, `filter` y `backdrop-filter`, unidades físicas como `cm` o `pt`, bordes
   punteados o discontinuos, `!important`.
 - **Previsto, todavía no implementado**: por ejemplo `display: grid`, `z-index`,
-  `transform`, `transition`, `animation`, `box-shadow`, `font-family`, `font-weight`, `vw` y
+  `animation`, `box-shadow`, `font-family`, `font-weight`, `vw` y
   `vh`, `var()` y `calc()`, at-rules como `@media`, bordes por lado y radio por esquina.
 - Propiedades **desconocidas** y valores mal escritos.
 

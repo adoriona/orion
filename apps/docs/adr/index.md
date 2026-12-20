@@ -14,6 +14,7 @@ Records are not edited once accepted; a later record can replace an earlier one.
 | [0007](./0007-community-ui-permissions)      | Three permission levels for community UIs  | Accepted, not built yet |
 | [0008](./0008-repository-layout)             | Repository layout: `apps/` and `packages/` | Accepted                |
 | [0009](./0009-host-bridge-protocol)          | Host bridge protocol and `host.d.ts`       | Accepted                |
+| [0010](./0010-spatial-focus-model)           | Spatial focus model                        | Accepted                |
 
 ## New records
 

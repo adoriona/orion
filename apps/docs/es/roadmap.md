@@ -68,12 +68,29 @@ UI de la comunidad en `dev.sh check`, y sus frames coinciden con un margen de 1/
 React DevTools standalone, Hermes y quickjs-oxide** (descargas que necesitan un OK) y el bytecode
 de QuickJS precompilado en los bundles. Pasan a O4.
 
-## O4. Calidad de juego
+## O4. Calidad de juego (hecha)
 
-Foco espacial con mando, táctil, teclado en pantalla en Android, animaciones y transiciones,
-accesibilidad.
+- Foco espacial con mando o teclado: ocho acciones, `:focus-visible`, desplazamiento hasta dejar
+  el elemento a la vista ([Entrada y foco](./architecture/input),
+  [ADR 0010](./adr/0010-spatial-focus-model)).
+- Táctil: toques, scroll arrastrando y flings.
+- Transiciones CSS y transformaciones `translate()`, con movimiento reducido
+  ([Animaciones](./architecture/animations)).
+- `<img>` desde el bundle o desde texturas del host ([Imágenes](./architecture/images)), ABI 2 de
+  la API en C.
+- Campos de texto con cursor y teclas de edición, y la caja donde un host abre su teclado en
+  pantalla.
+- Un árbol de accesibilidad para lectores de pantalla y un ajuste del tamaño del texto
+  ([Accesibilidad](./architecture/accessibility)).
 
-Prueba: los ejemplos se usan enteros solo con mando, y solo con táctil.
+Prueba: los ejemplos se usan enteros solo con mando, y solo con táctil. Superada en Linux:
+`dev.sh scripts` maneja cada ejemplo solo con acciones de mando y otra vez solo con táctil, más una
+prueba de escritura.
+
+**Pendiente:** Android (la compilación con el NDK de O0 y el teclado en pantalla en un teléfono
+real), un puente de lector de pantalla en los hosts de ejemplo, animaciones `@keyframes`,
+transformaciones de escala y rotación, paneles de nueve cortes y fuentes bitmap, las React DevTools
+standalone, Hermes y quickjs-oxide (descargas que necesitan un OK). Pasan a O5.
 
 ## O5. 1.0
 

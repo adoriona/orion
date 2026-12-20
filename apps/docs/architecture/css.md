@@ -15,10 +15,12 @@ column. Nothing is dropped silently.
 | Selector lists                                     | `.a, .b`                          |
 | `:root` (the Orion root node)                      | `:root`                           |
 | `:hover`, `:active`, `:first-child`, `:last-child` | `.button:hover`                   |
+| `:focus`, `:focus-visible`, `:focus-within`        | `.button:focus-visible`           |
+| `:disabled`                                        | `button:disabled`                 |
 
 Not supported: sibling combinators (`+`, `~`), pseudo-elements (`::before`), `:has()`, and nested
-rules. Attribute selectors and `:focus`, `:focus-visible`, `:disabled`, `:checked`,
-`:nth-child`, `:not` are planned but not implemented yet.
+rules. Attribute selectors, `:checked`, `:nth-child` and `:not` are planned but not implemented
+yet. See [Input and focus](./input) for when `:focus-visible` applies.
 
 ## Properties
 
@@ -31,6 +33,7 @@ rules. Attribute selectors and `:focus`, `:focus-visible`, `:disabled`, `:checke
 | Color and effects    | `color`, `background-color`, `background` (a single color), `opacity`                                                                                                            |
 | Text                 | `font-size`, `line-height`, `text-align` (`start`, `end`, `left`, `center`, `right`), `direction` (`ltr`, `rtl`)                                                                 |
 | Overflow             | `overflow`, `overflow-x`, `overflow-y` (`visible`, `hidden`, `clip`, `scroll`, `auto`); `scroll` and `auto` clip and scroll with the wheel, without scrollbars                   |
+| Motion               | `transition` and its longhands, `transform` (`translate()`, `translateX()`, `translateY()`); see [Animations](./animations)                                                      |
 
 ## Contract versions
 
@@ -65,7 +68,7 @@ There are three kinds:
   `border-image`, `filter` and `backdrop-filter`, physical units such as `cm` or `pt`, dashed or
   dotted borders, `!important`.
 - **Planned, not implemented yet**: for example `display: grid`, `z-index`,
-  `transform`, `transition`, `animation`, `box-shadow`, `font-family`, `font-weight`, `vw` and
+  `animation`, `box-shadow`, `font-family`, `font-weight`, `vw` and
   `vh`, `var()` and `calc()`, at-rules such as `@media`, per-side borders and per-corner radius.
 - **Unknown** properties and malformed values.
 

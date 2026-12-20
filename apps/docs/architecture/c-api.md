@@ -57,13 +57,30 @@ the CSS, and blending is premultiplied (`dst = src + dst * (1 - src.a)`).
 | ----------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ORION_DRAW_KIND_RECT`  | `rect`, `color`, `radius`, `border_width`, `border_color` | rounded box; coverage from its signed distance at the pixel center, the background covers the whole box and the border is drawn over it in the ring between the outer edge and `border_width` inside it (a transparent border shows the background, as in CSS) |
 | `ORION_DRAW_KIND_GLYPH` | `rect`, `color`, `glyph`                                  | the 8-bit mask uploaded for `glyph`, placed at `rect` one to one, times `color`                                                                                                                                                                                |
+| `ORION_DRAW_KIND_IMAGE` | `rect`, `image`, `radius`, `color` (alpha is the opacity) | the picture uploaded for `image`, stretched over `rect`, clipped to the rounded box; for a `host:` texture registered without pixels, the host's own texture                                                                                                   |
 
 Every item has a `clip` rect; pixels outside it are skipped. The GPU renderer in `orion-wgpu` and
 the small software rasterizer in `apps/host-cpp` follow these rules and agree to within 1/255
 per channel.
 
 Glyph masks arrive once each through `orion_take_glyph_uploads`: keep them in an atlas keyed by
-`(font, glyph, size)`.
+`(font, glyph, size)`. Pictures arrive the same way through `orion_take_image_uploads`, keyed by
+their id; see [Images](./images).
+
+## Input
+
+| Function                                                                         | For                                              |
+| -------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `orion_pointer_move`, `orion_pointer_down`, `orion_pointer_up`, `orion_scroll`   | the mouse                                        |
+| `orion_action` with `ORION_ACTION_*`                                             | gamepad and keyboard navigation                  |
+| `orion_touch_start`, `orion_touch_move`, `orion_touch_end`, `orion_touch_cancel` | one call per finger                              |
+| `orion_text_input`, `orion_key` with `ORION_KEY_*`, `orion_text_input_rect`      | text fields and the soft keyboard                |
+| `orion_animating`, `orion_set_reduced_motion`                                    | transitions and flings                           |
+| `orion_set_image`                                                                | pictures for `<img>`, including `host:` textures |
+| `orion_accessibility_json`, `orion_set_text_scale`                               | screen readers and text size                     |
+
+See [Input and focus](./input), [Animations](./animations) and [Accessibility](./accessibility).
+`ORION_ABI_VERSION` is 2 since images were added to the draw items.
 
 ## Host bridge
 

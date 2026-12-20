@@ -64,12 +64,26 @@ rasterizer) and `apps/host-rust` (Rust, GPU renderer) run the same shop as a com
 DevTools, Hermes and quickjs-oxide** (downloads that need an OK), and precompiled QuickJS bytecode
 in bundles. Moved to O4.
 
-## O4. Game quality
+## O4. Game quality (done)
 
-Spatial focus with a gamepad, touch, the on-screen keyboard on Android, animations and
-transitions, accessibility.
+- Spatial focus with a gamepad or keyboard: eight actions, `:focus-visible`, scroll into view
+  ([Input and focus](./architecture/input), [ADR 0010](./adr/0010-spatial-focus-model)).
+- Touch: taps, drag scrolling and flings.
+- CSS transitions and `translate()` transforms, with reduced motion
+  ([Animations](./architecture/animations)).
+- `<img>` from the bundle or from host textures ([Images](./architecture/images)), C API ABI 2.
+- Text fields with a caret and editing keys, and the box a host opens its soft keyboard on.
+- An accessibility tree for screen readers and a text size setting
+  ([Accessibility](./architecture/accessibility)).
 
-Test: the examples are fully usable with only a gamepad, and with only touch.
+Test: the examples are fully usable with only a gamepad, and with only touch. Passed on Linux:
+`dev.sh scripts` drives every example with pad actions only and again with touch only, plus a
+typing run.
+
+**Pending:** Android (the NDK build from O0, and the soft keyboard on a real phone), a screen
+reader bridge in the example hosts, `@keyframes` animations, scale and rotation transforms,
+nine-slice panels and bitmap fonts, the standalone React DevTools, Hermes and quickjs-oxide
+(downloads that need an OK). Moved to O5.
 
 ## O5. 1.0
 
