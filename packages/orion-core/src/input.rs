@@ -14,6 +14,8 @@ pub enum EventKind {
     Focus,
     Blur,
     Cancel,
+    Input,
+    Change,
 }
 
 impl EventKind {
@@ -25,16 +27,20 @@ impl EventKind {
             EventKind::Focus => "focus",
             EventKind::Blur => "blur",
             EventKind::Cancel => "cancel",
+            EventKind::Input => "input",
+            EventKind::Change => "change",
         }
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct UiEvent {
     pub target: NodeId,
     pub kind: EventKind,
     pub x: f32,
     pub y: f32,
+    /// The field's value for `input` and `change` events.
+    pub value: Option<String>,
 }
 
 #[derive(Debug, Default)]
@@ -189,10 +195,14 @@ pub(crate) fn pointer_down(ui: &mut Ui, x: f32, y: f32) -> Vec<UiEvent> {
             kind: EventKind::PointerDown,
             x,
             y,
+            value: None,
         })
         .into_iter()
         .collect();
     events.extend(focus::pointer_focus(ui, target));
+    if let Some(field) = focus::current(ui).filter(|&k| crate::text_input::is_input(&ui.doc, k)) {
+        crate::text_input::place_caret(ui, field, x);
+    }
     events
 }
 
@@ -205,6 +215,7 @@ pub(crate) fn pointer_up(ui: &mut Ui, x: f32, y: f32) -> Vec<UiEvent> {
             kind: EventKind::PointerUp,
             x,
             y,
+            value: None,
         });
     }
     if let (Some(pressed), Some(_)) = (ui.input.pressed.take(), target) {
@@ -218,6 +229,7 @@ pub(crate) fn pointer_up(ui: &mut Ui, x: f32, y: f32) -> Vec<UiEvent> {
                 kind: EventKind::Click,
                 x,
                 y,
+                value: None,
             });
         }
     }

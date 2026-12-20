@@ -1,5 +1,6 @@
 use gilrs::{Axis, Button, EventType, Gilrs};
 use orion_core::Action;
+use winit::event::KeyEvent;
 use winit::keyboard::{Key, NamedKey};
 
 const KEYS: &[(NamedKey, Action)] = &[
@@ -11,6 +12,32 @@ const KEYS: &[(NamedKey, Action)] = &[
     (NamedKey::Space, Action::Activate),
     (NamedKey::Escape, Action::Cancel),
 ];
+
+const EDIT_KEYS: &[(NamedKey, orion_core::Key)] = &[
+    (NamedKey::Backspace, orion_core::Key::Backspace),
+    (NamedKey::Delete, orion_core::Key::Delete),
+    (NamedKey::ArrowLeft, orion_core::Key::Left),
+    (NamedKey::ArrowRight, orion_core::Key::Right),
+    (NamedKey::Home, orion_core::Key::Home),
+    (NamedKey::End, orion_core::Key::End),
+    (NamedKey::Enter, orion_core::Key::Enter),
+];
+
+pub enum FieldInput {
+    Edit(orion_core::Key),
+    Text(String),
+}
+
+/// What a key press means to a focused text field; `None` leaves it to focus navigation.
+pub fn field_input(event: &KeyEvent) -> Option<FieldInput> {
+    if let Key::Named(named) = &event.logical_key
+        && let Some((_, key)) = EDIT_KEYS.iter().find(|(k, _)| k == named)
+    {
+        return Some(FieldInput::Edit(*key));
+    }
+    let text = event.text.as_ref()?;
+    (!text.chars().any(char::is_control)).then(|| FieldInput::Text(text.to_string()))
+}
 
 const BUTTONS: &[(Button, Action)] = &[
     (Button::DPadUp, Action::Up),

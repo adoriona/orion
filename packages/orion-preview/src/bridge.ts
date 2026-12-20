@@ -7,7 +7,7 @@ export const CSS_ERRORS_GLOBAL = "__orionCssErrors";
 
 interface BridgeGlobals {
   [TAKE_OPS_GLOBAL]?: () => string | null;
-  [DISPATCH_GLOBAL]?: (id: number, type: string, x: number, y: number) => void;
+  [DISPATCH_GLOBAL]?: (id: number, type: string, x: number, y: number, value?: string) => void;
   [CSS_ERRORS_GLOBAL]?: (file: string, text: string | null) => void;
 }
 

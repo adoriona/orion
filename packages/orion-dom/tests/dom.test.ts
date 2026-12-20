@@ -45,3 +45,21 @@ test("listeners run with the current element as this", () => {
   assert.equal(calls, 1);
   document.root.removeChild(button);
 });
+
+test("an input event carries the typed value without echoing it back", () => {
+  const field = document.root.appendChild(document.createElement("input"));
+  field.value = "An";
+  ops();
+  let seen = "";
+  field.addEventListener("input", (event) => {
+    seen = (event.target as OrionElement).value;
+  });
+  dispatch(field.id, "input", 0, 0, "Ana");
+  assert.equal(seen, "Ana");
+  field.value = "Ana";
+  assert.deepEqual(ops(), [], "the core already holds the value");
+  field.value = "Bo";
+  assert.deepEqual(ops(), [["a", field.id, "value", "Bo"]]);
+  field.remove();
+  ops();
+});

@@ -10,7 +10,7 @@ pub const BAD_STEP_EVERY: &str = "--step-every FRAMES";
 
 pub fn bad_step(token: &str) -> String {
     format!(
-        "--script: unknown step {token:?} (up, down, left, right, next, previous, activate, cancel, tap:CLASS, drag:CLASS:DY)"
+        "--script: unknown step {token:?} (up, down, left, right, next, previous, activate, cancel, tap:CLASS, drag:CLASS:DY, type:TEXT, key:NAME)"
     )
 }
 

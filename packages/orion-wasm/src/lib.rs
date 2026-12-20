@@ -1,6 +1,6 @@
 #[cfg(target_arch = "wasm32")]
 mod web {
-    use orion_core::{Action, Ui, UiEvent};
+    use orion_core::{Action, Key, Ui, UiEvent};
     use orion_wgpu::Renderer;
     use wasm_bindgen::prelude::*;
     use web_sys::HtmlCanvasElement;
@@ -14,7 +14,7 @@ mod web {
     fn events_json(events: Vec<UiEvent>) -> String {
         let list: Vec<_> = events
             .iter()
-            .map(|e| serde_json::json!([e.target, e.kind.name(), e.x, e.y]))
+            .map(|e| serde_json::json!([e.target, e.kind.name(), e.x, e.y, e.value]))
             .collect();
         serde_json::Value::Array(list).to_string()
     }
@@ -146,6 +146,23 @@ mod web {
 
         pub fn touch_cancel(&mut self, id: u32) {
             self.ui.touch_cancel(u64::from(id));
+        }
+
+        pub fn text_input(&mut self, text: &str) -> String {
+            events_json(self.ui.text_input(text))
+        }
+
+        /// `name` is a DOM `KeyboardEvent.key` (Backspace, ArrowLeft, Enter...).
+        pub fn key(&mut self, name: &str) -> String {
+            let events = Key::parse(name).map(|k| self.ui.key(k)).unwrap_or_default();
+            events_json(events)
+        }
+
+        pub fn text_input_rect(&mut self) -> Vec<f32> {
+            self.ui
+                .text_input_rect()
+                .map(|r| r.to_vec())
+                .unwrap_or_default()
         }
 
         pub fn advance(&mut self, dt_ms: f32) {

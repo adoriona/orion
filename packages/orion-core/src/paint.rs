@@ -1,12 +1,17 @@
+mod field;
+mod image;
+
 use taffy::{Display, Overflow};
 
 use crate::Viewport;
 use crate::dom::{Document, NodeKey, NodeKind};
-use crate::images::{self, ImageId, Images};
+use crate::images::{ImageId, Images};
 use crate::layout::{Layout, is_text_run, text_style};
 use crate::style::{ComputedStyle, TextAlign};
 use crate::text::Direction;
-use crate::text::Fonts;
+use crate::text::{Fonts, TextLine};
+
+pub(crate) use field::Field;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct GlyphKey {
@@ -77,6 +82,7 @@ struct Painter<'a> {
     images: &'a Images,
     layout: &'a Layout,
     fonts: &'a mut Fonts,
+    field: Option<Field>,
     scale: f32,
     out: &'a mut DisplayList,
 }
@@ -108,6 +114,7 @@ pub(crate) fn build(
     images: &Images,
     layout: &Layout,
     fonts: &mut Fonts,
+    field: Option<Field>,
     viewport: Viewport,
     out: &mut DisplayList,
 ) {
@@ -124,6 +131,7 @@ pub(crate) fn build(
         images,
         layout,
         fonts,
+        field,
         scale: viewport.scale,
         out,
     };
@@ -152,6 +160,7 @@ impl Painter<'_> {
         if !is_text && visible(phys, frame.clip) {
             self.background(key, phys, frame);
             self.image(key, [x, y], frame);
+            self.field(key, [x, y], frame);
         }
         if is_text || is_text_run(self.doc, key) {
             self.text(key, frame);
@@ -198,27 +207,6 @@ impl Painter<'_> {
         }
     }
 
-    fn image(&mut self, key: NodeKey, origin: [f32; 2], frame: Frame) {
-        let Some(image) = images::src(self.doc, key).and_then(|src| self.images.id(src)) else {
-            return;
-        };
-        let content = self.layout.content_box(self.doc, key);
-        let scale = self.scale;
-        let rect = [
-            (origin[0] + content[0]) * scale,
-            (origin[1] + content[1]) * scale,
-            content[2] * scale,
-            content[3] * scale,
-        ];
-        self.out.items.push(DrawItem::Image {
-            rect,
-            image,
-            opacity: frame.opacity,
-            radius: self.doc.get(key).style.border_radius * scale,
-            clip: frame.clip,
-        });
-    }
-
     fn text(&mut self, key: NodeKey, frame: Frame) {
         let style = &self.doc.get(key).style;
         let text_box = self.layout.text_box(self.doc, key);
@@ -246,26 +234,44 @@ impl Painter<'_> {
             let baseline =
                 ((content_y + i as f32 * text_layout.line_height + text_layout.baseline) * scale)
                     .round();
-            for placed in &line.glyphs {
-                let key = GlyphKey {
-                    font: placed.font,
-                    glyph: placed.glyph,
-                    size,
-                };
-                let info = self.fonts.glyph(key);
-                if info.width == 0 || info.height == 0 {
-                    continue;
-                }
-                let px = ((content_x + offset + placed.x) * scale).round() + info.xmin as f32;
-                let py =
-                    (baseline + placed.y * scale).round() - info.ymin as f32 - info.height as f32;
-                self.out.items.push(DrawItem::Glyph {
-                    rect: [px, py, info.width as f32, info.height as f32],
-                    key,
-                    color,
-                    clip: frame.clip,
-                });
+            self.line(
+                line,
+                [content_x + offset, baseline],
+                size,
+                color,
+                frame.clip,
+            );
+        }
+    }
+
+    /// Glyphs of one line from `origin` (logical x, physical baseline y).
+    fn line(
+        &mut self,
+        line: &TextLine,
+        origin: [f32; 2],
+        size: u16,
+        color: [f32; 4],
+        clip: [f32; 4],
+    ) {
+        let scale = self.scale;
+        for placed in &line.glyphs {
+            let key = GlyphKey {
+                font: placed.font,
+                glyph: placed.glyph,
+                size,
+            };
+            let info = self.fonts.glyph(key);
+            if info.width == 0 || info.height == 0 {
+                continue;
             }
+            let px = ((origin[0] + placed.x) * scale).round() + info.xmin as f32;
+            let py = (origin[1] + placed.y * scale).round() - info.ymin as f32 - info.height as f32;
+            self.out.items.push(DrawItem::Glyph {
+                rect: [px, py, info.width as f32, info.height as f32],
+                key,
+                color,
+                clip,
+            });
         }
     }
 }

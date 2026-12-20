@@ -1,4 +1,4 @@
-use orion_core::Action;
+use orion_core::{Action, Key};
 use orion_js::{Error, UiRuntime};
 
 use crate::messages;
@@ -7,6 +7,8 @@ const SEPARATOR: char = ',';
 const FIELD: char = ':';
 const TAP: &str = "tap";
 const DRAG: &str = "drag";
+const TYPE: &str = "type";
+const KEY: &str = "key";
 const FINGER: u64 = 1;
 const DRAG_MOVES: u32 = 6;
 
@@ -14,6 +16,8 @@ pub enum Step {
     Action(Action),
     Tap(String),
     Drag(String, f32),
+    Type(String),
+    Key(Key),
 }
 
 impl Step {
@@ -23,6 +27,8 @@ impl Step {
         match (head, fields.next(), fields.next()) {
             (TAP, Some(class), None) => Some(Step::Tap(class.into())),
             (DRAG, Some(class), Some(dy)) => Some(Step::Drag(class.into(), dy.parse().ok()?)),
+            (TYPE, Some(text), None) => Some(Step::Type(text.into())),
+            (KEY, Some(name), None) => Key::parse(name).map(Step::Key),
             (name, None, None) => Action::parse(name).map(Step::Action),
             _ => None,
         }
@@ -58,6 +64,8 @@ impl Script {
             Step::Action(action) => runtime.action(*action),
             Step::Tap(class) => tap(runtime, class),
             Step::Drag(class, dy) => drag(runtime, class, *dy),
+            Step::Type(text) => runtime.text_input(text),
+            Step::Key(key) => runtime.key(*key),
         };
         if let Err(error) = result {
             eprintln!("{error}");

@@ -14,6 +14,8 @@ import {
 import { queueOp } from "./op-queue.ts";
 import { OrionText } from "./text.ts";
 
+const VALUE_ATTRIBUTE = "value";
+
 export class OrionElement extends OrionNode {
   readonly nodeType = ELEMENT_NODE;
   readonly tagName: string;
@@ -83,6 +85,20 @@ export class OrionElement extends OrionNode {
     if (this.#attributes.get(name) === text) return;
     this.#attributes.set(name, text);
     queueOp([OP_SET_ATTRIBUTE, this.id, name, text]);
+  }
+
+  /** `<input>` text; setting it writes the `value` attribute like any other. */
+  get value(): string {
+    return this.getAttribute(VALUE_ATTRIBUTE) ?? "";
+  }
+
+  set value(text: string) {
+    this.setAttribute(VALUE_ATTRIBUTE, text);
+  }
+
+  /** @internal The core already holds this value (the player typed it): no op goes back. */
+  syncValue(text: string): void {
+    this.#attributes.set(VALUE_ATTRIBUTE, text);
   }
 
   getAttribute(name: string): string | null {

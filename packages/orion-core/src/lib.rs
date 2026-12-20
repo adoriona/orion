@@ -10,6 +10,7 @@ mod ops;
 mod paint;
 mod style;
 mod text;
+mod text_input;
 mod touch;
 
 pub use dom::NodeId;
@@ -19,6 +20,7 @@ pub use images::{ImageId, ImageUpload};
 pub use input::{EventKind, UiEvent};
 pub use paint::{DisplayList, DrawItem, GlyphKey, GlyphUpload};
 pub use style::{CSS_CONTRACT, StyleSheet};
+pub use text_input::Key;
 
 use dom::Document;
 use layout::Layout;
@@ -67,6 +69,7 @@ pub struct Ui {
     touch: touch::TouchState,
     motion: animate::Motion,
     images: images::Images,
+    caret: text_input::Caret,
 }
 
 impl Default for Ui {
@@ -98,6 +101,7 @@ impl Ui {
             touch: touch::TouchState::default(),
             motion: animate::Motion::default(),
             images: images::Images::default(),
+            caret: text_input::Caret::default(),
         }
     }
 
@@ -221,11 +225,13 @@ impl Ui {
         }
         self.ensure_layout();
         if self.dirty.paint {
+            let field = paint::Field::of(self);
             paint::build(
                 &self.doc,
                 &self.images,
                 &self.layout,
                 &mut self.fonts,
+                field,
                 self.viewport,
                 &mut self.display,
             );

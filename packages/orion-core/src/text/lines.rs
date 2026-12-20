@@ -52,7 +52,10 @@ pub(super) fn layout(
         baseline,
         ..Default::default()
     };
-    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let text = match style.pre {
+        true => text.to_owned(),
+        false => text.split_whitespace().collect::<Vec<_>>().join(" "),
+    };
     if text.is_empty() {
         return layout;
     }

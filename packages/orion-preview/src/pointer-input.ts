@@ -1,7 +1,7 @@
 import type { OrionPreview } from "../wasm/orion_wasm.js";
 import { bridgeGlobals, DISPATCH_GLOBAL } from "./bridge.ts";
 
-type CoreEvent = [id: number, type: string, x: number, y: number];
+type CoreEvent = [id: number, type: string, x: number, y: number, value: string | null];
 
 const WHEEL_LINE_PX = 40;
 const TOUCH = "touch";
@@ -14,8 +14,8 @@ function wheelScale(e: WheelEvent, canvas: HTMLCanvasElement): number {
 }
 
 export function dispatchAll(json: string): void {
-  for (const [id, type, x, y] of JSON.parse(json) as CoreEvent[]) {
-    bridgeGlobals[DISPATCH_GLOBAL]?.(id, type, x, y);
+  for (const [id, type, x, y, value] of JSON.parse(json) as CoreEvent[]) {
+    bridgeGlobals[DISPATCH_GLOBAL]?.(id, type, x, y, value ?? undefined);
   }
 }
 

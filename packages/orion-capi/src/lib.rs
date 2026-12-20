@@ -4,6 +4,7 @@ mod messages;
 mod output;
 mod runtime;
 mod sandbox;
+mod text_input;
 mod types;
 
 use std::ffi::c_char;
@@ -14,6 +15,7 @@ pub use input::*;
 pub use output::*;
 pub use runtime::OrionRuntime;
 pub use sandbox::*;
+pub use text_input::*;
 pub use types::*;
 
 #[unsafe(no_mangle)]

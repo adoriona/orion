@@ -168,7 +168,13 @@ impl JsRuntime {
     }
 
     pub fn dispatch(&self, event: &orion_core::UiEvent) -> Result<(), JsError> {
-        let args = (event.target, event.kind.name(), event.x, event.y);
+        let args = (
+            event.target,
+            event.kind.name(),
+            event.x,
+            event.y,
+            event.value.clone(),
+        );
         self.call(bridge::DISPATCH, |f| f.call::<_, ()>(args))?;
         Ok(())
     }

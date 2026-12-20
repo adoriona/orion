@@ -7,6 +7,9 @@ export const EVENT_PROPS: Record<string, string> = {
   onFocus: "focus",
   onBlur: "blur",
   onCancel: "cancel",
+  onInput: "input",
+  // React fires onChange on every keystroke, like its DOM renderer.
+  onChange: "input",
 };
 
 export const EVENT_PROP_PREFIX = "on";

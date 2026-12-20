@@ -75,6 +75,16 @@ enum class Action : std::uint32_t {
   Cancel = ORION_ACTION_CANCEL,
 };
 
+enum class Key : std::uint32_t {
+  Backspace = ORION_KEY_BACKSPACE,
+  Delete = ORION_KEY_DELETE,
+  Left = ORION_KEY_LEFT,
+  Right = ORION_KEY_RIGHT,
+  Home = ORION_KEY_HOME,
+  End = ORION_KEY_END,
+  Enter = ORION_KEY_ENTER,
+};
+
 class Runtime {
  public:
   explicit Runtime(const Config& config) : log_(std::make_unique<LogFn>(config.log)) {
@@ -117,6 +127,14 @@ class Runtime {
   void touch_end(std::uint64_t id, float x, float y) { check(orion_touch_end(get(), id, x, y)); }
   void touch_cancel(std::uint64_t id) { check(orion_touch_cancel(get(), id)); }
   bool animating() const { return orion_animating(get()); }
+  void text_input(std::string_view utf8) { check(orion_text_input(get(), std::string(utf8).c_str())); }
+  void key(Key key) { check(orion_key(get(), static_cast<std::uint32_t>(key))); }
+
+  std::optional<Rect> text_input_rect() {
+    Rect rect{};
+    if (!orion_text_input_rect(get(), rect.data())) return std::nullopt;
+    return rect;
+  }
   void set_reduced_motion(bool reduced) { check(orion_set_reduced_motion(get(), reduced)); }
 
   void click(float x, float y) {

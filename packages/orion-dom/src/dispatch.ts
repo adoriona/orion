@@ -18,9 +18,11 @@ function propagate(event: OrionEvent, isStopped: () => boolean): void {
   }
 }
 
-export function dispatch(id: number, type: string, x: number, y: number): void {
+/** `value` is the field's text after an edit by the core (`input` and `change` events). */
+export function dispatch(id: number, type: string, x: number, y: number, value?: string): void {
   const target = findNode(id);
   if (!target) return;
+  if (value !== undefined && target instanceof OrionElement) target.syncValue(value);
   let stopped = false;
   const event: OrionEvent = {
     type,

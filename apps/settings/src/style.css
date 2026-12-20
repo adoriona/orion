@@ -21,6 +21,33 @@
   font-size: 26px;
 }
 
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.hello {
+  color: #8b97b0;
+  font-size: 15px;
+}
+
+.field {
+  width: 220px;
+  height: 34px;
+  padding: 0 10px;
+  color: #f5f7ff;
+  font-size: 17px;
+  background-color: #151a25;
+  border: 2px solid #3a4560;
+  border-radius: 8px;
+  transition: border-color 150ms;
+}
+
+.field:focus {
+  border-color: #5a84ff;
+}
+
 .list {
   display: flex;
   flex-direction: column;

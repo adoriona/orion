@@ -33,7 +33,7 @@ script_runs=(
   "hud|60|10|activate,activate|toast=Rested, HP 120"
   "inventory|100|10|down,activate,right,right,right,activate|message=Used Small potion (+0)"
   "inventory-vue|100|10|down,activate,right,right,right,activate|message=Used Small potion (+0)"
-  "settings|100|10|down,right,activate,activate,activate|volume=100"
+  "settings|100|10|down,down,activate,activate,activate|volume=100"
   "menu|60|10|down,activate,activate|title=Main menu"
   "list|200|10|$list_down15,activate|status=Selected: Iron sword #15"
   "counter|60|10|tap:primary,tap:primary,tap:primary|count=3"
@@ -45,6 +45,7 @@ script_runs=(
   "settings|60|10|tap:primary,tap:primary,tap:primary|volume=100"
   "menu|40|10|tap:language,tap:language|title=Main menu"
   "list|200|90|drag:rows:-300,tap:row|status=Selected: Oak bow #79"
+  "settings|60|10|tap:field,key:End,key:Backspace,type:yn|hello=Playing as Averyn"
 )
 
 usage() {

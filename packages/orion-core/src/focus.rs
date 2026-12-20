@@ -210,13 +210,14 @@ fn spatial(ui: &Ui, from: NodeKey, action: Action) -> Option<NodeKey> {
         .map(|(_, k)| k)
 }
 
-fn event_at(ui: &Ui, key: NodeKey, kind: EventKind) -> UiEvent {
+pub(crate) fn event_at(ui: &Ui, key: NodeKey, kind: EventKind) -> UiEvent {
     let b = ui.layout.absolute_box(&ui.doc, key);
     UiEvent {
         target: ui.doc.get(key).js_id,
         kind,
         x: b[0] + b[2] * 0.5,
         y: b[1] + b[3] * 0.5,
+        value: None,
     }
 }
 
@@ -231,6 +232,7 @@ pub(crate) fn set_focus(ui: &mut Ui, next: Option<NodeKey>, visible: bool) -> Ve
         mark_state_change(ui, changed);
     }
     if previous != next {
+        events.extend(previous.and_then(|k| crate::text_input::blurred(ui, k)));
         events.extend(previous.map(|k| event_at(ui, k, EventKind::Blur)));
         events.extend(next.map(|k| event_at(ui, k, EventKind::Focus)));
     }

@@ -11,7 +11,7 @@ use winit::window::{Window, WindowId};
 
 use crate::auto_click::click_target;
 use crate::bundle::Bundle;
-use crate::controls::{Gamepads, key_action, repeats};
+use crate::controls::{FieldInput, Gamepads, field_input, key_action, repeats};
 use crate::gpu::{request_device, surface_config};
 use crate::layers::Layers;
 use crate::messages;
@@ -190,6 +190,16 @@ impl App {
 
     fn key(&mut self, event: &KeyEvent) {
         if event.state != ElementState::Pressed {
+            return;
+        }
+        if let Some(bundle) = self.bundle.as_mut()
+            && bundle.runtime.ui.text_input_rect().is_some()
+            && let Some(input) = field_input(event)
+        {
+            report(match input {
+                FieldInput::Edit(key) => bundle.runtime.key(key),
+                FieldInput::Text(text) => bundle.runtime.text_input(&text),
+            });
             return;
         }
         let action: Option<Action> =

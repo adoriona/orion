@@ -5,11 +5,13 @@ use crate::Viewport;
 use crate::dom::{Document, NodeKey, NodeKind};
 use crate::images::{self, Images};
 use crate::text::{Fonts, TextStyle};
+use crate::text_input::{self, input_size};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Leaf {
     Text(NodeKey),
     Image(NodeKey),
+    Input(NodeKey),
 }
 
 pub(crate) struct Layout {
@@ -33,6 +35,7 @@ pub(crate) fn text_style(style: &crate::style::ComputedStyle) -> TextStyle {
         size: style.font_size,
         line_height: style.line_height,
         direction: style.direction,
+        pre: false,
     }
 }
 
@@ -96,6 +99,9 @@ impl Layout {
                                 Some(Leaf::Image(key)) => {
                                     return image_size(doc_ref, images, key, known, available);
                                 }
+                                Some(Leaf::Input(key)) => {
+                                    return input_size(doc_ref, fonts, key, known, available);
+                                }
                                 None => return Size::ZERO,
                             };
                             let node = doc_ref.get(key);
@@ -136,6 +142,7 @@ impl Layout {
             let leaf = match node.kind {
                 NodeKind::Text(_) => Some(Leaf::Text(key)),
                 NodeKind::Element(_) if images::is_image(doc, key) => Some(Leaf::Image(key)),
+                NodeKind::Element(_) if text_input::is_input(doc, key) => Some(Leaf::Input(key)),
                 NodeKind::Element(_) => None,
             };
             let _ = self.tree.set_node_context(id, leaf);

@@ -23,6 +23,20 @@
 
 #define ORION_ACTION_CANCEL 7
 
+#define ORION_KEY_BACKSPACE 0
+
+#define ORION_KEY_DELETE 1
+
+#define ORION_KEY_LEFT 2
+
+#define ORION_KEY_RIGHT 3
+
+#define ORION_KEY_HOME 4
+
+#define ORION_KEY_END 5
+
+#define ORION_KEY_ENTER 6
+
 #define ORION_ABI_VERSION 2
 
 #define ORION_PERMISSION_STATE_READ (1 << 0)
@@ -308,6 +322,27 @@ uint32_t orion_granted_permissions(const OrionRuntime *runtime);
 // # Safety
 // `runtime` must be a live runtime.
 OrionStatus orion_grant_permissions(OrionRuntime *runtime, uint32_t granted);
+
+// Text typed into the focused `<input>` (UTF-8, from the keyboard, an IME or a soft keyboard).
+// Does nothing while no text field has focus.
+//
+// # Safety
+// `runtime` must be a live runtime; `utf8` NUL-terminated UTF-8.
+OrionStatus orion_text_input(OrionRuntime *runtime, const char *utf8);
+
+// An editing key (`ORION_KEY_*`) for the focused `<input>`: caret moves, deletes, Enter commits
+// (`change` event). Send these instead of the left/right actions while a field has focus.
+//
+// # Safety
+// `runtime` must be a live runtime.
+OrionStatus orion_key(OrionRuntime *runtime, uint32_t key);
+
+// Writes the focused `<input>`'s box (x, y, width, height) to `out` and returns true; false
+// while no text field has focus. Open the soft keyboard or place the IME window there.
+//
+// # Safety
+// `runtime` must be a live runtime; `out` holds 4 floats.
+bool orion_text_input_rect(OrionRuntime *runtime, float *out);
 
 #ifdef __cplusplus
 }  // extern "C"

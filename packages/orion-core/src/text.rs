@@ -55,6 +55,8 @@ pub(crate) struct TextStyle {
     pub size: f32,
     pub line_height: f32,
     pub direction: Direction,
+    /// Keeps spaces as typed (`<input>` values) instead of collapsing them.
+    pub pre: bool,
 }
 
 #[derive(PartialEq, Eq, Hash)]
@@ -64,6 +66,7 @@ struct LayoutKey {
     line_height: u32,
     max_width: Option<u32>,
     direction: Direction,
+    pre: bool,
 }
 
 pub(crate) struct FontFace {
@@ -104,6 +107,7 @@ impl Fonts {
             line_height: style.line_height.to_bits(),
             max_width: max_width.map(f32::to_bits),
             direction: style.direction,
+            pre: style.pre,
         };
         if let Some(layout) = self.layouts.get(&key) {
             return Rc::clone(layout);

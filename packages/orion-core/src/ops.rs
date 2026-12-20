@@ -126,6 +126,9 @@ fn write_attribute(ui: &mut Ui, op: &[Json], value: Option<String>) -> OpResult 
     if name == crate::images::SRC {
         ui.doc.get_mut(key).flags.layout_style = true;
     }
+    if [crate::text_input::VALUE, crate::text_input::PLACEHOLDER].contains(&name) {
+        ui.doc.get_mut(key).flags.text = true;
+    }
     ui.doc.mark_subtree(key);
     Ok(())
 }
