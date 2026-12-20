@@ -89,6 +89,7 @@ fn remove_child(ui: &mut Ui, op: &[Json]) -> OpResult {
     let child = ui.doc.require(id(op, 2)?)?;
     for (key, node) in ui.doc.remove_child(parent, child)? {
         ui.input.forget(key);
+        ui.touch.forget(key);
         ui.layout.release(key, node.layout);
     }
     Ok(())

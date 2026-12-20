@@ -44,3 +44,82 @@ pub unsafe extern "C" fn orion_action(runtime: *mut OrionRuntime, action: u32) -
         })
     }
 }
+
+/// A finger touches the screen at (x, y). Only the first finger counts; `id` tells fingers apart.
+///
+/// # Safety
+/// `runtime` must be a live runtime.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn orion_touch_start(
+    runtime: *mut OrionRuntime,
+    id: u64,
+    x: f32,
+    y: f32,
+) -> OrionStatus {
+    unsafe {
+        with(runtime, |r| {
+            r.runtime.touch_start(id, x, y).map_err(|e| e.to_string())
+        })
+    }
+}
+
+/// The finger moved. Past a few pixels over a scrollable element the touch becomes a scroll and
+/// no longer clicks.
+///
+/// # Safety
+/// `runtime` must be a live runtime.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn orion_touch_move(
+    runtime: *mut OrionRuntime,
+    id: u64,
+    x: f32,
+    y: f32,
+) -> OrionStatus {
+    unsafe {
+        with(runtime, |r| {
+            r.runtime.touch_move(id, x, y).map_err(|e| e.to_string())
+        })
+    }
+}
+
+/// The finger lifted: a tap clicks, a scroll keeps gliding for a while (keep calling
+/// `orion_update` while `orion_animating` is true).
+///
+/// # Safety
+/// `runtime` must be a live runtime.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn orion_touch_end(
+    runtime: *mut OrionRuntime,
+    id: u64,
+    x: f32,
+    y: f32,
+) -> OrionStatus {
+    unsafe {
+        with(runtime, |r| {
+            r.runtime.touch_end(id, x, y).map_err(|e| e.to_string())
+        })
+    }
+}
+
+/// The system took the touch away (a gesture, a dialog): nothing is clicked.
+///
+/// # Safety
+/// `runtime` must be a live runtime.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn orion_touch_cancel(runtime: *mut OrionRuntime, id: u64) -> OrionStatus {
+    unsafe {
+        with(runtime, |r| {
+            r.runtime.touch_cancel(id);
+            Ok(())
+        })
+    }
+}
+
+/// True while the UI keeps changing on its own (kinetic scrolling, transitions).
+///
+/// # Safety
+/// `runtime` must be a live runtime.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn orion_animating(runtime: *const OrionRuntime) -> bool {
+    unsafe { runtime.as_ref() }.is_some_and(|r| r.runtime.ui.animating())
+}

@@ -10,8 +10,12 @@ pub const BAD_STEP_EVERY: &str = "--step-every FRAMES";
 
 pub fn bad_step(token: &str) -> String {
     format!(
-        "--script: unknown step {token:?} (actions: up, down, left, right, next, previous, activate, cancel)"
+        "--script: unknown step {token:?} (up, down, left, right, next, previous, activate, cancel, tap:CLASS, drag:CLASS:DY)"
     )
+}
+
+pub fn nothing_to_touch(class: &str) -> String {
+    format!("--script: no visible .{class} to touch")
 }
 
 pub const BAD_FONT: &str = "a font the core can read";

@@ -112,6 +112,11 @@ class Runtime {
   void pointer_up(float x, float y) { check(orion_pointer_up(get(), x, y)); }
 
   void action(Action action) { check(orion_action(get(), static_cast<std::uint32_t>(action))); }
+  void touch_start(std::uint64_t id, float x, float y) { check(orion_touch_start(get(), id, x, y)); }
+  void touch_move(std::uint64_t id, float x, float y) { check(orion_touch_move(get(), id, x, y)); }
+  void touch_end(std::uint64_t id, float x, float y) { check(orion_touch_end(get(), id, x, y)); }
+  void touch_cancel(std::uint64_t id) { check(orion_touch_cancel(get(), id)); }
+  bool animating() const { return orion_animating(get()); }
 
   void click(float x, float y) {
     pointer_move(x, y);

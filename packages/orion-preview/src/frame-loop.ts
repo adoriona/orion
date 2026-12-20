@@ -7,6 +7,7 @@ export interface FrameTarget {
   apply(ops: string): void;
   frame(): boolean;
   take_events?(): string;
+  advance?(dtMs: number): void;
 }
 
 function applyPendingOps(preview: FrameTarget, showError: ShowError): void {
@@ -21,8 +22,11 @@ function applyPendingOps(preview: FrameTarget, showError: ShowError): void {
 }
 
 export function startFrameLoop(preview: FrameTarget, showError: ShowError): void {
-  const frame = () => {
+  let last: number | undefined;
+  const frame = (now: number) => {
     applyPendingOps(preview, showError);
+    preview.advance?.(last === undefined ? 0 : now - last);
+    last = now;
     preview.frame();
     requestAnimationFrame(frame);
   };

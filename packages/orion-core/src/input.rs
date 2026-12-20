@@ -120,7 +120,7 @@ pub(crate) fn chain(doc: &Document, key: Option<NodeKey>) -> Vec<NodeKey> {
     out
 }
 
-fn hit(ui: &mut Ui, x: f32, y: f32) -> Option<NodeKey> {
+pub(crate) fn hit(ui: &mut Ui, x: f32, y: f32) -> Option<NodeKey> {
     ui.ensure_layout();
     hit_test(&ui.doc, &ui.layout, ui.doc.root(), [0.0, 0.0], x, y)
 }
@@ -157,6 +157,16 @@ fn set_pointer_state(ui: &mut Ui, hover: Vec<NodeKey>, active: Vec<NodeKey>) {
     }
     ui.input.hover = hover;
     ui.input.active = active;
+}
+
+pub(crate) fn cancel_press(ui: &mut Ui) {
+    ui.input.pressed = None;
+    let hover = ui.input.hover.clone();
+    set_pointer_state(ui, hover, Vec::new());
+}
+
+pub(crate) fn clear_pointer_state(ui: &mut Ui) {
+    set_pointer_state(ui, Vec::new(), Vec::new());
 }
 
 pub(crate) fn pointer_move(ui: &mut Ui, x: f32, y: f32) -> Vec<UiEvent> {

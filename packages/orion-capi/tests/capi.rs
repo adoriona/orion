@@ -126,6 +126,23 @@ fn gamepad_actions_focus_and_press_buttons() {
 }
 
 #[test]
+fn a_tap_presses_the_button_under_the_finger() {
+    let runtime = counter();
+    frame(&runtime, 0.0);
+    let class = CString::new("primary").unwrap();
+    let mut rect = [0.0f32; 4];
+    assert!(unsafe { orion_box_by_class(runtime.0, class.as_ptr(), rect.as_mut_ptr()) });
+    let (x, y) = (rect[0] + rect[2] / 2.0, rect[1] + rect[3] / 2.0);
+    unsafe {
+        assert_eq!(orion_touch_start(runtime.0, 3, x, y), OrionStatus::Ok);
+        assert_eq!(orion_touch_end(runtime.0, 3, x, y), OrionStatus::Ok);
+        assert!(!orion_animating(runtime.0));
+    }
+    frame(&runtime, 16.0);
+    assert_eq!(text(&runtime, "count").as_deref(), Some("1"));
+}
+
+#[test]
 fn wrong_abi_version_is_refused_with_a_message() {
     let dir = CString::new(COUNTER_DIST).unwrap();
     let mut config = config(&dir);

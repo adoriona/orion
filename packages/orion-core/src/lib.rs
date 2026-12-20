@@ -8,6 +8,7 @@ mod ops;
 mod paint;
 mod style;
 mod text;
+mod touch;
 
 pub use dom::NodeId;
 pub use error::Error;
@@ -60,6 +61,7 @@ pub struct Ui {
     display: DisplayList,
     input: input::InputState,
     pending: Vec<UiEvent>,
+    touch: touch::TouchState,
 }
 
 impl Default for Ui {
@@ -88,6 +90,7 @@ impl Ui {
             display: DisplayList::default(),
             input: input::InputState::default(),
             pending: Vec::new(),
+            touch: touch::TouchState::default(),
         }
     }
 
@@ -155,6 +158,44 @@ impl Ui {
 
     pub fn focused(&self) -> Option<NodeId> {
         focus::current(self).map(|k| self.doc.get(k).js_id)
+    }
+
+    pub fn touch_start(&mut self, id: u64, x: f32, y: f32) -> Vec<UiEvent> {
+        touch::start(self, id, x, y)
+    }
+
+    pub fn touch_move(&mut self, id: u64, x: f32, y: f32) -> Vec<UiEvent> {
+        touch::update(self, id, x, y)
+    }
+
+    pub fn touch_end(&mut self, id: u64, x: f32, y: f32) -> Vec<UiEvent> {
+        touch::end(self, id, x, y)
+    }
+
+    pub fn touch_cancel(&mut self, id: u64) {
+        touch::cancel(self, id);
+    }
+
+    /// Moves time-based work (kinetic scrolling, transitions) forward by `dt_ms`.
+    pub fn advance(&mut self, dt_ms: f32) {
+        touch::advance(self, dt_ms);
+    }
+
+    /// True while something keeps changing without input; hosts that only redraw on input keep
+    /// calling `advance` and `update` until it turns false.
+    pub fn animating(&self) -> bool {
+        touch::animating(self)
+    }
+
+    pub fn element_at(&mut self, x: f32, y: f32) -> Option<NodeId> {
+        input::hit(self, x, y).map(|k| self.doc.get(k).js_id)
+    }
+
+    pub fn is_inside(&self, ancestor: NodeId, node: NodeId) -> bool {
+        match (self.doc.key(ancestor), self.doc.key(node)) {
+            (Some(a), Some(n)) => self.doc.is_ancestor(a, n),
+            _ => false,
+        }
     }
 
     pub fn scroll_by(&mut self, x: f32, y: f32, dx: f32, dy: f32) -> bool {

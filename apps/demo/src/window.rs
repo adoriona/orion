@@ -3,7 +3,9 @@ use std::time::Instant;
 
 use orion_core::Action;
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent};
+use winit::event::{
+    ElementState, KeyEvent, MouseButton, MouseScrollDelta, Touch, TouchPhase, WindowEvent,
+};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Window, WindowId};
 
@@ -197,6 +199,28 @@ impl App {
         }
     }
 
+    fn touch(&mut self, touch: Touch) {
+        let scale = self.scale();
+        let Some(bundle) = self.bundle.as_mut() else {
+            return;
+        };
+        let runtime = &mut bundle.runtime;
+        let (x, y) = (
+            touch.location.x as f32 / scale,
+            touch.location.y as f32 / scale,
+        );
+        let result = match touch.phase {
+            TouchPhase::Started => runtime.touch_start(touch.id, x, y),
+            TouchPhase::Moved => runtime.touch_move(touch.id, x, y),
+            TouchPhase::Ended => runtime.touch_end(touch.id, x, y),
+            TouchPhase::Cancelled => {
+                runtime.touch_cancel(touch.id);
+                Ok(())
+            }
+        };
+        report(result);
+    }
+
     fn press_pointer(&mut self, state: ElementState) {
         let Some(bundle) = self.bundle.as_mut() else {
             return;
@@ -256,6 +280,7 @@ impl ApplicationHandler for App {
             WindowEvent::MouseWheel { delta, .. } => self.wheel(delta),
             WindowEvent::ModifiersChanged(modifiers) => self.shift = modifiers.state().shift_key(),
             WindowEvent::KeyboardInput { event, .. } => self.key(&event),
+            WindowEvent::Touch(touch) => self.touch(touch),
             WindowEvent::RedrawRequested => self.redraw(event_loop),
             _ => {}
         }

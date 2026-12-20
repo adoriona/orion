@@ -193,6 +193,38 @@ OrionStatus orion_reply(OrionRuntime *runtime,
 // `runtime` must be a live runtime.
 OrionStatus orion_action(OrionRuntime *runtime, uint32_t action);
 
+// A finger touches the screen at (x, y). Only the first finger counts; `id` tells fingers apart.
+//
+// # Safety
+// `runtime` must be a live runtime.
+OrionStatus orion_touch_start(OrionRuntime *runtime, uint64_t id, float x, float y);
+
+// The finger moved. Past a few pixels over a scrollable element the touch becomes a scroll and
+// no longer clicks.
+//
+// # Safety
+// `runtime` must be a live runtime.
+OrionStatus orion_touch_move(OrionRuntime *runtime, uint64_t id, float x, float y);
+
+// The finger lifted: a tap clicks, a scroll keeps gliding for a while (keep calling
+// `orion_update` while `orion_animating` is true).
+//
+// # Safety
+// `runtime` must be a live runtime.
+OrionStatus orion_touch_end(OrionRuntime *runtime, uint64_t id, float x, float y);
+
+// The system took the touch away (a gesture, a dialog): nothing is clicked.
+//
+// # Safety
+// `runtime` must be a live runtime.
+OrionStatus orion_touch_cancel(OrionRuntime *runtime, uint64_t id);
+
+// True while the UI keeps changing on its own (kinetic scrolling, transitions).
+//
+// # Safety
+// `runtime` must be a live runtime.
+bool orion_animating(const OrionRuntime *runtime);
+
 // The current display list, valid until the next call to this function or `orion_update`.
 //
 // # Safety

@@ -15,6 +15,7 @@ pub struct UiRuntime {
     host: Option<HostLink>,
     permissions: Option<Permissions>,
     stopped: Option<String>,
+    last_update_ms: Option<f64>,
 }
 
 impl UiRuntime {
@@ -25,6 +26,7 @@ impl UiRuntime {
             host: None,
             permissions: None,
             stopped: None,
+            last_update_ms: None,
         })
     }
 
@@ -116,6 +118,31 @@ impl UiRuntime {
         })
     }
 
+    pub fn touch_start(&mut self, id: u64, x: f32, y: f32) -> Result<(), Error> {
+        self.guard(|rt| {
+            let events = rt.ui.touch_start(id, x, y);
+            rt.dispatch_all(&events)
+        })
+    }
+
+    pub fn touch_move(&mut self, id: u64, x: f32, y: f32) -> Result<(), Error> {
+        self.guard(|rt| {
+            let events = rt.ui.touch_move(id, x, y);
+            rt.dispatch_all(&events)
+        })
+    }
+
+    pub fn touch_end(&mut self, id: u64, x: f32, y: f32) -> Result<(), Error> {
+        self.guard(|rt| {
+            let events = rt.ui.touch_end(id, x, y);
+            rt.dispatch_all(&events)
+        })
+    }
+
+    pub fn touch_cancel(&mut self, id: u64) {
+        self.ui.touch_cancel(id);
+    }
+
     pub fn action(&mut self, action: Action) -> Result<(), Error> {
         self.guard(|rt| {
             let events = rt.ui.action(action);
@@ -130,6 +157,11 @@ impl UiRuntime {
             rt.flush()?;
             let events = rt.ui.take_events();
             rt.dispatch_all(&events)?;
+            let dt = rt
+                .last_update_ms
+                .map_or(0.0, |last| (now_ms - last).max(0.0));
+            rt.last_update_ms = Some(now_ms);
+            rt.ui.advance(dt as f32);
             Ok(rt.ui.update())
         })
     }

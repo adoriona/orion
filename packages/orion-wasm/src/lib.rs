@@ -132,6 +132,26 @@ mod web {
             events_json(events)
         }
 
+        pub fn touch_start(&mut self, id: u32, x: f32, y: f32) -> String {
+            events_json(self.ui.touch_start(u64::from(id), x, y))
+        }
+
+        pub fn touch_move(&mut self, id: u32, x: f32, y: f32) -> String {
+            events_json(self.ui.touch_move(u64::from(id), x, y))
+        }
+
+        pub fn touch_end(&mut self, id: u32, x: f32, y: f32) -> String {
+            events_json(self.ui.touch_end(u64::from(id), x, y))
+        }
+
+        pub fn touch_cancel(&mut self, id: u32) {
+            self.ui.touch_cancel(u64::from(id));
+        }
+
+        pub fn advance(&mut self, dt_ms: f32) {
+            self.ui.advance(dt_ms);
+        }
+
         pub fn take_events(&mut self) -> String {
             events_json(self.ui.take_events())
         }
