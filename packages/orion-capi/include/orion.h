@@ -184,6 +184,20 @@ OrionStatus orion_pointer_up(OrionRuntime *runtime, float x, float y);
 // `runtime` must be a live runtime.
 bool orion_scroll(OrionRuntime *runtime, float x, float y, float dx, float dy);
 
+// The accessibility tree as JSON: an array of `{id, parent, role, name, value?, range?, level?,
+// bounds, focusable, focused, disabled, states?}` in document order, bounds in logical pixels.
+// Hosts hand it to the platform screen reader API. Valid until the next call that returns text.
+//
+// # Safety
+// `runtime` must be a live runtime.
+const char *orion_accessibility_json(OrionRuntime *runtime);
+
+// Text size multiplier (clamped to 0.5..3) from the system or the game's options.
+//
+// # Safety
+// `runtime` must be a live runtime.
+OrionStatus orion_set_text_scale(OrionRuntime *runtime, float scale);
+
 // # Safety
 // `runtime` must be a live runtime; `key` and `value_json` NUL-terminated UTF-8.
 OrionStatus orion_set_state(OrionRuntime *runtime, const char *key, const char *value_json);

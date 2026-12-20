@@ -184,6 +184,11 @@ impl OrionRuntime {
         else {
             return std::ptr::null();
         };
+        self.hold_text(text)
+    }
+
+    /// Keeps `text` alive until the next call that returns text.
+    pub(crate) fn hold_text(&mut self, text: String) -> *const c_char {
         self.text = c_string(text);
         self.text.as_ptr()
     }

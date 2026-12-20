@@ -11,11 +11,11 @@ export function Language({ onError }: { onError: (error: Error) => void }) {
   };
   return (
     <>
-      <button className="button small" onClick={step(-1)}>
+      <button className="button small" aria-label="Previous language" onClick={step(-1)}>
         {"<"}
       </button>
       <span className="value language">{language}</span>
-      <button className="button small" onClick={step(1)}>
+      <button className="button small" aria-label="Next language" onClick={step(1)}>
         {">"}
       </button>
     </>

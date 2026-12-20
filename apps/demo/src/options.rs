@@ -24,6 +24,8 @@ pub struct Options {
     pub update_golden: bool,
     pub script: Option<String>,
     pub step_every: u64,
+    pub text_scale: f32,
+    pub accessibility: Option<PathBuf>,
 }
 
 impl Options {
@@ -51,6 +53,8 @@ pub fn parse() -> Options {
         update_golden: false,
         script: None,
         step_every: DEFAULT_STEP_EVERY,
+        text_scale: 1.0,
+        accessibility: None,
     };
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -76,6 +80,8 @@ pub fn parse() -> Options {
             "--update-golden" => options.update_golden = true,
             "--script" => options.script = Some(value()),
             "--step-every" => options.step_every = value().parse().expect(messages::BAD_STEP_EVERY),
+            "--text-scale" => options.text_scale = value().parse().expect(messages::BAD_TEXT_SCALE),
+            "--accessibility" => options.accessibility = Some(value().into()),
             other => options.dist = PathBuf::from(other),
         }
     }

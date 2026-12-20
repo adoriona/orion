@@ -27,7 +27,7 @@ pub fn run(options: &Options) {
     let instance = wgpu::Instance::new(descriptor);
     let (_adapter, device, queue) = request_device(&instance, None);
     let (width, height) = options.size;
-    let mut bundle = crate::bundle::load(&options.dist, width as f32, height as f32, 1.0);
+    let mut bundle = crate::bundle::load(options, width as f32, height as f32, 1.0);
     let offscreen = Offscreen::new(&device, width, height);
     let layers = Layers::new(&device, orion_wgpu::OFFSCREEN_FORMAT);
     let mut target = Target {
@@ -56,6 +56,11 @@ pub fn run(options: &Options) {
         eprintln!("{}", messages::wrote(path));
     }
     stats.report(frames, &bundle.runtime.ui);
+    if let Some(path) = &options.accessibility {
+        std::fs::write(path, bundle.runtime.ui.accessibility_json())
+            .expect(messages::NO_ACCESSIBILITY);
+        eprintln!("{}", messages::wrote(path));
+    }
     if let Some(path) = &options.timings {
         stats.write_csv(path);
         eprintln!("{}", messages::wrote(path));

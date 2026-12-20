@@ -259,12 +259,7 @@ impl ApplicationHandler for App {
         let gpu = Gpu::new(event_loop, self.options.size);
         let (size, scale) = (gpu.window.inner_size(), gpu.scale());
         let (width, height) = (size.width as f32 / scale, size.height as f32 / scale);
-        self.bundle = Some(crate::bundle::load(
-            &self.options.dist,
-            width,
-            height,
-            scale,
-        ));
+        self.bundle = Some(crate::bundle::load(&self.options, width, height, scale));
         self.start = Instant::now();
         gpu.window.request_redraw();
         self.gpu = Some(gpu);

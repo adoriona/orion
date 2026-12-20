@@ -26,6 +26,7 @@ pub(crate) fn restyle(
     sheets: &[(String, StyleSheet)],
     input: &InputState,
     motion: &mut Motion,
+    text_scale: f32,
 ) -> bool {
     let mut layout_changed = false;
     for key in doc.preorder() {
@@ -36,13 +37,13 @@ pub(crate) fn restyle(
             .get(key)
             .parent
             .map(|p| doc.get(p).style.clone())
-            .unwrap_or_default();
+            .unwrap_or_else(|| ComputedStyle::scaled_default(text_scale));
         let style = match &doc.get(key).kind {
             NodeKind::Text(_) => ComputedStyle::inherit(&parent),
             NodeKind::Element(_) => {
                 let rules = matching_rules(doc, key, sheets, input);
                 let declarations = rules.iter().flat_map(|rule| &rule.declarations);
-                let mut style = compute(&parent, declarations, key == doc.root());
+                let mut style = compute(&parent, declarations, key == doc.root(), text_scale);
                 style.layout.item_is_replaced =
                     crate::images::is_image(doc, key) || crate::text_input::is_input(doc, key);
                 let node = doc.get(key);
@@ -89,6 +90,7 @@ fn compute<'a>(
     parent: &ComputedStyle,
     declarations: impl Iterator<Item = &'a Declaration> + Clone,
     is_root: bool,
+    text_scale: f32,
 ) -> ComputedStyle {
     let mut style = ComputedStyle::inherit(parent);
     for declaration in declarations
@@ -96,7 +98,7 @@ fn compute<'a>(
         .filter(|d| d.property == Property::FontSize)
     {
         style.font_size =
-            font_size(&declaration.value, parent.font_size).unwrap_or(style.font_size);
+            font_size(&declaration.value, parent.font_size, text_scale).unwrap_or(style.font_size);
     }
     let em = style.font_size;
     for declaration in declarations {
@@ -111,9 +113,9 @@ fn compute<'a>(
     style
 }
 
-fn font_size(value: &Value, parent_size: f32) -> Option<f32> {
+fn font_size(value: &Value, parent_size: f32, text_scale: f32) -> Option<f32> {
     match value {
-        Value::Length(Length::Px(v)) | Value::Number(v) => Some(*v),
+        Value::Length(Length::Px(v)) | Value::Number(v) => Some(v * text_scale),
         Value::Length(Length::Em(v) | Length::Percent(v)) => Some(v * parent_size),
         _ => None,
     }

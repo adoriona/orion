@@ -10,6 +10,9 @@ import {
 } from "./prop-names.ts";
 import { warnOnce } from "./warn-once.ts";
 
+/** Like the browser renderer, `aria-*` booleans are written as "true" / "false". */
+const ARIA_PREFIX = "aria-";
+
 const isUnset = (value: unknown): boolean =>
   value === null || value === undefined || value === false;
 
@@ -23,6 +26,8 @@ export function setProperty(el: OrionElement, key: string, value: unknown, previ
     return;
   }
   const name = ATTRIBUTE_NAMES[key] ?? key;
-  if (isUnset(value)) el.removeAttribute(name);
+  if (name.startsWith(ARIA_PREFIX) && typeof value === "boolean")
+    el.setAttribute(name, String(value));
+  else if (isUnset(value)) el.removeAttribute(name);
   else el.setAttribute(name, value === true ? "" : String(value));
 }

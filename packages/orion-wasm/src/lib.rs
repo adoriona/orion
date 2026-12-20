@@ -173,6 +173,14 @@ mod web {
             self.ui.set_reduced_motion(reduced);
         }
 
+        pub fn set_text_scale(&mut self, scale: f32) {
+            self.ui.set_text_scale(scale);
+        }
+
+        pub fn accessibility_json(&mut self) -> String {
+            self.ui.accessibility_json()
+        }
+
         pub fn set_image(
             &mut self,
             src: &str,

@@ -1,10 +1,10 @@
-use std::path::Path;
 use std::rc::Rc;
 
 use orion_core::Ui;
 use orion_js::{Bundle as BundleFiles, LogLevel, UiRuntime};
 
 use crate::messages;
+use crate::options::Options;
 use crate::overlay;
 use crate::sample_host::SampleHost;
 
@@ -36,11 +36,12 @@ impl Bundle {
     }
 }
 
-pub fn load(dist: &Path, width: f32, height: f32, scale: f32) -> Bundle {
-    let files = BundleFiles::read(dist).unwrap_or_else(|e| panic!("{e}"));
+pub fn load(options: &Options, width: f32, height: f32, scale: f32) -> Bundle {
+    let files = BundleFiles::read(&options.dist).unwrap_or_else(|e| panic!("{e}"));
     let log =
         Rc::new(|level: LogLevel, message: &str| eprintln!("{}", messages::js_log(level, message)));
     let mut runtime = files.runtime(log).unwrap_or_else(|e| panic!("{e}"));
+    runtime.ui.set_text_scale(options.text_scale);
     let host = SampleHost::install(&mut runtime).unwrap_or_else(|e| panic!("{e}"));
     runtime
         .load(&files.entry, &files.source)

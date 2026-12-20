@@ -1,3 +1,4 @@
+mod access;
 mod animate;
 mod dom;
 mod error;
@@ -13,6 +14,7 @@ mod text;
 mod text_input;
 mod touch;
 
+pub use access::AccessNode;
 pub use dom::NodeId;
 pub use error::Error;
 pub use focus::Action;
@@ -70,6 +72,7 @@ pub struct Ui {
     motion: animate::Motion,
     images: images::Images,
     caret: text_input::Caret,
+    text_scale: f32,
 }
 
 impl Default for Ui {
@@ -102,6 +105,7 @@ impl Ui {
             motion: animate::Motion::default(),
             images: images::Images::default(),
             caret: text_input::Caret::default(),
+            text_scale: 1.0,
         }
     }
 
@@ -242,8 +246,13 @@ impl Ui {
 
     fn ensure_layout(&mut self) {
         if self.dirty.style {
-            let layout_changed =
-                style::restyle(&mut self.doc, &self.sheets, &self.input, &mut self.motion);
+            let layout_changed = style::restyle(
+                &mut self.doc,
+                &self.sheets,
+                &self.input,
+                &mut self.motion,
+                self.text_scale,
+            );
             self.dirty.style = false;
             self.dirty.layout |= layout_changed;
             self.dirty.paint = true;

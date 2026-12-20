@@ -5,6 +5,9 @@ import { INLINE_STYLE_UNSUPPORTED, unsupportedEventProp } from "./messages.ts";
 import { EVENT_PROP, EVENT_PROPS, STYLE_PROP } from "./prop-names.ts";
 import { warnOnce } from "./warn-once.ts";
 
+/** Like the browser renderer, `aria-*` booleans are written as "true" / "false". */
+const ARIA_PREFIX = "aria-";
+
 const isUnset = (value: unknown): boolean =>
   value === null || value === undefined || value === false;
 
@@ -23,6 +26,7 @@ export function patchProp(
     if (!isUnset(next)) warnOnce(INLINE_STYLE_UNSUPPORTED);
     return;
   }
-  if (isUnset(next)) el.removeAttribute(key);
+  if (key.startsWith(ARIA_PREFIX) && typeof next === "boolean") el.setAttribute(key, String(next));
+  else if (isUnset(next)) el.removeAttribute(key);
   else el.setAttribute(key, next === true ? "" : String(next));
 }

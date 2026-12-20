@@ -7,6 +7,7 @@ pub const BAD_SIZE: &str = "--size WxH";
 pub const BAD_EXPECT: &str = "--expect CLASS=TEXT";
 pub const BAD_SCROLL: &str = "--scroll PX";
 pub const BAD_STEP_EVERY: &str = "--step-every FRAMES";
+pub const BAD_TEXT_SCALE: &str = "--text-scale FACTOR (for example 1.5)";
 
 pub fn bad_step(token: &str) -> String {
     format!(
@@ -29,6 +30,7 @@ pub const NO_EVENT_LOOP: &str = "an event loop";
 pub const NO_RECORD_DIR: &str = "the record folder";
 pub const NO_PNG: &str = "a writable PNG file";
 pub const NO_TIMINGS: &str = "a writable timings file";
+pub const NO_ACCESSIBILITY: &str = "a writable accessibility file";
 pub const TIMINGS_HEADER: &str = "frame,update_ms,render_ms\n";
 
 pub const WINDOW_TITLE: &str = "Orion demo";

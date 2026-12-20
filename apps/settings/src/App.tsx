@@ -2,7 +2,7 @@ import { useHostState } from "@adoriona/orion-react";
 import { useState } from "react";
 import { Language } from "./Language";
 import { Name } from "./Name";
-import { Row } from "./Row";
+import { labelId, Row } from "./Row";
 import { Toggle } from "./Toggle";
 import { Volume } from "./Volume";
 import "./style.css";
@@ -20,27 +20,36 @@ export function App() {
   return (
     <div className="settings">
       <div className="header">
-        <span className="title">Settings</span>
+        <span className="title" role="heading" aria-level={1}>
+          Settings
+        </span>
         <span className="hello">{playingAs(shown)}</span>
       </div>
       <div className="list">
         <Row label="Name">
-          <Name value={shown} onChange={setName} />
+          <Name value={shown} onChange={setName} labelledBy={labelId("Name")} />
         </Row>
         <Row label="Volume">
-          <Volume onError={onError} />
+          <Volume onError={onError} labelledBy={labelId("Volume")} />
         </Row>
         <Row label="Music">
-          <Toggle name="music" value={music} onError={onError} />
+          <Toggle name="music" value={music} onError={onError} labelledBy={labelId("Music")} />
         </Row>
         <Row label="Subtitles">
-          <Toggle name="subtitles" value={subtitles} onError={onError} />
+          <Toggle
+            name="subtitles"
+            value={subtitles}
+            onError={onError}
+            labelledBy={labelId("Subtitles")}
+          />
         </Row>
         <Row label="Language">
           <Language onError={onError} />
         </Row>
       </div>
-      <span className="error">{error}</span>
+      <span className="error" role="alert">
+        {error}
+      </span>
     </div>
   );
 }

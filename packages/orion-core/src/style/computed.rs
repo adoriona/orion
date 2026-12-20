@@ -90,4 +90,12 @@ impl ComputedStyle {
             ..Self::default()
         }
     }
+
+    /// What the root inherits: the default font size times the player's text scale.
+    pub fn scaled_default(text_scale: f32) -> Self {
+        Self {
+            font_size: DEFAULT_FONT_SIZE * text_scale,
+            ..Self::default()
+        }
+    }
 }

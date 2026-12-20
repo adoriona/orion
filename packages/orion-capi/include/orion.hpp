@@ -136,6 +136,12 @@ class Runtime {
     return rect;
   }
   void set_reduced_motion(bool reduced) { check(orion_set_reduced_motion(get(), reduced)); }
+  void set_text_scale(float scale) { check(orion_set_text_scale(get(), scale)); }
+  // JSON array of accessibility nodes; see orion_accessibility_json.
+  std::string accessibility_json() {
+    const char* json = orion_accessibility_json(get());
+    return json ? std::string(json) : std::string();
+  }
 
   void click(float x, float y) {
     pointer_move(x, y);

@@ -10,12 +10,17 @@ import {
 } from "./prop-names.ts";
 import { warnOnce } from "./warn-once.ts";
 
+/** Like React DOM, `aria-*` booleans are written as "true" / "false" instead of present / absent. */
+const ARIA_PREFIX = "aria-";
+
 const isUnset = (value: unknown): boolean =>
   value === null || value === undefined || value === false;
 
 function setAttributeProp(el: OrionElement, key: string, value: unknown, previous: unknown): void {
   const name = ATTRIBUTE_NAMES[key] ?? key;
-  if (!isUnset(value)) el.setAttribute(name, value === true ? "" : String(value));
+  if (name.startsWith(ARIA_PREFIX) && typeof value === "boolean")
+    el.setAttribute(name, String(value));
+  else if (!isUnset(value)) el.setAttribute(name, value === true ? "" : String(value));
   else if (!isUnset(previous)) el.removeAttribute(name);
 }
 

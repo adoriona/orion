@@ -94,7 +94,7 @@ fn rendered(doc: &Document, key: NodeKey) -> bool {
     true
 }
 
-fn focusable(doc: &Document, key: NodeKey) -> bool {
+pub(crate) fn focusable(doc: &Document, key: NodeKey) -> bool {
     let Some(element) = element(doc, key) else {
         return false;
     };

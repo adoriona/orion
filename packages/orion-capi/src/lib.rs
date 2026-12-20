@@ -1,3 +1,4 @@
+mod access;
 mod bridge;
 mod input;
 mod messages;
@@ -10,6 +11,7 @@ mod types;
 use std::ffi::c_char;
 use std::ptr;
 
+pub use access::*;
 pub use bridge::*;
 pub use input::*;
 pub use output::*;
