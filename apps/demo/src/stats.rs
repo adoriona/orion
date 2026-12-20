@@ -28,6 +28,19 @@ impl Stats {
         let interval = summary(messages::INTERVAL_LABEL, &self.interval_ms);
         eprintln!("  {interval}  -> {fps:.1} fps, {late} frames over {late_ms:.0} ms");
     }
+
+    pub fn write_csv(&self, path: &std::path::Path) {
+        let rows = self
+            .update_ms
+            .iter()
+            .zip(&self.render_ms)
+            .enumerate()
+            .map(|(frame, (update, render))| format!("{frame},{update:.4},{render:.4}\n"));
+        let csv = std::iter::once(messages::TIMINGS_HEADER.to_owned())
+            .chain(rows)
+            .collect::<String>();
+        std::fs::write(path, csv).expect(messages::NO_TIMINGS);
+    }
 }
 
 pub fn elapsed_ms(since: Instant) -> f64 {

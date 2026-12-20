@@ -58,6 +58,7 @@ packages/tooling/dev.sh demo apps/counter/dist --headless --frames 300 --shot ou
 | `--size WxH`          | Viewport size, 800x600 by default                                      |
 | `--shot FILE`         | Save the last frame as PNG (headless)                                  |
 | `--record DIR`        | Save every frame as PNG (headless)                                     |
+| `--timings FILE`      | Save per-frame update/render times as CSV (headless)                   |
 | `--expect CLASS=TEXT` | Fail unless the first `.CLASS` element reads `TEXT` at exit (headless) |
 | `--expect-error TEXT` | Fail unless a CSS error in `orion.json` mentions `TEXT` (headless)     |
 

@@ -48,6 +48,10 @@ pub fn run(options: &Options) {
         eprintln!("{}", messages::wrote(path));
     }
     stats.report(frames, &bundle.runtime.ui);
+    if let Some(path) = &options.timings {
+        stats.write_csv(path);
+        eprintln!("{}", messages::wrote(path));
+    }
     if let Some((class, text)) = &options.expect {
         check_expectation(&bundle, class, text);
     }

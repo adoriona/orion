@@ -19,6 +19,8 @@ pub const NO_WINDOW: &str = "a window";
 pub const NO_EVENT_LOOP: &str = "an event loop";
 pub const NO_RECORD_DIR: &str = "the record folder";
 pub const NO_PNG: &str = "a writable PNG file";
+pub const NO_TIMINGS: &str = "a writable timings file";
+pub const TIMINGS_HEADER: &str = "frame,update_ms,render_ms\n";
 
 pub const WINDOW_TITLE: &str = "Orion demo";
 pub const UPDATE_LABEL: &str = "update (JS + styles + layout + paint)";
