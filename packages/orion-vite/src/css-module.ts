@@ -56,11 +56,12 @@ export function loadCssModule(
   id: string,
   root: string,
   sink: CssErrorSink,
+  contract: number,
 ) {
   if (!id.startsWith(PREFIX)) return;
   const file = cssFileOf(id);
   context.addWatchFile(file);
-  const { table, errors } = compileCss(readFileSync(file, "utf8"));
+  const { table, errors } = compileCss(readFileSync(file, "utf8"), contract);
   const key = relative(root, file);
   const text = errors.length > 0 ? formatErrors(key, errors) : null;
   sink.diagnostics.delete(key);

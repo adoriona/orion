@@ -88,6 +88,14 @@ fn apply_box(style: &mut ComputedStyle, property: Property, value: &Value, em: f
         Property::BorderWidth(s) => set(side(&mut layout.border, s), value.length_percentage(em)),
         Property::Inset(s) => set(side(&mut layout.inset, s), value.length_percentage_auto(em)),
         Property::Gap(a) => set(axis(&mut layout.gap, a), value.length_percentage(em)),
+        Property::Overflow(Axis::Width) => set(
+            &mut layout.overflow.x,
+            lookup(keywords::OVERFLOW, value.keyword()),
+        ),
+        Property::Overflow(Axis::Height) => set(
+            &mut layout.overflow.y,
+            lookup(keywords::OVERFLOW, value.keyword()),
+        ),
         _ => {}
     }
 }
@@ -103,6 +111,12 @@ fn apply_paint(style: &mut ComputedStyle, property: Property, value: &Value, em:
             &mut style.text_align,
             lookup(keywords::TEXT_ALIGN, value.keyword()),
         ),
+        Property::Direction => {
+            if let Some(direction) = lookup(keywords::DIRECTION, value.keyword()) {
+                style.direction = direction;
+                style.layout.direction = direction.into();
+            }
+        }
         Property::Opacity => style.opacity = value.px(em).unwrap_or(1.0).clamp(0.0, 1.0),
         _ => {}
     }

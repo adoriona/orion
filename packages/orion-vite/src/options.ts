@@ -13,6 +13,8 @@ export interface OrionOptions {
   hostTypes?: string;
   /** How the preview draws: the core on a canvas (`wasm`) or browser DOM with resolved styles (`dom`). */
   preview?: PreviewMode;
+  /** The CSS contract version the UI targets; properties added in later versions are lint errors. */
+  contract?: number;
 }
 
 export const DEFAULT_ENTRY = "src/main.tsx";

@@ -1,10 +1,10 @@
-use std::path::Path;
 use std::time::Instant;
 
 use orion_wgpu::Offscreen;
 
 use crate::auto_click::click_target;
 use crate::bundle::Bundle;
+use crate::golden::{self, Image};
 use crate::gpu::request_device;
 use crate::layers::Layers;
 use crate::messages;
@@ -44,7 +44,7 @@ pub fn run(options: &Options) {
         run_frame(options, frame, &mut bundle, &mut target, &mut stats);
     }
     if let Some(path) = &options.shot {
-        save_png(path, &target);
+        golden::write_png(path, &read_image(&target));
         eprintln!("{}", messages::wrote(path));
     }
     stats.report(frames, &bundle.runtime.ui);
@@ -58,6 +58,14 @@ pub fn run(options: &Options) {
     if let Some(text) = &options.expect_error {
         check_error_expectation(&bundle, text);
     }
+    if let Some(path) = &options.golden {
+        let image = read_image(&target);
+        if options.update_golden {
+            golden::update(path, &image);
+        } else if !golden::check(path, &image) {
+            std::process::exit(1);
+        }
+    }
 }
 
 fn run_frame(
@@ -69,6 +77,11 @@ fn run_frame(
 ) {
     if options.clicks_on(frame) {
         click_target(&mut bundle.runtime, &options.click);
+    }
+    if let Some(dy) = options.scroll.filter(|_| frame > 0) {
+        let (width, height) = options.size;
+        let (x, y) = (width as f32 / 2.0, height as f32 / 2.0);
+        bundle.runtime.ui.scroll_by(x, y, 0.0, dy);
     }
     let update_start = Instant::now();
     let changed = bundle.update(frame as f64 * FRAME_MS);
@@ -86,7 +99,10 @@ fn run_frame(
     let _ = target.device.poll(wgpu::PollType::wait_indefinitely());
     stats.render_ms.push(elapsed_ms(render_start));
     if let Some(dir) = &options.record {
-        save_png(&dir.join(format!("frame-{frame:04}.png")), target);
+        golden::write_png(
+            &dir.join(format!("frame-{frame:04}.png")),
+            &read_image(target),
+        );
     }
 }
 
@@ -114,15 +130,12 @@ fn check_error_expectation(bundle: &Bundle, text: &str) {
     eprintln!("{}", messages::error_expectation_met(text));
 }
 
-fn save_png(path: &Path, target: &Target) {
+fn read_image(target: &Target) -> Image {
     let (width, height) = target.offscreen.size();
     let rgba = target.offscreen.read_rgba(&target.device, &target.queue);
-    let file = std::fs::File::create(path).expect(messages::NO_PNG);
-    let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), width, height);
-    encoder.set_color(png::ColorType::Rgba);
-    encoder.set_depth(png::BitDepth::Eight);
-    encoder
-        .write_header()
-        .and_then(|mut w| w.write_image_data(&rgba))
-        .expect(messages::NO_PNG);
+    Image {
+        width,
+        height,
+        rgba,
+    }
 }

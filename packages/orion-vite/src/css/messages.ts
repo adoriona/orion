@@ -1,6 +1,8 @@
-const LATER = "is part of the CSS contract but not implemented yet in O0";
+const LATER = "is part of the CSS contract but not implemented yet";
 
 export const later = (subject: string): string => `${subject} ${LATER}`;
+export const newerContract = (prop: string, since: number, pinned: number): string =>
+  `${prop} needs CSS contract ${since}; this UI pins contract ${pinned}`;
 
 export const UNSUPPORTED_PROPERTIES = new Map<string, string>([
   ["float", "float is not supported; use display: flex"],
@@ -28,6 +30,7 @@ export const VAR_CALC_LATER = later("var() and calc()");
 export const takesOneValue = (prop: string): string => `${prop} takes one value`;
 export const takesOneToFour = (prop: string): string => `${prop} takes 1 to 4 values`;
 export const GAP_ARITY = "gap takes 1 or 2 values";
+export const OVERFLOW_ARITY = "overflow takes 1 or 2 values";
 export const PER_CORNER_RADIUS_LATER = later("per-corner border-radius");
 export const unsupportedKeyword = (prop: string, keyword: string): string =>
   `${prop}: "${keyword}" is not supported`;

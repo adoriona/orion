@@ -1,0 +1,20 @@
+{
+  "name": "@adoriona/orion-solid",
+  "version": "0.0.1",
+  "description": "Solid adapter for Orion (a solid-js/universal renderer over the minimal DOM)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@adoriona/orion-dom": "workspace:*",
+    "@adoriona/orion-host": "workspace:*"
+  },
+  "peerDependencies": {
+    "solid-js": "^1.9.0"
+  },
+  "devDependencies": {
+    "solid-js": "1.9.21"
+  }
+}

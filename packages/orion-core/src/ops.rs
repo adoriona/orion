@@ -121,6 +121,7 @@ fn write_attribute(ui: &mut Ui, op: &[Json], value: Option<String>) -> OpResult 
             }
         }
     }
+    ui.doc.mark_subtree(key);
     Ok(())
 }
 
@@ -131,6 +132,7 @@ fn set_text(ui: &mut Ui, op: &[Json]) -> OpResult {
         NodeKind::Text(current) => *current = text,
         NodeKind::Element(_) => return Err(Error::new(messages::SET_TEXT_ON_ELEMENT)),
     }
+    ui.doc.mark_text(key);
     Ok(())
 }
 

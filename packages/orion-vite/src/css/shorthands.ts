@@ -2,6 +2,7 @@ import {
   BORDER_NONE,
   BORDER_SOLID,
   BORDER_STYLE_VALUES,
+  OVERFLOW_VALUES,
   SIDES,
   UNSUPPORTED_BORDER_STYLES,
 } from "./contract.ts";
@@ -9,6 +10,8 @@ import { fail } from "./lint-error.ts";
 import {
   BACKGROUND_LAYERS_LATER,
   GAP_ARITY,
+  OVERFLOW_ARITY,
+  unsupportedKeyword,
   takesOneToFour,
   unsupportedBorderStyle,
   unsupportedBorderStyleProperty,
@@ -70,6 +73,17 @@ export const gap: Expander = ({ tokens }) => {
   return [
     ["row-gap", parseLength(row)],
     ["column-gap", parseLength(col)],
+  ];
+};
+
+export const overflow: Expander = ({ prop, tokens }) => {
+  if (tokens.length < 1 || tokens.length > 2) fail(OVERFLOW_ARITY);
+  const bad = tokens.find((token) => !OVERFLOW_VALUES.includes(token));
+  if (bad) fail(unsupportedKeyword(prop, bad));
+  const [x, y = x] = tokens;
+  return [
+    ["overflow-x", x],
+    ["overflow-y", y],
   ];
 };
 

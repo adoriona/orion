@@ -6,7 +6,9 @@ draw (with `ORION_CSS_ERRORS=report` it keeps the valid rules and writes the err
 `orion.json` instead; in dev it reports them to the preview page). In dev it serves the preview
 page backed by `@adoriona/orion-preview` (`wasm` or `dom` mode, with the host mocks); in build it
 emits one IIFE bundle (`app.js`), the fonts and an `orion.json` manifest. With a `host` schema it
-generates `host.d.ts` and the `virtual:orion-host` module (schema and mocks). It depends on Vite 8.
+generates `host.d.ts` and the `virtual:orion-host` module (schema and mocks). When the project
+depends on an Orion adapter it pre-bundles that framework once (React, Preact) and points `vue`
+imports at `@adoriona/orion-vue`. It depends on Vite 8.
 
 ## Public files
 
@@ -23,6 +25,7 @@ generates `host.d.ts` and the `virtual:orion-host` module (schema and mocks). It
   handled (fail, report or notify).
 - `src/host-types.ts`: `hostTypes`, host schema to `host.d.ts` text.
 - `src/host-module.ts`: `virtual:orion-host` and writing `host.d.ts`.
+- `src/adapter-deps.ts`: per-adapter Vite settings (dedupe, pre-bundling, the Vue alias).
 - `src/bridge.ts`: names of the globals the generated CSS modules write.
 
 ## Diagram

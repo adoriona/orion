@@ -23,6 +23,8 @@ pub fn node_exists(id: u32) -> String {
     format!("node {id} already exists")
 }
 
+pub const NO_SFNT: &str = "no OpenType data";
+
 pub fn bad_font(error: impl Display) -> String {
     format!("font: {error}")
 }

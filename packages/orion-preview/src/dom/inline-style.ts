@@ -28,6 +28,7 @@ const BOX_DEFAULTS: Entry[] = [
   ["display", "block"],
   ["position", "relative"],
   ["border", `0 solid ${BLACK}`],
+  ["scrollbar-width", "none"],
 ];
 
 const ELEMENT_RESET: Entry[] = [["all", "unset"], ...BOX_DEFAULTS];
@@ -38,7 +39,8 @@ const ROOT_RESET: Entry[] = [
   ["font-size", `${DEFAULT_FONT_SIZE}px`],
   ["line-height", String(DEFAULT_LINE_HEIGHT)],
   ["color", BLACK],
-  ["text-align", "left"],
+  ["text-align", "start"],
+  ["direction", "ltr"],
 ];
 
 const ROOT_SIZE: Entry[] = [

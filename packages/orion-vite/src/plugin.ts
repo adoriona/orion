@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import type { Plugin, ResolvedConfig } from "vite";
+import { mergeConfig, type Plugin, type ResolvedConfig } from "vite";
 import { adapterDeps } from "./adapter-deps.ts";
 import { buildConfig } from "./build-config.ts";
 import { emitBundleAssets } from "./bundle-assets.ts";
@@ -20,11 +20,14 @@ import {
 } from "./options.ts";
 import { previewMiddleware } from "./preview-server.ts";
 
+import { CONTRACT_VERSION } from "./css/contract.ts";
+
 const PLUGIN_NAME = "orion";
 
 export default function orion(options: OrionOptions = {}): Plugin {
   const entry = options.entry ?? DEFAULT_ENTRY;
   const fonts = options.fonts ?? [];
+  const contract = options.contract ?? CONTRACT_VERSION;
   const host: HostFiles = {
     schema: options.host,
     mocks: options.mocks ?? DEFAULT_MOCKS,
@@ -44,8 +47,8 @@ export default function orion(options: OrionOptions = {}): Plugin {
     name: PLUGIN_NAME,
     enforce: "pre",
     config(user, env) {
-      if (env.command === "build") return buildConfig(entry);
-      return adapterDeps(resolve(user.root ?? process.cwd()));
+      const deps = adapterDeps(resolve(user.root ?? process.cwd()));
+      return env.command === "build" ? mergeConfig(deps, buildConfig(entry)) : deps;
     },
     configResolved(resolved) {
       config = resolved;
@@ -55,7 +58,9 @@ export default function orion(options: OrionOptions = {}): Plugin {
     resolveId: (source, importer) =>
       resolveHostModule(source) ?? resolveCssImport(source, importer),
     load(id) {
-      return loadHostModule(id, root(), host) ?? loadCssModule(this, id, root(), cssErrors);
+      return (
+        loadHostModule(id, root(), host) ?? loadCssModule(this, id, root(), cssErrors, contract)
+      );
     },
     hotUpdate({ file }) {
       if (host.schema && file === resolve(root(), host.schema)) writeHostTypes(root(), host);
@@ -66,7 +71,7 @@ export default function orion(options: OrionOptions = {}): Plugin {
       server.middlewares.use(previewMiddleware(server, page, root));
     },
     generateBundle() {
-      emitBundleAssets(this, fonts, root(), reportedDiagnostics(cssErrors));
+      emitBundleAssets(this, { fonts, contract }, root(), reportedDiagnostics(cssErrors));
     },
   };
 }

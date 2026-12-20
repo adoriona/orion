@@ -15,9 +15,12 @@ pub struct Options {
     pub shot: Option<PathBuf>,
     pub record: Option<PathBuf>,
     pub timings: Option<PathBuf>,
+    pub scroll: Option<f32>,
     pub expect: Option<(String, String)>,
     pub expect_error: Option<String>,
     pub click: String,
+    pub golden: Option<PathBuf>,
+    pub update_golden: bool,
 }
 
 impl Options {
@@ -37,9 +40,12 @@ pub fn parse() -> Options {
         shot: None,
         record: None,
         timings: None,
+        scroll: None,
         expect: None,
         expect_error: None,
         click: DEFAULT_CLICK_CLASS.into(),
+        golden: None,
+        update_golden: false,
     };
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -57,9 +63,12 @@ pub fn parse() -> Options {
             "--shot" => options.shot = Some(value().into()),
             "--record" => options.record = Some(value().into()),
             "--timings" => options.timings = Some(value().into()),
+            "--scroll" => options.scroll = Some(value().parse().expect(messages::BAD_SCROLL)),
             "--expect" => options.expect = Some(parse_expectation(&value())),
             "--expect-error" => options.expect_error = Some(value()),
             "--click" => options.click = value(),
+            "--golden" => options.golden = Some(value().into()),
+            "--update-golden" => options.update_golden = true,
             other => options.dist = PathBuf::from(other),
         }
     }

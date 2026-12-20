@@ -12,7 +12,7 @@ interface AssetEmitter {
 
 export function emitBundleAssets(
   emitter: AssetEmitter,
-  fonts: string[],
+  { fonts, contract }: { fonts: string[]; contract: number },
   root: string,
   diagnostics: string[],
 ): void {
@@ -24,6 +24,7 @@ export function emitBundleAssets(
   const manifest = {
     version: MANIFEST_VERSION,
     entry: APP_FILE,
+    contract,
     fonts: files,
     ...(diagnostics.length > 0 && { diagnostics }),
   };

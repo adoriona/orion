@@ -1,5 +1,6 @@
 mod auto_click;
 mod bundle;
+mod golden;
 mod gpu;
 mod headless;
 mod layers;

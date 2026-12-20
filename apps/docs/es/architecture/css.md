@@ -29,7 +29,25 @@ reglas anidadas. Los selectores de atributo y `:focus`, `:focus-visible`, `:disa
 | Modelo de caja     | `width`, `height`, `min-*` y `max-*`, `margin` y sus lados, `padding` y sus lados                                                                                                |
 | Bordes             | `border`, `border-width` (de 1 a 4 valores), `border-color`, `border-style` (`solid`, `none`), `border-radius` (un valor)                                                        |
 | Color y efectos    | `color`, `background-color`, `background` (un solo color), `opacity`                                                                                                             |
-| Texto              | `font-size`, `line-height`, `text-align`                                                                                                                                         |
+| Texto              | `font-size`, `line-height`, `text-align` (`start`, `end`, `left`, `center`, `right`), `direction` (`ltr`, `rtl`)                                                                 |
+| Desbordamiento     | `overflow`, `overflow-x`, `overflow-y` (`visible`, `hidden`, `clip`, `scroll`, `auto`); `scroll` y `auto` recortan y se desplazan con la rueda, sin barras                       |
+
+## Versiones del contrato
+
+El subconjunto tiene versión. Cada build escribe en `orion.json` el contrato con el que se
+compiló (`"contract": 1`), y un runtime rechaza una UI que pida un contrato más nuevo que el que
+soporta. Una UI que también deba correr en un runtime viejo fija la versión en el plugin de
+Vite, y entonces las propiedades agregadas después de esa versión son errores de lint:
+
+```ts
+orion({ contract: 0 });
+// overflow-y needs CSS contract 1; this UI pins contract 0
+```
+
+| Versión | Fase | Agrega                                                                                         |
+| ------- | ---- | ---------------------------------------------------------------------------------------------- |
+| 0       | O0   | Selectores, flexbox, modelo de caja, bordes, colores, `font-size`, `line-height`, `text-align` |
+| 1       | O2   | `direction`, `text-align: start` y `end`, `overflow`, `overflow-x`, `overflow-y`               |
 
 ## Valores
 
@@ -46,7 +64,7 @@ Hay tres tipos:
 - **Fuera del subconjunto**, con la alternativa: `float`, `clear`, layout en columnas,
   `border-image`, `filter` y `backdrop-filter`, unidades físicas como `cm` o `pt`, bordes
   punteados o discontinuos, `!important`.
-- **Previsto, todavía no implementado**: por ejemplo `display: grid`, `overflow`, `z-index`,
+- **Previsto, todavía no implementado**: por ejemplo `display: grid`, `z-index`,
   `transform`, `transition`, `animation`, `box-shadow`, `font-family`, `font-weight`, `vw` y
   `vh`, `var()` y `calc()`, at-rules como `@media`, bordes por lado y radio por esquina.
 - Propiedades **desconocidas** y valores mal escritos.

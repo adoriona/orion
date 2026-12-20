@@ -4,7 +4,8 @@ React renderer for Orion. It is a react-reconciler 0.34 host config (React 19) t
 in `@adoriona/orion-dom`: host components become Orion elements, `className` and other props become
 attributes, and `onClick`, `onPointerDown` and `onPointerUp` become event listeners that run at
 React's discrete priority. It also has hooks for the host bridge (`useHostState`,
-`useHostEvent`, `useHostCommand`) over `@adoriona/orion-host`.
+`useHostEvent`, `useHostCommand`) over `@adoriona/orion-host`. How it compares with the other
+adapters: [frameworks](../../apps/docs/architecture/frameworks.md).
 
 ## Public files
 

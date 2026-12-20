@@ -8,11 +8,17 @@ hooks_dir="packages/tooling/hooks"
 limits="packages/tooling/ci/limits.py"
 host_types="apps/*/src/host.d.ts"
 smoke_frames=120
+golden_dir="apps/demo/tests/golden"
 smoke_runs=(
   "counter|10|count=11"
+  "counter-solid|10|count=11"
+  "counter-preact|10|count=11"
   "hud|60|toast=Rested, HP 120"
   "inventory|60|message=Used Small potion (+0)"
+  "inventory-vue|60|message=Used Small potion (+0)"
   "settings|30|volume=100"
+  "menu|50|title=Main menu"
+  "list|60|status=Selected: Iron sword #1|row"
 )
 
 usage() {
@@ -27,9 +33,11 @@ Usage: packages/tooling/dev.sh <command> [args]
   test                Rust and Node tests
   demo [example] [args]  run an example (or a build folder) natively in orion-demo
   preview [example]   live preview of an example (default $default_example)
+  smoke               headless demos: text expectations and golden images
+  golden              rewrite the golden images ($golden_dir) from the headless demos
   docs                build the documentation site
   docs-dev            serve the documentation site
-  check               everything CI runs: lint, build, stale host types, test, headless demos, docs
+  check               everything CI runs: lint, build, stale host types, test, headless demos and golden images, docs
 USAGE
 }
 
@@ -97,10 +105,11 @@ preview() {
 }
 
 smoke() {
-  local run example click expect
+  local update="${1:-}" run example click expect class
   for run in "${smoke_runs[@]}"; do
-    IFS="|" read -r example click expect <<<"$run"
-    demo "$example" --headless --frames "$smoke_frames" --auto-click "$click" --expect "$expect"
+    IFS="|" read -r example click expect class <<<"$run"
+    demo "$example" --headless --frames "$smoke_frames" --auto-click "$click" --expect "$expect" \
+      ${class:+--click "$class"} --golden "$golden_dir/$example.png" ${update:+--update-golden}
   done
 }
 
@@ -126,6 +135,8 @@ main() {
     test) test_all ;;
     demo) demo "$@" ;;
     preview) preview "$@" ;;
+    smoke) smoke ;;
+    golden) smoke update ;;
     docs) pnpm run docs ;;
     docs-dev) pnpm run docs:dev ;;
     check) check ;;

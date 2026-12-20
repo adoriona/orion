@@ -1,4 +1,4 @@
-import { TABLE_VERSION } from "./contract.ts";
+import { CONTRACT_VERSION, TABLE_VERSION } from "./contract.ts";
 import { atRuleLater, EXPECTED_OPEN_BRACE, MISSING_CLOSE_BRACE, NESTED_RULES } from "./messages.ts";
 import { parseDeclarationList, parseSelectorList } from "./parse-block.ts";
 import { sourcePosition } from "./source-position.ts";
@@ -36,7 +36,13 @@ function skipAtRule(text: string, start: number, report: Reporter): number {
   return open < 0 ? STOP : matchingBrace(text, open) + 1;
 }
 
-function compileRule(text: string, start: number, rules: Rule[], report: Reporter): number {
+function compileRule(
+  text: string,
+  start: number,
+  rules: Rule[],
+  report: Reporter,
+  contract: number,
+): number {
   const open = text.indexOf("{", start);
   if (open < 0) {
     report(EXPECTED_OPEN_BRACE, start);
@@ -50,12 +56,12 @@ function compileRule(text: string, start: number, rules: Rule[], report: Reporte
   const body = text.slice(open + 1, close);
   if (body.includes("{")) report(NESTED_RULES, open);
   const selectors = parseSelectorList(text.slice(start, open), start, report);
-  const declarations = parseDeclarationList(body, open + 1, report);
+  const declarations = parseDeclarationList(body, open + 1, report, contract);
   for (const selector of selectors) rules.push({ selector, declarations });
   return close + 1;
 }
 
-export function compileCss(source: string): CompileResult {
+export function compileCss(source: string, contract = CONTRACT_VERSION): CompileResult {
   const text = stripComments(source);
   const rules: Rule[] = [];
   const errors: CssError[] = [];
@@ -63,7 +69,8 @@ export function compileCss(source: string): CompileResult {
     errors.push({ message, ...sourcePosition(source, offset) });
   let i = skipWhitespace(text, 0);
   while (i < text.length) {
-    const next = text[i] === AT ? skipAtRule(text, i, report) : compileRule(text, i, rules, report);
+    const next =
+      text[i] === AT ? skipAtRule(text, i, report) : compileRule(text, i, rules, report, contract);
     if (next === STOP) break;
     i = skipWhitespace(text, next);
   }

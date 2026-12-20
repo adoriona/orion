@@ -70,6 +70,11 @@ sequenceDiagram
    sheets go first.
 3. **apply.** The core applies the batch in order and marks styles, layout and paint dirty.
 4. **update.** Only dirty work runs. Nothing changed means no style, no layout and no paint.
+   Each node carries flags (restyle, layout style, children, text) set by the ops and by
+   `:hover`/`:active` changes; restyle visits only flagged nodes and their children when an
+   inherited value changed, and the layout tree resyncs only flagged nodes, so Taffy reuses the
+   cached layout of everything else. A click on a 500-row list costs about 1.7 ms instead of
+   17 ms with a full restyle and relayout.
 5. **display list.** A flat list of rounded, bordered rectangles and glyph quads, in physical
    pixels, plus any glyph bitmaps the host has not seen yet.
 6. **renderer.** The host draws the list. `orion-wgpu` does it in one instanced draw call.

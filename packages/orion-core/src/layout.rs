@@ -3,7 +3,7 @@ use taffy::prelude::*;
 
 use crate::Viewport;
 use crate::dom::{Document, NodeKey, NodeKind};
-use crate::text::Fonts;
+use crate::text::{Fonts, TextStyle};
 
 #[derive(Clone, Copy)]
 pub(crate) struct TextLeaf(pub NodeKey);
@@ -22,6 +22,14 @@ pub(crate) fn is_text_run(doc: &Document, key: NodeKey) -> bool {
             .children
             .iter()
             .all(|&c| matches!(doc.get(c).kind, NodeKind::Text(_)))
+}
+
+pub(crate) fn text_style(style: &crate::style::ComputedStyle) -> TextStyle {
+    TextStyle {
+        size: style.font_size,
+        line_height: style.line_height,
+        direction: style.direction,
+    }
 }
 
 impl Layout {
@@ -49,35 +57,15 @@ impl Layout {
     }
 
     pub fn compute(&mut self, doc: &mut Document, fonts: &mut Fonts, viewport: Viewport) {
-        for key in doc.preorder() {
+        let order = doc.preorder();
+        for &key in &order {
             self.attach(doc, key);
         }
-        for key in doc.preorder() {
-            let node = doc.get(key);
-            let id = node.layout.expect("attached");
-            let children: Vec<taffy::NodeId> = if is_text_run(doc, key) {
-                let anon = match self.anonymous.get(key) {
-                    Some(&anon) => anon,
-                    None => {
-                        let anon = self.tree.new_leaf(Style::default()).expect("taffy leaf");
-                        self.anonymous.insert(key, anon);
-                        anon
-                    }
-                };
-                let _ = self.tree.set_node_context(anon, Some(TextLeaf(key)));
-                vec![anon]
-            } else {
-                node.children
-                    .iter()
-                    .filter_map(|&c| doc.get(c).layout)
-                    .collect()
-            };
-            let measured = matches!(node.kind, NodeKind::Text(_));
-            let _ = self.tree.set_style(id, node.style.layout.clone());
-            let _ = self.tree.set_children(id, &children);
-            let _ = self
-                .tree
-                .set_node_context(id, measured.then_some(TextLeaf(key)));
+        for key in order {
+            let flags = doc.get(key).flags;
+            if flags.layout_style || flags.children || flags.text {
+                self.sync(doc, key);
+            }
         }
         let root = doc.get(doc.root()).layout.expect("root attached");
         let available = Size {
@@ -103,12 +91,7 @@ impl Layout {
                                 AvailableSpace::MaxContent => None,
                             });
                             let text = doc_ref.text_content(key);
-                            let layout = fonts.layout(
-                                &text,
-                                node.style.font_size,
-                                node.style.line_height,
-                                max_width,
-                            );
+                            let layout = fonts.layout(&text, text_style(&node.style), max_width);
                             Size {
                                 width: known.width.unwrap_or(layout.width.ceil()),
                                 height: known.height.unwrap_or(layout.height()),
@@ -116,6 +99,54 @@ impl Layout {
                         },
                     )
                 });
+    }
+
+    fn sync(&mut self, doc: &mut Document, key: NodeKey) {
+        let node = doc.get(key);
+        let flags = node.flags;
+        let id = node.layout.expect("attached");
+        if flags.layout_style {
+            let _ = self.tree.set_style(id, node.style.layout.clone());
+        }
+        let run = is_text_run(doc, key);
+        if flags.children {
+            let children: Vec<taffy::NodeId> = if run {
+                vec![self.anonymous_leaf(key)]
+            } else {
+                node.children
+                    .iter()
+                    .filter_map(|&c| doc.get(c).layout)
+                    .collect()
+            };
+            let _ = self.tree.set_children(id, &children);
+            let measured = matches!(node.kind, NodeKind::Text(_));
+            let _ = self
+                .tree
+                .set_node_context(id, measured.then_some(TextLeaf(key)));
+        }
+        if flags.text || flags.layout_style {
+            let _ = self.tree.mark_dirty(id);
+            if let Some(&anon) = self.anonymous.get(key).filter(|_| run) {
+                let _ = self.tree.mark_dirty(anon);
+            }
+        }
+        let flags = &mut doc.get_mut(key).flags;
+        flags.layout_style = false;
+        flags.children = false;
+        flags.text = false;
+    }
+
+    fn anonymous_leaf(&mut self, key: NodeKey) -> taffy::NodeId {
+        let anon = match self.anonymous.get(key) {
+            Some(&anon) => anon,
+            None => {
+                let anon = self.tree.new_leaf(Style::default()).expect("taffy leaf");
+                self.anonymous.insert(key, anon);
+                anon
+            }
+        };
+        let _ = self.tree.set_node_context(anon, Some(TextLeaf(key)));
+        anon
     }
 
     pub fn local_box(&self, doc: &Document, key: NodeKey) -> [f32; 4] {
@@ -144,11 +175,20 @@ impl Layout {
         let mut parent = doc.get(key).parent;
         while let Some(p) = parent {
             let pb = self.local_box(doc, p);
-            b[0] += pb[0];
-            b[1] += pb[1];
+            let scroll = doc.get(p).scroll;
+            b[0] += pb[0] - scroll[0];
+            b[1] += pb[1] - scroll[1];
             parent = doc.get(p).parent;
         }
         b
+    }
+
+    pub fn scroll_range(&self, doc: &Document, key: NodeKey) -> [f32; 2] {
+        doc.get(key)
+            .layout
+            .and_then(|id| self.tree.layout(id).ok())
+            .map(|l| [l.scroll_width(), l.scroll_height()])
+            .unwrap_or([0.0, 0.0])
     }
 
     pub fn border(&self, doc: &Document, key: NodeKey) -> f32 {

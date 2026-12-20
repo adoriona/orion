@@ -1,0 +1,20 @@
+{
+  "name": "@adoriona/orion-preact",
+  "version": "0.0.1",
+  "description": "Preact adapter for Orion (Preact rendering straight onto the minimal DOM)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@adoriona/orion-dom": "workspace:*",
+    "@adoriona/orion-host": "workspace:*"
+  },
+  "peerDependencies": {
+    "preact": "^11.0.0"
+  },
+  "devDependencies": {
+    "preact": "11.3.0"
+  }
+}

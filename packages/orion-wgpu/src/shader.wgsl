@@ -14,6 +14,7 @@ struct Instance {
     @location(3) border_color: vec4<f32>,
     // x: radius, y: border width, z: 1 for glyphs
     @location(4) params: vec4<f32>,
+    @location(5) clip: vec4<f32>,
 };
 
 struct VsOut {
@@ -24,6 +25,7 @@ struct VsOut {
     @location(3) border_color: vec4<f32>,
     @location(4) params: vec4<f32>,
     @location(5) size: vec2<f32>,
+    @location(6) @interpolate(flat) clip: vec4<f32>,
 };
 
 @vertex
@@ -42,6 +44,7 @@ fn vs(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
     out.color = inst.color;
     out.border_color = inst.border_color;
     out.params = inst.params;
+    out.clip = inst.clip;
     return out;
 }
 
@@ -52,6 +55,10 @@ fn rounded_box(p: vec2<f32>, half: vec2<f32>, r: f32) -> f32 {
 
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4<f32> {
+    let p = in.pos.xy;
+    if p.x < in.clip.x || p.y < in.clip.y || p.x >= in.clip.x + in.clip.z || p.y >= in.clip.y + in.clip.w {
+        discard;
+    }
     if in.params.z > 0.5 {
         let a = textureSampleLevel(atlas_tex, atlas_sampler, in.uv, 0.0).r * in.color.a;
         return vec4(in.color.rgb * a, a);

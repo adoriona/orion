@@ -14,7 +14,7 @@ function propagate(event: OrionEvent, isStopped: () => boolean): void {
     if (isStopped()) return;
     if (!(n instanceof OrionElement)) continue;
     event.currentTarget = n;
-    for (const fn of n.listenersFor(event.type)) fn(event);
+    for (const fn of n.listenersFor(event.type)) fn.call(n, event);
   }
 }
 

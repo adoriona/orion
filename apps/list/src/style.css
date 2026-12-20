@@ -1,0 +1,90 @@
+:root {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #11151c;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 560px;
+  padding: 22px 24px;
+  background-color: #1c2230;
+  border: 2px solid #323c52;
+  border-radius: 14px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  color: #ffffff;
+  font-size: 24px;
+}
+
+.count {
+  color: #8b97b0;
+  font-size: 15px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 400px;
+  overflow-y: auto;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 12px;
+  background-color: #232a3a;
+  border-radius: 6px;
+}
+
+.row:hover {
+  background-color: #2c3549;
+}
+
+.selected {
+  background-color: #34405c;
+}
+
+.name {
+  flex-grow: 1;
+  color: #e8ecf5;
+  font-size: 15px;
+}
+
+.kind {
+  width: 70px;
+  color: #8b97b0;
+  font-size: 13px;
+}
+
+.level {
+  width: 50px;
+  color: #f2c94c;
+  font-size: 13px;
+}
+
+.weight {
+  width: 60px;
+  color: #b5bfd4;
+  font-size: 13px;
+  text-align: right;
+}
+
+.status {
+  color: #b5bfd4;
+  font-size: 14px;
+}

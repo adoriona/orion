@@ -1,6 +1,7 @@
-use taffy::{AlignContent, AlignItems, Display, FlexDirection, FlexWrap, Position};
+use taffy::{AlignContent, AlignItems, Display, FlexDirection, FlexWrap, Overflow, Position};
 
 use super::computed::TextAlign;
+use crate::text::Direction;
 
 pub(super) const DISPLAY: &[(&str, Display)] = &[
     ("block", Display::Block),
@@ -53,11 +54,22 @@ pub(super) const ALIGN_CONTENT: &[(&str, AlignContent)] = &[
 
 pub(super) const TEXT_ALIGN: &[(&str, TextAlign)] = &[
     ("left", TextAlign::Left),
-    ("start", TextAlign::Left),
+    ("start", TextAlign::Start),
     ("center", TextAlign::Center),
     ("right", TextAlign::Right),
-    ("end", TextAlign::Right),
+    ("end", TextAlign::End),
 ];
+
+pub(super) const OVERFLOW: &[(&str, Overflow)] = &[
+    ("visible", Overflow::Visible),
+    ("clip", Overflow::Clip),
+    ("hidden", Overflow::Hidden),
+    ("scroll", Overflow::Scroll),
+    ("auto", Overflow::Scroll),
+];
+
+pub(super) const DIRECTION: &[(&str, Direction)] =
+    &[("ltr", Direction::Ltr), ("rtl", Direction::Rtl)];
 
 pub(super) fn lookup<T: Copy>(table: &[(&str, T)], keyword: &str) -> Option<T> {
     table

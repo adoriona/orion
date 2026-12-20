@@ -40,7 +40,9 @@ pub(super) enum Property {
     FontSize,
     LineHeight,
     TextAlign,
+    Direction,
     Opacity,
+    Overflow(Axis),
 }
 
 const SINGLE: &[(&str, Property)] = &[
@@ -62,9 +64,12 @@ const SINGLE: &[(&str, Property)] = &[
     ("font-size", Property::FontSize),
     ("line-height", Property::LineHeight),
     ("text-align", Property::TextAlign),
+    ("direction", Property::Direction),
     ("opacity", Property::Opacity),
     ("row-gap", Property::Gap(Axis::Height)),
     ("column-gap", Property::Gap(Axis::Width)),
+    ("overflow-x", Property::Overflow(Axis::Width)),
+    ("overflow-y", Property::Overflow(Axis::Height)),
 ];
 
 const SIDES: &[(&str, Side)] = &[

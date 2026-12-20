@@ -1,3 +1,5 @@
+import { OVERFLOW_VALUES } from "./contract.ts";
+
 const CONTENT_ALIGNMENT = [
   "normal",
   "flex-start",
@@ -21,4 +23,7 @@ export const KEYWORD_PROPERTIES = new Map<string, string[]>([
   ["align-items", ["normal", ...ITEM_ALIGNMENT]],
   ["align-self", ["auto", ...ITEM_ALIGNMENT]],
   ["text-align", ["left", "center", "right", "start", "end"]],
+  ["direction", ["ltr", "rtl"]],
+  ["overflow-x", OVERFLOW_VALUES],
+  ["overflow-y", OVERFLOW_VALUES],
 ]);

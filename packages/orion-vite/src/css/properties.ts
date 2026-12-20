@@ -19,6 +19,7 @@ import {
   gap,
   inset,
   margin,
+  overflow,
   padding,
 } from "./shorthands.ts";
 import type { Expander } from "./types.ts";
@@ -72,6 +73,7 @@ export const PROPERTIES = new Map<string, Expander>([
   ["inset", inset],
   ["border-width", borderWidth],
   ["gap", gap],
+  ["overflow", overflow],
   ["flex", flex],
   ["border-style", borderStyle],
   ["border", border],

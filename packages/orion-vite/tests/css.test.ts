@@ -80,6 +80,12 @@ test("shorthands expand through the property table", () => {
   assert.deepEqual(expandDeclaration("border-style", "solid"), []);
   assert.throws(() => expandDeclaration("border-top", "1px solid red"), /per-side border/);
   assert.throws(() => expandDeclaration("width", "1px 2px"), /width takes one value/);
+  assert.deepEqual(expandDeclaration("overflow", "hidden auto"), [
+    ["overflow-x", "hidden"],
+    ["overflow-y", "auto"],
+  ]);
+  assert.throws(() => expandDeclaration("overflow", "overlay"), /"overlay" is not supported/);
+  assert.deepEqual(expandDeclaration("direction", "rtl"), [["direction", "rtl"]]);
 });
 
 test("lengths by unit", () => {
@@ -95,4 +101,17 @@ test("names inherited from Object are not properties or colors", () => {
   const { errors } = compileCss(".x { constructor: red; color: constructor; }");
   assert.match(errors[0].message, /unknown or unsupported property "constructor"/);
   assert.match(errors[1].message, /"constructor" is not a supported color/);
+});
+
+test("a pinned contract rejects properties added after it", () => {
+  const css = ".a { overflow-y: auto; direction: rtl; color: red; }";
+  assert.deepEqual(compileCss(css).errors, []);
+  const { errors } = compileCss(css, 0);
+  assert.deepEqual(
+    errors.map((e) => e.message),
+    [
+      "overflow-y needs CSS contract 1; this UI pins contract 0",
+      "direction needs CSS contract 1; this UI pins contract 0",
+    ],
+  );
 });

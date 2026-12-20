@@ -74,6 +74,11 @@ sequenceDiagram
    pintado.
 4. **update.** Solo corre lo que está sucio. Si nada cambió, no hay estilo, ni layout, ni
    pintado.
+   Cada nodo lleva marcas (reestilo, estilo de layout, hijos, texto) que ponen las ops y los
+   cambios de `:hover`/`:active`; el reestilo visita solo los nodos marcados, y a sus hijos
+   cuando cambió un valor heredado, y el árbol de layout se resincroniza solo en esos nodos, así
+   que Taffy reutiliza el layout cacheado de todo lo demás. Un clic en una lista de 500 filas
+   cuesta unos 1,7 ms en vez de 17 ms con reestilo y relayout completos.
 5. **display list.** Una lista plana de rectángulos con bordes y esquinas redondeadas y de quads
    de glifos, en píxeles físicos, más los bitmaps de glifos que el host todavía no tiene.
 6. **renderer.** El host dibuja la lista. `orion-wgpu` lo hace en una sola llamada de dibujo

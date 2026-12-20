@@ -1,3 +1,4 @@
+import type { OrionElement } from "./element.ts";
 import type { OrionNode } from "./node.ts";
 
 export interface OrionEvent {
@@ -11,7 +12,7 @@ export interface OrionEvent {
   preventDefault(): void;
 }
 
-export type Listener = (event: OrionEvent) => void;
+export type Listener = (this: OrionElement, event: OrionEvent) => void;
 export type EventWrapper = (run: () => void, type: string) => void;
 export type Dispatch = (id: number, type: string, x: number, y: number) => void;
 export type TakeOps = () => string | null;

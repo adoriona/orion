@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { dispatch, document, type OrionElement, takeOps } from "../src/index.ts";
+
+const ops = (): unknown[][] => JSON.parse(takeOps() ?? "[]");
+
+test("empty text stays out of the core until it gets text", () => {
+  const list = document.createElement("div");
+  const start = document.createTextNode("");
+  const end = document.createTextNode("");
+  list.appendChild(start);
+  list.appendChild(end);
+  ops();
+  const item = list.insertBefore(document.createElement("span"), end);
+  assert.deepEqual(ops(), [
+    ["c", item.id, "span"],
+    ["i", list.id, item.id, null],
+  ]);
+  start.data = "first";
+  assert.deepEqual(ops(), [
+    ["t", start.id, "first"],
+    ["i", list.id, start.id, item.id],
+  ]);
+  list.removeChild(end);
+  assert.deepEqual(ops(), []);
+});
+
+test("nodes know their document and can remove themselves", () => {
+  const parent = document.createElement("div");
+  const child = parent.appendChild(document.createElementNS(null, "span"));
+  assert.equal(child.ownerDocument, document);
+  child.remove();
+  assert.equal(parent.firstChild, null);
+});
+
+test("listeners run with the current element as this", () => {
+  const button = document.createElement("button");
+  let calls = 0;
+  button.addEventListener("click", function (this: OrionElement) {
+    assert.equal(this, button);
+    calls++;
+  });
+  document.root.appendChild(button);
+  dispatch(button.id, "click", 0, 0);
+  assert.equal(calls, 1);
+  document.root.removeChild(button);
+});

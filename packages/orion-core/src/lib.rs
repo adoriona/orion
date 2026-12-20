@@ -12,7 +12,7 @@ pub use dom::NodeId;
 pub use error::Error;
 pub use input::{EventKind, UiEvent};
 pub use paint::{DisplayList, DrawItem, GlyphKey, GlyphUpload};
-pub use style::StyleSheet;
+pub use style::{CSS_CONTRACT, StyleSheet};
 
 use dom::Document;
 use layout::Layout;
@@ -89,6 +89,7 @@ impl Ui {
 
     pub fn add_font(&mut self, bytes: &[u8]) -> Result<(), Error> {
         self.fonts.add(bytes)?;
+        self.doc.mark_all();
         self.dirty = Dirty::all();
         Ok(())
     }
@@ -123,6 +124,8 @@ impl Ui {
             Some(entry) => entry.1 = sheet,
             None => self.sheets.push((key.to_owned(), sheet)),
         }
+        let root = self.doc.root();
+        self.doc.mark_subtree(root);
         self.dirty = Dirty::all();
     }
 
@@ -136,6 +139,10 @@ impl Ui {
 
     pub fn pointer_up(&mut self, x: f32, y: f32) -> Vec<UiEvent> {
         input::pointer_up(self, x, y)
+    }
+
+    pub fn scroll_by(&mut self, x: f32, y: f32, dx: f32, dy: f32) -> bool {
+        input::scroll_by(self, x, y, dx, dy)
     }
 
     pub fn update(&mut self) -> bool {

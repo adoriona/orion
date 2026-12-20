@@ -49,18 +49,25 @@ packages/tooling/dev.sh demo apps/counter/dist
 packages/tooling/dev.sh demo apps/counter/dist --headless --frames 300 --shot out.png
 ```
 
-| Opción                | Significado                                                             |
-| --------------------- | ----------------------------------------------------------------------- |
-| `--headless`          | Sin ventana; dibuja fuera de pantalla                                   |
-| `--frames N`          | Sale después de N frames                                                |
-| `--auto-click N`      | Hace clic en el primer elemento `.primary` cada N frames                |
-| `--click CLASS`       | Hace clic en `.CLASS` en vez de `.primary`                              |
-| `--size WxH`          | Tamaño del viewport, 800x600 por defecto                                |
-| `--shot FILE`         | Guarda el último frame como PNG (headless)                              |
-| `--record DIR`        | Guarda cada frame como PNG (headless)                                   |
-| `--timings FILE`      | Guarda los tiempos de update/render de cada frame en CSV (headless)     |
-| `--expect CLASS=TEXT` | Falla si al salir el primer elemento `.CLASS` no dice `TEXT` (headless) |
-| `--expect-error TEXT` | Falla si ningún error de CSS de `orion.json` menciona `TEXT` (headless) |
+| Opción                | Significado                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| `--headless`          | Sin ventana; dibuja fuera de pantalla                                                 |
+| `--frames N`          | Sale después de N frames                                                              |
+| `--auto-click N`      | Hace clic en el primer elemento `.primary` cada N frames                              |
+| `--click CLASS`       | Hace clic en `.CLASS` en vez de `.primary`                                            |
+| `--size WxH`          | Tamaño del viewport, 800x600 por defecto                                              |
+| `--shot FILE`         | Guarda el último frame como PNG (headless)                                            |
+| `--record DIR`        | Guarda cada frame como PNG (headless)                                                 |
+| `--timings FILE`      | Guarda los tiempos de update/render de cada frame en CSV (headless)                   |
+| `--scroll PX`         | Desplaza la caja bajo el centro del viewport PX en cada frame (headless)              |
+| `--golden FILE`       | Falla si el último frame no coincide con el PNG; los diffs van a `target/golden-diff` |
+| `--update-golden`     | Con `--golden`, escribe el PNG en vez de comparar                                     |
+| `--expect CLASS=TEXT` | Falla si al salir el primer elemento `.CLASS` no dice `TEXT` (headless)               |
+| `--expect-error TEXT` | Falla si ningún error de CSS de `orion.json` menciona `TEXT` (headless)               |
+
+`dev.sh smoke` corre cada ejemplo en headless con su expectativa de texto y su imagen golden
+(`apps/demo/tests/golden`); `dev.sh golden` reescribe esas imágenes después de un cambio visual
+intencional.
 
 La variable de entorno `WGPU_BACKEND` elige el backend de GPU en modo headless, por ejemplo
 `WGPU_BACKEND=vulkan`. CI la usa con un driver de GPU por software.

@@ -66,7 +66,7 @@ test("table values become CSS text the way the core reads them", () => {
   assert.equal(css("opacity", 3, "opacity"), "1");
   assert.equal(css("lineHeight", { px: 30 }, "line-height"), "1.5");
   assert.equal(css("lineHeight", { pct: 120 }, "line-height"), undefined);
-  assert.equal(css("keyword", "end", "text-align"), "right");
+  assert.equal(css("keyword", "end", "text-align"), "end");
   assert.equal(css("keyword", "sideways", "display"), undefined);
   assert.equal(css("keyword", "auto", "align-self"), "auto");
 });

@@ -37,8 +37,15 @@ export class OrionElement extends OrionNode {
     else this.firstChild = node;
     if (ref) ref.previousSibling = node;
     else this.lastChild = node;
-    queueOp([OP_INSERT, this.id, node.id, ref ? ref.id : null]);
+    if (node.inCore) this.insertInCore(node);
     return node;
+  }
+
+  /** @internal */
+  insertInCore(node: OrionNode): void {
+    let ref = node.nextSibling;
+    while (ref && !ref.inCore) ref = ref.nextSibling;
+    queueOp([OP_INSERT, this.id, node.id, ref ? ref.id : null]);
   }
 
   appendChild<T extends OrionNode>(node: T): T {
@@ -49,7 +56,7 @@ export class OrionElement extends OrionNode {
     if (node.parentNode !== this) throw new Error(NODE_NOT_A_CHILD);
     this.#unlink(node);
     node.parentNode = null;
-    queueOp([OP_REMOVE, this.id, node.id]);
+    if (node.inCore) queueOp([OP_REMOVE, this.id, node.id]);
     OrionElement.#forgetTree(node);
     return node;
   }

@@ -20,7 +20,12 @@ export function parseSelectorList(text: string, offset: number, report: Reporter
   return selectors;
 }
 
-function parseDeclaration(chunk: string, at: number, report: Reporter): Declaration[] {
+function parseDeclaration(
+  chunk: string,
+  at: number,
+  report: Reporter,
+  contract: number,
+): Declaration[] {
   const colon = chunk.indexOf(":");
   if (colon < 0) {
     report(expectedDeclaration(chunk.trim()), at);
@@ -29,7 +34,7 @@ function parseDeclaration(chunk: string, at: number, report: Reporter): Declarat
   const prop = chunk.slice(0, colon).trim().toLowerCase();
   let declarations: Declaration[] = [];
   catchLintError(
-    () => (declarations = expandDeclaration(prop, chunk.slice(colon + 1))),
+    () => (declarations = expandDeclaration(prop, chunk.slice(colon + 1), contract)),
     (message) => report(message, at),
   );
   return declarations;
@@ -39,13 +44,14 @@ export function parseDeclarationList(
   text: string,
   offset: number,
   report: Reporter,
+  contract: number,
 ): Declaration[] {
   const declarations: Declaration[] = [];
   let at = offset;
   for (const chunk of text.split(";")) {
     const start = at + leadingSpace(chunk);
     at += chunk.length + 1;
-    if (chunk.trim()) declarations.push(...parseDeclaration(chunk, start, report));
+    if (chunk.trim()) declarations.push(...parseDeclaration(chunk, start, report, contract));
   }
   return declarations;
 }

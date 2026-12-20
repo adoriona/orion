@@ -1,8 +1,18 @@
+mod itemize;
+mod lines;
+mod shape;
+
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use crate::error::Error;
 use crate::messages;
 use crate::paint::{GlyphKey, GlyphUpload};
+
+pub(crate) use lines::Direction;
+use shape::ShapePlans;
+
+const LAYOUT_CACHE_LIMIT: usize = 4096;
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct GlyphInfo {
@@ -12,9 +22,17 @@ pub(crate) struct GlyphInfo {
     pub ymin: i32,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct PlacedGlyph {
+    pub font: u16,
+    pub glyph: u16,
+    pub x: f32,
+    pub y: f32,
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct TextLine {
-    pub glyphs: Vec<(u16, f32)>,
+    pub glyphs: Vec<PlacedGlyph>,
     pub width: f32,
 }
 
@@ -32,76 +50,75 @@ impl TextLayout {
     }
 }
 
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct TextStyle {
+    pub size: f32,
+    pub line_height: f32,
+    pub direction: Direction,
+}
+
+#[derive(PartialEq, Eq, Hash)]
+struct LayoutKey {
+    text: String,
+    size: u32,
+    line_height: u32,
+    max_width: Option<u32>,
+    direction: Direction,
+}
+
+pub(crate) struct FontFace {
+    pub raster: fontdue::Font,
+    pub shaping: harfrust::Font,
+}
+
 #[derive(Default)]
 pub(crate) struct Fonts {
-    fonts: Vec<fontdue::Font>,
+    faces: Vec<FontFace>,
     glyphs: HashMap<GlyphKey, GlyphInfo>,
     uploads: Vec<GlyphUpload>,
+    layouts: HashMap<LayoutKey, Rc<TextLayout>>,
+    plans: ShapePlans,
 }
 
 impl Fonts {
     pub fn add(&mut self, bytes: &[u8]) -> Result<(), Error> {
-        let font = fontdue::Font::from_bytes(bytes, fontdue::FontSettings::default())
+        let raster = fontdue::Font::from_bytes(bytes, fontdue::FontSettings::default())
             .map_err(|e| Error::new(messages::bad_font(e)))?;
-        self.fonts.push(font);
+        let shaping = harfrust::Font::new(bytes.to_vec(), 0)
+            .ok_or_else(|| Error::new(messages::bad_font(messages::NO_SFNT)))?;
+        self.faces.push(FontFace { raster, shaping });
+        self.layouts.clear();
+        self.plans.clear();
         Ok(())
     }
 
     pub fn layout(
-        &self,
+        &mut self,
         text: &str,
-        size: f32,
-        line_height: f32,
+        style: TextStyle,
         max_width: Option<f32>,
-    ) -> TextLayout {
-        let Some(font) = self.fonts.first() else {
-            return TextLayout::default();
+    ) -> Rc<TextLayout> {
+        let key = LayoutKey {
+            text: text.to_owned(),
+            size: style.size.to_bits(),
+            line_height: style.line_height.to_bits(),
+            max_width: max_width.map(f32::to_bits),
+            direction: style.direction,
         };
-        let line_box = size * line_height;
-        let baseline = match font.horizontal_line_metrics(size) {
-            Some(m) => (line_box - (m.ascent - m.descent)) / 2.0 + m.ascent,
-            None => size,
-        };
-        let mut layout = TextLayout {
-            line_height: line_box,
-            baseline,
-            ..Default::default()
-        };
-        let space = font.lookup_glyph_index(' ');
-        let space_advance = font.metrics_indexed(space, size).advance_width;
-        let mut line = TextLine::default();
-        for word in text.split_whitespace() {
-            let mut glyphs = Vec::new();
-            let mut pen = 0.0;
-            let mut prev = None;
-            for c in word.chars() {
-                let index = font.lookup_glyph_index(c);
-                if let Some(p) = prev {
-                    pen += font.horizontal_kern_indexed(p, index, size).unwrap_or(0.0);
-                }
-                glyphs.push((index, pen));
-                pen += font.metrics_indexed(index, size).advance_width;
-                prev = Some(index);
-            }
-            let start = if line.glyphs.is_empty() {
-                0.0
-            } else {
-                line.width + space_advance
-            };
-            if !line.glyphs.is_empty() && max_width.is_some_and(|max| start + pen > max + 0.01) {
-                layout.lines.push(std::mem::take(&mut line));
-                line.glyphs.extend(glyphs);
-                line.width = pen;
-            } else {
-                line.glyphs
-                    .extend(glyphs.into_iter().map(|(g, x)| (g, x + start)));
-                line.width = start + pen;
-            }
+        if let Some(layout) = self.layouts.get(&key) {
+            return Rc::clone(layout);
         }
-        if !line.glyphs.is_empty() {
-            layout.lines.push(line);
+        if self.layouts.len() >= LAYOUT_CACHE_LIMIT {
+            self.layouts.clear();
         }
-        layout.width = layout.lines.iter().map(|l| l.width).fold(0.0, f32::max);
+        let layout = Rc::new(lines::layout(
+            &self.faces,
+            &mut self.plans,
+            text,
+            style,
+            max_width,
+        ));
+        self.layouts.insert(key, Rc::clone(&layout));
         layout
     }
 
@@ -109,7 +126,7 @@ impl Fonts {
         if let Some(info) = self.glyphs.get(&key) {
             return *info;
         }
-        let font = &self.fonts[key.font as usize];
+        let font = &self.faces[key.font as usize].raster;
         let (metrics, data) = font.rasterize_indexed(key.glyph, key.size as f32);
         let info = GlyphInfo {
             width: metrics.width as u32,

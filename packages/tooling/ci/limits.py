@@ -14,8 +14,13 @@ PACKAGE_GLOBS = ("apps/*", "packages/*")
 CODE_PACKAGE_GLOBS = (
     "apps/demo",
     "apps/counter",
+    "apps/counter-preact",
+    "apps/counter-solid",
     "apps/hud",
     "apps/inventory",
+    "apps/inventory-vue",
+    "apps/list",
+    "apps/menu",
     "apps/settings",
     "packages/orion-*",
 )

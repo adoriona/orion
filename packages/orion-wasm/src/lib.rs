@@ -125,6 +125,10 @@ mod web {
             events_json(self.ui.pointer_up(x, y))
         }
 
+        pub fn scroll_by(&mut self, x: f32, y: f32, dx: f32, dy: f32) -> bool {
+            self.ui.scroll_by(x, y, dx, dy)
+        }
+
         pub fn frame(&mut self) -> bool {
             let changed = self.ui.update();
             if !changed && !self.resized {

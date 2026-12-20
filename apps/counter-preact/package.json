@@ -1,0 +1,18 @@
+{
+  "name": "@adoriona/orion-example-counter-preact",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@adoriona/orion-preact": "workspace:*",
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@adoriona/orion-preview": "workspace:*",
+    "@adoriona/orion-vite": "workspace:*",
+    "vite": "^8.4.4"
+  }
+}

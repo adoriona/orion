@@ -1,8 +1,8 @@
 use orion_core::DrawItem;
 
 pub(crate) const VERTICES_PER_INSTANCE: u32 = 6;
-pub(crate) const ATTRIBUTES: [wgpu::VertexAttribute; 5] = wgpu::vertex_attr_array![
-    0 => Float32x4, 1 => Float32x4, 2 => Float32x4, 3 => Float32x4, 4 => Float32x4
+pub(crate) const ATTRIBUTES: [wgpu::VertexAttribute; 6] = wgpu::vertex_attr_array![
+    0 => Float32x4, 1 => Float32x4, 2 => Float32x4, 3 => Float32x4, 4 => Float32x4, 5 => Float32x4
 ];
 
 const GLYPH_FLAG: f32 = 1.0;
@@ -16,6 +16,7 @@ pub(crate) struct Instance {
     color: [f32; 4],
     border_color: [f32; 4],
     params: [f32; 4],
+    clip: [f32; 4],
 }
 
 #[repr(C)]
@@ -37,19 +38,27 @@ impl Instance {
                 radius,
                 border_width,
                 border_color,
+                clip,
             } => Some(Instance {
                 rect: *rect,
                 uv: NO_COLOR,
                 color: *color,
                 border_color: *border_color,
                 params: [*radius, *border_width, 0.0, 0.0],
+                clip: *clip,
             }),
-            DrawItem::Glyph { rect, key, color } => glyph_uv(key).map(|uv| Instance {
+            DrawItem::Glyph {
+                rect,
+                key,
+                color,
+                clip,
+            } => glyph_uv(key).map(|uv| Instance {
                 rect: *rect,
                 uv,
                 color: *color,
                 border_color: NO_COLOR,
                 params: [0.0, 0.0, GLYPH_FLAG, 0.0],
+                clip: *clip,
             }),
         }
     }

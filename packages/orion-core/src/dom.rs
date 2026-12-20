@@ -25,6 +25,23 @@ pub(crate) struct Element {
     pub attributes: Vec<(String, String)>,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct NodeFlags {
+    pub restyle: bool,
+    pub layout_style: bool,
+    pub children: bool,
+    pub text: bool,
+}
+
+impl NodeFlags {
+    const ALL: Self = Self {
+        restyle: true,
+        layout_style: true,
+        children: true,
+        text: true,
+    };
+}
+
 pub(crate) struct Node {
     pub js_id: NodeId,
     pub kind: NodeKind,
@@ -32,6 +49,8 @@ pub(crate) struct Node {
     pub children: Vec<NodeKey>,
     pub style: ComputedStyle,
     pub layout: Option<taffy::NodeId>,
+    pub scroll: [f32; 2],
+    pub flags: NodeFlags,
 }
 
 pub(crate) struct Document {
@@ -77,6 +96,10 @@ impl Document {
             .ok_or_else(|| Error::new(messages::unknown_node(id)))
     }
 
+    pub fn contains(&self, key: NodeKey) -> bool {
+        self.nodes.contains_key(key)
+    }
+
     pub fn get(&self, key: NodeKey) -> &Node {
         &self.nodes[key]
     }
@@ -96,6 +119,8 @@ impl Document {
             children: Vec::new(),
             style: ComputedStyle::default(),
             layout: None,
+            scroll: [0.0, 0.0],
+            flags: NodeFlags::ALL,
         });
         self.ids.insert(js_id, key);
         Ok(key)
@@ -124,6 +149,8 @@ impl Document {
         };
         siblings.insert(index, child);
         self.nodes[child].parent = Some(parent);
+        self.mark_subtree(child);
+        self.children_changed(parent, Some(index));
         Ok(())
     }
 
@@ -135,7 +162,9 @@ impl Document {
         if self.nodes[child].parent != Some(parent) {
             return Err(Error::new(messages::NOT_CHILD));
         }
+        let index = self.nodes[parent].children.iter().position(|&k| k == child);
         self.detach(child);
+        self.children_changed(parent, index);
         let mut freed = Vec::new();
         let mut stack = vec![child];
         while let Some(key) = stack.pop() {
@@ -146,6 +175,49 @@ impl Document {
             }
         }
         Ok(freed)
+    }
+
+    pub fn mark_subtree(&mut self, key: NodeKey) {
+        let mut stack = vec![key];
+        while let Some(k) = stack.pop() {
+            let node = &mut self.nodes[k];
+            node.flags.restyle = true;
+            stack.extend(node.children.iter().copied());
+        }
+    }
+
+    pub fn mark_restyle(&mut self, key: NodeKey) {
+        self.nodes[key].flags.restyle = true;
+    }
+
+    pub fn mark_all(&mut self) {
+        for node in self.nodes.values_mut() {
+            node.flags = NodeFlags::ALL;
+        }
+    }
+
+    pub fn mark_text(&mut self, key: NodeKey) {
+        self.nodes[key].flags.text = true;
+        if let Some(parent) = self.nodes[key].parent {
+            self.nodes[parent].flags.text = true;
+        }
+    }
+
+    fn children_changed(&mut self, parent: NodeKey, index: Option<usize>) {
+        self.nodes[parent].flags.children = true;
+        let children = &self.nodes[parent].children;
+        let mut touched: Vec<NodeKey> = match index {
+            Some(i) => {
+                let end = (i + 2).min(children.len());
+                children[i.saturating_sub(1).min(end)..end].to_vec()
+            }
+            None => Vec::new(),
+        };
+        touched.extend(children.first().copied());
+        touched.extend(children.last().copied());
+        for key in touched {
+            self.mark_subtree(key);
+        }
     }
 
     fn detach(&mut self, child: NodeKey) {

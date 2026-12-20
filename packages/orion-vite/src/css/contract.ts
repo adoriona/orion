@@ -1,5 +1,14 @@
 export const TABLE_VERSION = 0;
 
+export const CONTRACT_VERSION = 1;
+
+export const PROPERTY_SINCE = new Map([
+  ["direction", 1],
+  ["overflow", 1],
+  ["overflow-x", 1],
+  ["overflow-y", 1],
+]);
+
 export const CONTRACT_LATER = new Set([
   "font-family",
   "font-weight",
@@ -9,8 +18,6 @@ export const CONTRACT_LATER = new Set([
   "white-space",
   "text-overflow",
   "text-shadow",
-  "direction",
-  "overflow",
   "z-index",
   "aspect-ratio",
   "background-image",
@@ -26,6 +33,8 @@ export const CONTRACT_LATER = new Set([
 ]);
 
 export const SIDES = ["top", "right", "bottom", "left"];
+
+export const OVERFLOW_VALUES = ["visible", "hidden", "clip", "scroll", "auto"];
 
 export const DISPLAY_VALUES = new Set(["flex", "block", "none"]);
 export const DISPLAY_LATER = "grid";

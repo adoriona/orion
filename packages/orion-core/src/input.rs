@@ -1,9 +1,9 @@
-use taffy::Display;
+use taffy::{Display, Overflow};
 
 use crate::Ui;
 use crate::dom::{Document, NodeId, NodeKey, NodeKind};
 use crate::layout::Layout;
-use crate::style::sheets_use_pointer_state;
+use crate::style::{pointer_state_reaches_descendants, sheets_use_pointer_state};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EventKind {
@@ -61,12 +61,41 @@ fn hit_test(
     }
     let b = layout.local_box(doc, key);
     let (left, top) = (origin[0] + b[0], origin[1] + b[1]);
-    for &child in node.children.iter().rev() {
-        if let Some(hit) = hit_test(doc, layout, child, [left, top], x, y) {
-            return Some(hit);
+    let inside = x >= left && y >= top && x < left + b[2] && y < top + b[3];
+    if inside || !scrolls(node) {
+        let child_origin = [left - node.scroll[0], top - node.scroll[1]];
+        for &child in node.children.iter().rev() {
+            if let Some(hit) = hit_test(doc, layout, child, child_origin, x, y) {
+                return Some(hit);
+            }
         }
     }
-    (x >= left && y >= top && x < left + b[2] && y < top + b[3]).then_some(key)
+    inside.then_some(key)
+}
+
+fn scrolls(node: &crate::dom::Node) -> bool {
+    let overflow = node.style.layout.overflow;
+    overflow.x != Overflow::Visible || overflow.y != Overflow::Visible
+}
+
+pub(crate) fn scroll_by(ui: &mut Ui, x: f32, y: f32, dx: f32, dy: f32) -> bool {
+    let target = hit(ui, x, y);
+    for key in chain(&ui.doc, target) {
+        let overflow = ui.doc.get(key).style.layout.overflow;
+        if overflow.x != Overflow::Scroll && overflow.y != Overflow::Scroll {
+            continue;
+        }
+        let range = ui.layout.scroll_range(&ui.doc, key);
+        let node = ui.doc.get_mut(key);
+        let before = node.scroll;
+        node.scroll[0] = (before[0] + dx).clamp(0.0, range[0]);
+        node.scroll[1] = (before[1] + dy).clamp(0.0, range[1]);
+        if node.scroll != before {
+            ui.dirty.paint = true;
+            return true;
+        }
+    }
+    false
 }
 
 fn chain(doc: &Document, key: Option<NodeKey>) -> Vec<NodeKey> {
@@ -88,6 +117,25 @@ fn set_pointer_state(ui: &mut Ui, hover: Vec<NodeKey>, active: Vec<NodeKey>) {
     if (hover != ui.input.hover || active != ui.input.active)
         && sheets_use_pointer_state(&ui.sheets)
     {
+        let changed: Vec<NodeKey> = [(&hover, &ui.input.hover), (&active, &ui.input.active)]
+            .into_iter()
+            .flat_map(|(new, old)| {
+                let entered = new.iter().filter(|k| !old.contains(k));
+                let left = old.iter().filter(|k| !new.contains(k));
+                entered.chain(left).copied().collect::<Vec<_>>()
+            })
+            .collect();
+        let subtree = pointer_state_reaches_descendants(&ui.sheets);
+        for key in changed {
+            if !ui.doc.contains(key) {
+                continue;
+            }
+            if subtree {
+                ui.doc.mark_subtree(key);
+            } else {
+                ui.doc.mark_restyle(key);
+            }
+        }
         ui.dirty.style = true;
     }
     ui.input.hover = hover;

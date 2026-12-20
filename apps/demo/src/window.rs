@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, MouseButton, WindowEvent};
+use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Window, WindowId};
 
@@ -15,6 +15,7 @@ use crate::options::Options;
 use crate::stats::{FrameClock, elapsed_ms};
 
 const REPORT_EVERY_FRAMES: u64 = 300;
+const WHEEL_LINE_PX: f32 = 40.0;
 
 struct Gpu {
     window: Arc<Window>,
@@ -164,6 +165,18 @@ impl App {
         }
     }
 
+    fn wheel(&mut self, delta: MouseScrollDelta) {
+        let scale = self.scale();
+        let (dx, dy) = match delta {
+            MouseScrollDelta::LineDelta(x, y) => (-x * WHEEL_LINE_PX, -y * WHEEL_LINE_PX),
+            MouseScrollDelta::PixelDelta(p) => (-p.x as f32 / scale, -p.y as f32 / scale),
+        };
+        if let Some(bundle) = self.bundle.as_mut() {
+            let (x, y) = self.cursor;
+            bundle.runtime.ui.scroll_by(x, y, dx, dy);
+        }
+    }
+
     fn press_pointer(&mut self, state: ElementState) {
         let Some(bundle) = self.bundle.as_mut() else {
             return;
@@ -216,6 +229,7 @@ impl ApplicationHandler for App {
                 button: MouseButton::Left,
                 ..
             } => self.press_pointer(state),
+            WindowEvent::MouseWheel { delta, .. } => self.wheel(delta),
             WindowEvent::RedrawRequested => self.redraw(event_loop),
             _ => {}
         }

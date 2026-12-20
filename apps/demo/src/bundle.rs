@@ -43,6 +43,12 @@ impl Bundle {
 pub fn load(dist: &Path, width: f32, height: f32, scale: f32) -> Bundle {
     let manifest_text = std::fs::read_to_string(dist.join(MANIFEST)).expect(messages::NO_MANIFEST);
     let manifest: Json = serde_json::from_str(&manifest_text).expect(messages::BAD_MANIFEST);
+    let contract = manifest["contract"].as_u64().unwrap_or_default();
+    assert!(
+        contract <= u64::from(orion_core::CSS_CONTRACT),
+        "{}",
+        messages::newer_contract(contract, orion_core::CSS_CONTRACT)
+    );
     let fonts: Vec<Vec<u8>> = manifest["fonts"]
         .as_array()
         .into_iter()

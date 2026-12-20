@@ -56,12 +56,22 @@ impl StyleSheet {
     }
 
     pub(super) fn uses_pointer_state(&self) -> bool {
+        self.rules.iter().any(|r| has_pointer_state(&r.selector))
+    }
+
+    pub(super) fn pointer_state_reaches_descendants(&self) -> bool {
         self.rules
             .iter()
-            .flat_map(|r| &r.selector)
-            .flat_map(|c| &c.pseudo)
-            .any(|p| matches!(p, Pseudo::Hover | Pseudo::Active))
+            .filter_map(|r| r.selector.split_last())
+            .any(|(_, ancestors)| has_pointer_state(ancestors))
     }
+}
+
+fn has_pointer_state(compounds: &[Compound]) -> bool {
+    compounds
+        .iter()
+        .flat_map(|c| &c.pseudo)
+        .any(|p| matches!(p, Pseudo::Hover | Pseudo::Active))
 }
 
 impl Rule {

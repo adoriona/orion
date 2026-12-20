@@ -26,6 +26,14 @@ const ALIGN_ITEMS = [
 
 const same = (names: string[]): KeywordMap => new Map(names.map((name) => [name, name]));
 
+const OVERFLOW: KeywordMap = new Map([
+  ["visible", "visible"],
+  ["clip", "clip"],
+  ["hidden", "hidden"],
+  ["scroll", "auto"],
+  ["auto", "auto"],
+]);
+
 export const KEYWORDS: ReadonlyMap<string, KeywordMap> = new Map([
   ["display", same(["block", "flex", "grid", "none"])],
   ["position", same(["relative", "absolute"])],
@@ -39,12 +47,15 @@ export const KEYWORDS: ReadonlyMap<string, KeywordMap> = new Map([
     "text-align",
     new Map([
       ["left", "left"],
-      ["start", "left"],
+      ["start", "start"],
       ["center", "center"],
       ["right", "right"],
-      ["end", "right"],
+      ["end", "end"],
     ]),
   ],
+  ["direction", same(["ltr", "rtl"])],
+  ["overflow-x", OVERFLOW],
+  ["overflow-y", OVERFLOW],
 ]);
 
 // The core resets align-self on any unknown keyword instead of keeping the previous value.

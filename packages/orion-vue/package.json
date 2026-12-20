@@ -1,0 +1,15 @@
+{
+  "name": "@adoriona/orion-vue",
+  "version": "0.0.1",
+  "description": "Vue adapter for Orion (a Vue custom renderer over the minimal DOM)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@adoriona/orion-dom": "workspace:*",
+    "@adoriona/orion-host": "workspace:*",
+    "@vue/runtime-core": "3.5.47"
+  }
+}

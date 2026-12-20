@@ -13,8 +13,17 @@ pub(crate) fn sheets_use_pointer_state(sheets: &[(String, StyleSheet)]) -> bool 
     sheets.iter().any(|(_, sheet)| sheet.uses_pointer_state())
 }
 
+pub(crate) fn pointer_state_reaches_descendants(sheets: &[(String, StyleSheet)]) -> bool {
+    sheets
+        .iter()
+        .any(|(_, sheet)| sheet.pointer_state_reaches_descendants())
+}
+
 pub(crate) fn restyle(doc: &mut Document, sheets: &[(String, StyleSheet)], input: &InputState) {
     for key in doc.preorder() {
+        if !doc.get(key).flags.restyle {
+            continue;
+        }
         let parent = doc
             .get(key)
             .parent
@@ -28,7 +37,17 @@ pub(crate) fn restyle(doc: &mut Document, sheets: &[(String, StyleSheet)], input
                 compute(&parent, declarations, key == doc.root())
             }
         };
-        doc.get_mut(key).style = style;
+        let node = doc.get_mut(key);
+        let inherited_changed = !node.style.same_inherited(&style);
+        node.flags.layout_style |= !node.style.same_layout(&style);
+        node.flags.restyle = false;
+        node.style = style;
+        if inherited_changed {
+            let children = node.children.clone();
+            for child in children {
+                doc.get_mut(child).flags.restyle = true;
+            }
+        }
     }
 }
 

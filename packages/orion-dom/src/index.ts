@@ -1,6 +1,7 @@
 import { installBridge } from "./install-bridge.ts";
 
 export type { OrionEvent } from "./event-types.ts";
+export type { OrionDocument } from "./document.ts";
 export { OrionNode } from "./node.ts";
 export { OrionText } from "./text.ts";
 export { OrionElement } from "./element.ts";
