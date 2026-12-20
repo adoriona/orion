@@ -86,6 +86,10 @@ build() {
   pnpm run build:examples
 }
 
+wasm_bindings() {
+  [[ -f packages/orion-preview/wasm/orion_wasm.js ]] || pnpm run build:wasm
+}
+
 check_host_types() {
   git diff --exit-code -- "$host_types"
 }
@@ -105,6 +109,7 @@ lint() {
   cargo clippy --workspace --all-targets -- -D warnings
   cargo clippy -p orion-wasm --target "$wasm_target" -- -D warnings
   pnpm run lint
+  wasm_bindings
   pnpm run typecheck
   python3 "$limits"
 }
@@ -165,8 +170,8 @@ hosts() {
 }
 
 check() {
-  lint
   build
+  lint
   check_host_types
   test_all
   smoke
