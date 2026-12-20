@@ -10,7 +10,7 @@ defineEmits<{ select: [] }>();
 </script>
 
 <template>
-  <div :class="selected ? 'item selected' : 'item'" @click="$emit('select')">
+  <div :class="selected ? 'item selected' : 'item'" tabindex="0" @click="$emit('select')">
     <span :class="`kind ${item.kind}`">{{ item.kind }}</span>
     <span class="item-name">{{ item.name }}</span>
     <span class="count">x{{ item.count }}</span>

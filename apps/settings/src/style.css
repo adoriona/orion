@@ -52,6 +52,7 @@
   color: #e8ecf5;
   background-color: #2c3549;
   border-radius: 8px;
+  border: 2px solid transparent;
 }
 
 .button:hover {
@@ -114,6 +115,7 @@
   padding: 3px;
   background-color: #2c3549;
   border-radius: 15px;
+  border: 2px solid transparent;
 }
 
 .switch.on {
@@ -132,4 +134,12 @@
   height: 20px;
   color: #ff8a80;
   font-size: 14px;
+}
+
+.button:focus-visible {
+  border-color: #f5f7ff;
+}
+
+.switch:focus-visible {
+  border-color: #f5f7ff;
 }

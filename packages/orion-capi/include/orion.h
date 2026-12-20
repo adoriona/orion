@@ -7,6 +7,22 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#define ORION_ACTION_UP 0
+
+#define ORION_ACTION_DOWN 1
+
+#define ORION_ACTION_LEFT 2
+
+#define ORION_ACTION_RIGHT 3
+
+#define ORION_ACTION_NEXT 4
+
+#define ORION_ACTION_PREVIOUS 5
+
+#define ORION_ACTION_ACTIVATE 6
+
+#define ORION_ACTION_CANCEL 7
+
 #define ORION_ABI_VERSION 1
 
 #define ORION_PERMISSION_STATE_READ (1 << 0)
@@ -167,6 +183,15 @@ OrionStatus orion_reply(OrionRuntime *runtime,
                         uint64_t id,
                         const char *result_json,
                         const char *error);
+
+// Feeds one gamepad or keyboard action (`ORION_ACTION_*`): the arrows move focus to the nearest
+// focusable element in that direction, next/previous follow document order, activate clicks the
+// focused element and cancel sends a `cancel` event from it. The first action focuses the
+// `autofocus` element, or the first focusable one.
+//
+// # Safety
+// `runtime` must be a live runtime.
+OrionStatus orion_action(OrionRuntime *runtime, uint32_t action);
 
 // The current display list, valid until the next call to this function or `orion_update`.
 //

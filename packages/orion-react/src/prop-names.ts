@@ -4,6 +4,9 @@ export const EVENT_PROPS: Record<string, string> = {
   onClick: "click",
   onPointerDown: "pointerdown",
   onPointerUp: "pointerup",
+  onFocus: "focus",
+  onBlur: "blur",
+  onCancel: "cancel",
 };
 
 export const EVENT_PROP_PREFIX = "on";
@@ -11,6 +14,8 @@ export const STYLE_PROP = "style";
 
 export const ATTRIBUTE_NAMES: Record<string, string> = {
   className: "class",
+  tabIndex: "tabindex",
+  autoFocus: "autofocus",
 };
 
 export const HIDDEN_ATTRIBUTE = "data-orion-hidden";

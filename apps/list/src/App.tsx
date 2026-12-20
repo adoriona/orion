@@ -12,7 +12,11 @@ interface RowViewProps {
 
 const RowView = memo(function RowView({ row, selected, onToggle }: RowViewProps) {
   return (
-    <div className={selected ? "row selected" : "row"} onClick={() => onToggle(row.id)}>
+    <div
+      className={selected ? "row selected" : "row"}
+      tabIndex={0}
+      onClick={() => onToggle(row.id)}
+    >
       <span className="name">{row.name}</span>
       <span className="kind">{row.kind}</span>
       <span className="level">Lv {row.level}</span>

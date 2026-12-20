@@ -79,6 +79,7 @@
   font-size: 15px;
   background-color: #6ad29a;
   border-radius: 8px;
+  border: 2px solid transparent;
 }
 
 .buy:hover {
@@ -98,4 +99,8 @@
 
 .message {
   height: 20px;
+}
+
+.buy:focus-visible {
+  border-color: #f5f7ff;
 }

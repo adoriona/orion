@@ -111,6 +111,21 @@ fn clicking_a_button_runs_the_handler() {
 }
 
 #[test]
+fn gamepad_actions_focus_and_press_buttons() {
+    let runtime = counter();
+    frame(&runtime, 0.0);
+    for action in [ORION_ACTION_DOWN, ORION_ACTION_RIGHT, ORION_ACTION_ACTIVATE] {
+        assert_eq!(unsafe { orion_action(runtime.0, action) }, OrionStatus::Ok);
+    }
+    frame(&runtime, 16.0);
+    assert_eq!(text(&runtime, "count").as_deref(), Some("1"));
+    assert_eq!(
+        unsafe { orion_action(runtime.0, 99) },
+        OrionStatus::InvalidArgument
+    );
+}
+
+#[test]
 fn wrong_abi_version_is_refused_with_a_message() {
     let dir = CString::new(COUNTER_DIST).unwrap();
     let mut config = config(&dir);

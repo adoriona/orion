@@ -71,7 +71,7 @@ fn fs(in: VsOut) -> @location(0) vec4<f32> {
     if in.params.y > 0.0 {
         inner = clamp(0.5 - (d + in.params.y), 0.0, 1.0);
     }
-    let ring = outer - inner;
-    let rgb = in.color.rgb * in.color.a * inner + in.border_color.rgb * in.border_color.a * ring;
-    return vec4(rgb, in.color.a * inner + in.border_color.a * ring);
+    let edge = in.border_color.a * (outer - inner);
+    let fill = in.color.a * outer * (1.0 - edge);
+    return vec4(in.color.rgb * fill + in.border_color.rgb * edge, fill + edge);
 }

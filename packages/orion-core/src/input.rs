@@ -2,6 +2,7 @@ use taffy::{Display, Overflow};
 
 use crate::Ui;
 use crate::dom::{Document, NodeId, NodeKey, NodeKind};
+use crate::focus;
 use crate::layout::Layout;
 use crate::style::{pointer_state_reaches_descendants, sheets_use_pointer_state};
 
@@ -10,6 +11,9 @@ pub enum EventKind {
     PointerDown,
     PointerUp,
     Click,
+    Focus,
+    Blur,
+    Cancel,
 }
 
 impl EventKind {
@@ -18,6 +22,9 @@ impl EventKind {
             EventKind::PointerDown => "pointerdown",
             EventKind::PointerUp => "pointerup",
             EventKind::Click => "click",
+            EventKind::Focus => "focus",
+            EventKind::Blur => "blur",
+            EventKind::Cancel => "cancel",
         }
     }
 }
@@ -34,6 +41,8 @@ pub struct UiEvent {
 pub(crate) struct InputState {
     pub hover: Vec<NodeKey>,
     pub active: Vec<NodeKey>,
+    pub focus: Option<NodeKey>,
+    pub focus_visible: bool,
     pressed: Option<NodeKey>,
 }
 
@@ -43,6 +52,9 @@ impl InputState {
         self.active.retain(|&k| k != key);
         if self.pressed == Some(key) {
             self.pressed = None;
+        }
+        if self.focus == Some(key) {
+            self.focus = None;
         }
     }
 }
@@ -73,7 +85,7 @@ fn hit_test(
     inside.then_some(key)
 }
 
-fn scrolls(node: &crate::dom::Node) -> bool {
+pub(crate) fn scrolls(node: &crate::dom::Node) -> bool {
     let overflow = node.style.layout.overflow;
     overflow.x != Overflow::Visible || overflow.y != Overflow::Visible
 }
@@ -98,7 +110,7 @@ pub(crate) fn scroll_by(ui: &mut Ui, x: f32, y: f32, dx: f32, dy: f32) -> bool {
     false
 }
 
-fn chain(doc: &Document, key: Option<NodeKey>) -> Vec<NodeKey> {
+pub(crate) fn chain(doc: &Document, key: Option<NodeKey>) -> Vec<NodeKey> {
     let mut out = Vec::new();
     let mut cur = key;
     while let Some(k) = cur {
@@ -113,10 +125,26 @@ fn hit(ui: &mut Ui, x: f32, y: f32) -> Option<NodeKey> {
     hit_test(&ui.doc, &ui.layout, ui.doc.root(), [0.0, 0.0], x, y)
 }
 
+pub(crate) fn mark_state_change(ui: &mut Ui, changed: Vec<NodeKey>) {
+    if !sheets_use_pointer_state(&ui.sheets) {
+        return;
+    }
+    let subtree = pointer_state_reaches_descendants(&ui.sheets);
+    for key in changed {
+        if !ui.doc.contains(key) {
+            continue;
+        }
+        if subtree {
+            ui.doc.mark_subtree(key);
+        } else {
+            ui.doc.mark_restyle(key);
+        }
+    }
+    ui.dirty.style = true;
+}
+
 fn set_pointer_state(ui: &mut Ui, hover: Vec<NodeKey>, active: Vec<NodeKey>) {
-    if (hover != ui.input.hover || active != ui.input.active)
-        && sheets_use_pointer_state(&ui.sheets)
-    {
+    if hover != ui.input.hover || active != ui.input.active {
         let changed: Vec<NodeKey> = [(&hover, &ui.input.hover), (&active, &ui.input.active)]
             .into_iter()
             .flat_map(|(new, old)| {
@@ -125,18 +153,7 @@ fn set_pointer_state(ui: &mut Ui, hover: Vec<NodeKey>, active: Vec<NodeKey>) {
                 entered.chain(left).copied().collect::<Vec<_>>()
             })
             .collect();
-        let subtree = pointer_state_reaches_descendants(&ui.sheets);
-        for key in changed {
-            if !ui.doc.contains(key) {
-                continue;
-            }
-            if subtree {
-                ui.doc.mark_subtree(key);
-            } else {
-                ui.doc.mark_restyle(key);
-            }
-        }
-        ui.dirty.style = true;
+        mark_state_change(ui, changed);
     }
     ui.input.hover = hover;
     ui.input.active = active;
@@ -155,16 +172,17 @@ pub(crate) fn pointer_down(ui: &mut Ui, x: f32, y: f32) -> Vec<UiEvent> {
     ui.input.pressed = target;
     let hover = chain(&ui.doc, target);
     set_pointer_state(ui, hover.clone(), hover);
-    target
-        .map(|k| {
-            vec![UiEvent {
-                target: ui.doc.get(k).js_id,
-                kind: EventKind::PointerDown,
-                x,
-                y,
-            }]
+    let mut events: Vec<UiEvent> = target
+        .map(|k| UiEvent {
+            target: ui.doc.get(k).js_id,
+            kind: EventKind::PointerDown,
+            x,
+            y,
         })
-        .unwrap_or_default()
+        .into_iter()
+        .collect();
+    events.extend(focus::pointer_focus(ui, target));
+    events
 }
 
 pub(crate) fn pointer_up(ui: &mut Ui, x: f32, y: f32) -> Vec<UiEvent> {

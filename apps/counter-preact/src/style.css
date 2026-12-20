@@ -41,6 +41,7 @@
   font-size: 20px;
   background-color: #2c3549;
   border-radius: 10px;
+  border: 2px solid transparent;
 }
 
 .button:hover {
@@ -62,4 +63,8 @@
 .frames {
   color: #6b7894;
   font-size: 14px;
+}
+
+.button:focus-visible {
+  border-color: #f5f7ff;
 }

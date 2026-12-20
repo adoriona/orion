@@ -5,6 +5,7 @@ import { OrionNode } from "./node.ts";
 import { ELEMENT_NODE } from "./node-types.ts";
 import {
   OP_CREATE_ELEMENT,
+  OP_FOCUS,
   OP_INSERT,
   OP_REMOVE,
   OP_REMOVE_ATTRIBUTE,
@@ -91,6 +92,14 @@ export class OrionElement extends OrionNode {
   removeAttribute(name: string): void {
     if (!this.#attributes.delete(name)) return;
     queueOp([OP_REMOVE_ATTRIBUTE, this.id, name]);
+  }
+
+  focus(): void {
+    queueOp([OP_FOCUS, this.id]);
+  }
+
+  blur(): void {
+    queueOp([OP_FOCUS, null]);
   }
 
   addEventListener(type: string, fn: Listener): void {

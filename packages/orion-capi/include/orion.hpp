@@ -64,6 +64,17 @@ struct DisplayList {
 
 using Rect = std::array<float, 4>;
 
+enum class Action : std::uint32_t {
+  Up = ORION_ACTION_UP,
+  Down = ORION_ACTION_DOWN,
+  Left = ORION_ACTION_LEFT,
+  Right = ORION_ACTION_RIGHT,
+  Next = ORION_ACTION_NEXT,
+  Previous = ORION_ACTION_PREVIOUS,
+  Activate = ORION_ACTION_ACTIVATE,
+  Cancel = ORION_ACTION_CANCEL,
+};
+
 class Runtime {
  public:
   explicit Runtime(const Config& config) : log_(std::make_unique<LogFn>(config.log)) {
@@ -99,6 +110,8 @@ class Runtime {
   void pointer_move(float x, float y) { check(orion_pointer_move(get(), x, y)); }
   void pointer_down(float x, float y) { check(orion_pointer_down(get(), x, y)); }
   void pointer_up(float x, float y) { check(orion_pointer_up(get(), x, y)); }
+
+  void action(Action action) { check(orion_action(get(), static_cast<std::uint32_t>(action))); }
 
   void click(float x, float y) {
     pointer_move(x, y);

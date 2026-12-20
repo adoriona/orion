@@ -17,6 +17,7 @@ pollster.workspace = true
 serde_json.workspace = true
 wgpu.workspace = true
 winit.workspace = true
+gilrs.workspace = true
 
 [lints]
 workspace = true

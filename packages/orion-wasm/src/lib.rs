@@ -1,6 +1,6 @@
 #[cfg(target_arch = "wasm32")]
 mod web {
-    use orion_core::{Ui, UiEvent};
+    use orion_core::{Action, Ui, UiEvent};
     use orion_wgpu::Renderer;
     use wasm_bindgen::prelude::*;
     use web_sys::HtmlCanvasElement;
@@ -123,6 +123,17 @@ mod web {
 
         pub fn pointer_up(&mut self, x: f32, y: f32) -> String {
             events_json(self.ui.pointer_up(x, y))
+        }
+
+        pub fn action(&mut self, name: &str) -> String {
+            let events = Action::parse(name)
+                .map(|action| self.ui.action(action))
+                .unwrap_or_default();
+            events_json(events)
+        }
+
+        pub fn take_events(&mut self) -> String {
+            events_json(self.ui.take_events())
         }
 
         pub fn scroll_by(&mut self, x: f32, y: f32, dx: f32, dy: f32) -> bool {

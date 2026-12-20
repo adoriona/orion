@@ -53,10 +53,10 @@ Pointers returned by the API stay valid until the next call to the same function
 Items come in paint order. Coordinates are physical pixels, colors are RGBA in 0..1 as written in
 the CSS, and blending is premultiplied (`dst = src + dst * (1 - src.a)`).
 
-| Kind                    | Fields                                                    | Draw                                                                                                                                           |
-| ----------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ORION_DRAW_KIND_RECT`  | `rect`, `color`, `radius`, `border_width`, `border_color` | rounded box; coverage from its signed distance at the pixel center, the border is the ring between the outer edge and `border_width` inside it |
-| `ORION_DRAW_KIND_GLYPH` | `rect`, `color`, `glyph`                                  | the 8-bit mask uploaded for `glyph`, placed at `rect` one to one, times `color`                                                                |
+| Kind                    | Fields                                                    | Draw                                                                                                                                                                                                                                                           |
+| ----------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ORION_DRAW_KIND_RECT`  | `rect`, `color`, `radius`, `border_width`, `border_color` | rounded box; coverage from its signed distance at the pixel center, the background covers the whole box and the border is drawn over it in the ring between the outer edge and `border_width` inside it (a transparent border shows the background, as in CSS) |
+| `ORION_DRAW_KIND_GLYPH` | `rect`, `color`, `glyph`                                  | the 8-bit mask uploaded for `glyph`, placed at `rect` one to one, times `color`                                                                                                                                                                                |
 
 Every item has a `clip` rect; pixels outside it are skipped. The GPU renderer in `orion-wgpu` and
 the small software rasterizer in `apps/host-cpp` follow these rules and agree to within 1/255

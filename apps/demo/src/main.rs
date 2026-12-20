@@ -1,5 +1,6 @@
 mod auto_click;
 mod bundle;
+mod controls;
 mod golden;
 mod gpu;
 mod headless;
@@ -8,6 +9,7 @@ mod messages;
 mod options;
 mod overlay;
 mod sample_host;
+mod script;
 mod stats;
 mod window;
 

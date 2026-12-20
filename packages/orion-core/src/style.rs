@@ -11,4 +11,4 @@ pub(crate) use cascade::{pointer_state_reaches_descendants, restyle, sheets_use_
 pub(crate) use computed::{ComputedStyle, TextAlign};
 pub use sheet::StyleSheet;
 
-pub const CSS_CONTRACT: u32 = 1;
+pub const CSS_CONTRACT: u32 = 2;

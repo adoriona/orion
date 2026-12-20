@@ -1,13 +1,15 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use orion_core::Action;
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
+use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Window, WindowId};
 
 use crate::auto_click::click_target;
 use crate::bundle::Bundle;
+use crate::controls::{Gamepads, key_action, repeats};
 use crate::gpu::{request_device, surface_config};
 use crate::layers::Layers;
 use crate::messages;
@@ -33,6 +35,8 @@ struct App {
     start: Instant,
     clock: FrameClock,
     cursor: (f32, f32),
+    shift: bool,
+    gamepads: Gamepads,
 }
 
 pub fn run(options: Options) {
@@ -45,6 +49,8 @@ pub fn run(options: Options) {
         start: Instant::now(),
         clock: FrameClock::default(),
         cursor: (0.0, 0.0),
+        shift: false,
+        gamepads: Gamepads::new(),
     };
     event_loop.run_app(&mut app).expect(messages::NO_EVENT_LOOP);
 }
@@ -124,6 +130,9 @@ impl App {
         if self.options.clicks_on(self.clock.frame) {
             click_target(&mut bundle.runtime, &self.options.click);
         }
+        for action in self.gamepads.poll() {
+            report(bundle.runtime.action(action));
+        }
         let update_start = Instant::now();
         let changed = bundle.update(elapsed_ms(self.start));
         self.clock.stats.update_ms.push(elapsed_ms(update_start));
@@ -177,6 +186,17 @@ impl App {
         }
     }
 
+    fn key(&mut self, event: &KeyEvent) {
+        if event.state != ElementState::Pressed {
+            return;
+        }
+        let action: Option<Action> =
+            key_action(&event.logical_key, self.shift).filter(|&a| !event.repeat || repeats(a));
+        if let (Some(action), Some(bundle)) = (action, self.bundle.as_mut()) {
+            report(bundle.runtime.action(action));
+        }
+    }
+
     fn press_pointer(&mut self, state: ElementState) {
         let Some(bundle) = self.bundle.as_mut() else {
             return;
@@ -187,9 +207,13 @@ impl App {
             ElementState::Pressed => runtime.pointer_down(x, y),
             ElementState::Released => runtime.pointer_up(x, y),
         };
-        if let Err(e) = result {
-            eprintln!("{e}");
-        }
+        report(result);
+    }
+}
+
+fn report(result: Result<(), orion_js::Error>) {
+    if let Err(e) = result {
+        eprintln!("{e}");
     }
 }
 
@@ -230,6 +254,8 @@ impl ApplicationHandler for App {
                 ..
             } => self.press_pointer(state),
             WindowEvent::MouseWheel { delta, .. } => self.wheel(delta),
+            WindowEvent::ModifiersChanged(modifiers) => self.shift = modifiers.state().shift_key(),
+            WindowEvent::KeyboardInput { event, .. } => self.key(&event),
             WindowEvent::RedrawRequested => self.redraw(event_loop),
             _ => {}
         }

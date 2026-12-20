@@ -2,6 +2,7 @@ use serde_json::Value as Json;
 
 use crate::dom::{Document, NodeKey, NodeKind};
 use crate::error::Error;
+use crate::focus::is_disabled;
 use crate::input::InputState;
 use crate::messages;
 
@@ -21,6 +22,23 @@ pub(super) enum Pseudo {
     Active,
     FirstChild,
     LastChild,
+    Focus,
+    FocusVisible,
+    FocusWithin,
+    Disabled,
+}
+
+impl Pseudo {
+    pub fn is_state(self) -> bool {
+        matches!(
+            self,
+            Pseudo::Hover
+                | Pseudo::Active
+                | Pseudo::Focus
+                | Pseudo::FocusVisible
+                | Pseudo::FocusWithin
+        )
+    }
 }
 
 const PSEUDO_CLASSES: &[(&str, Pseudo)] = &[
@@ -28,6 +46,10 @@ const PSEUDO_CLASSES: &[(&str, Pseudo)] = &[
     ("active", Pseudo::Active),
     ("first-child", Pseudo::FirstChild),
     ("last-child", Pseudo::LastChild),
+    ("focus", Pseudo::Focus),
+    ("focus-visible", Pseudo::FocusVisible),
+    ("focus-within", Pseudo::FocusWithin),
+    ("disabled", Pseudo::Disabled),
 ];
 
 #[derive(Debug, Clone)]
@@ -107,6 +129,10 @@ fn pseudo_matches(pseudo: Pseudo, doc: &Document, key: NodeKey, input: &InputSta
         Pseudo::Active => input.active.contains(&key),
         Pseudo::FirstChild => siblings().and_then(|s| s.first()) == Some(&key),
         Pseudo::LastChild => siblings().and_then(|s| s.last()) == Some(&key),
+        Pseudo::Focus => input.focus == Some(key),
+        Pseudo::FocusVisible => input.focus_visible && input.focus == Some(key),
+        Pseudo::FocusWithin => input.focus.is_some_and(|f| doc.is_ancestor(key, f)),
+        Pseudo::Disabled => is_disabled(doc, key),
     }
 }
 

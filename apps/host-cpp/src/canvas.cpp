@@ -61,9 +61,8 @@ void Canvas::rect(const OrionDrawItem& item) {
       float d = rounded_box(x + 0.5f - item.rect[0] - hx, y + 0.5f - item.rect[1] - hy, hx, hy, r);
       float outer = coverage(d);
       float inner = item.border_width > 0 ? coverage(d + item.border_width) : outer;
-      float ring = outer - inner;
-      float fill = item.color[3] * inner;
-      float edge = item.border_color[3] * ring;
+      float edge = item.border_color[3] * (outer - inner);
+      float fill = item.color[3] * outer * (1 - edge);
       float rgb[kChannels];
       for (int c = 0; c < kChannels; ++c) rgb[c] = item.color[c] * fill + item.border_color[c] * edge;
       blend(x, y, rgb, fill + edge);

@@ -54,7 +54,11 @@ test("colors", () => {
 test("selectors reject what the core cannot match", () => {
   assert.throws(() => parseSelector("a ~ b"));
   assert.throws(() => parseSelector("[data-x]"));
-  assert.throws(() => parseSelector(".a:focus"));
+  assert.throws(() => parseSelector(".a:checked"));
+  assert.throws(() => parseSelector(".a:focus-visible", 1));
+  assert.deepEqual(parseSelector("button:focus-visible"), [
+    { tag: "button", pseudo: ["focus-visible"] },
+  ]);
   assert.deepEqual(parseSelector("div .a"), [{ tag: "div" }, { classes: ["a"] }]);
 });
 

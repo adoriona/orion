@@ -1,4 +1,5 @@
 mod bridge;
+mod input;
 mod messages;
 mod output;
 mod runtime;
@@ -9,6 +10,7 @@ use std::ffi::c_char;
 use std::ptr;
 
 pub use bridge::*;
+pub use input::*;
 pub use output::*;
 pub use runtime::OrionRuntime;
 pub use sandbox::*;

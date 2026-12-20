@@ -25,6 +25,18 @@ smoke_runs=(
   "menu|50|title=Main menu"
   "list|60|status=Selected: Iron sword #1|row"
 )
+list_down15="down,down,down,down,down,down,down,down,down,down,down,down,down,down,down"
+pad_runs=(
+  "counter|80|down,right,activate,activate,activate|count=3"
+  "counter-solid|60|down,right,activate|count=1"
+  "counter-preact|60|down,right,activate|count=1"
+  "hud|60|activate,activate|toast=Rested, HP 120"
+  "inventory|100|down,activate,right,right,right,activate|message=Used Small potion (+0)"
+  "inventory-vue|100|down,activate,right,right,right,activate|message=Used Small potion (+0)"
+  "settings|100|down,right,activate,activate,activate|volume=100"
+  "menu|60|down,activate,activate|title=Main menu"
+  "list|200|$list_down15,activate|status=Selected: Iron sword #15"
+)
 
 usage() {
   cat <<USAGE
@@ -41,6 +53,7 @@ Usage: packages/tooling/dev.sh <command> [args]
   preview [example]   live preview of an example (default $default_example)
   hosts               build the C++ and Rust example hosts and run their shop scenario
   smoke               headless demos: text expectations and golden images
+  pad                 headless demos driven only by gamepad actions (--script)
   golden              rewrite the golden images ($golden_dir) from the headless demos
   docs                build the documentation site
   docs-dev            serve the documentation site
@@ -124,6 +137,14 @@ smoke() {
   done
 }
 
+pad() {
+  local run example frames script expect
+  for run in "${pad_runs[@]}"; do
+    IFS="|" read -r example frames script expect <<<"$run"
+    demo "$example" --headless --frames "$frames" --script "$script" --expect "$expect"
+  done
+}
+
 hosts() {
   cargo build -q -p orion-capi -p orion-host-rust
   mkdir -p "$host_cpp_dir"
@@ -138,6 +159,7 @@ check() {
   check_host_types
   test_all
   smoke
+  pad
   hosts
   pnpm run docs
 }
@@ -157,6 +179,7 @@ main() {
     demo) demo "$@" ;;
     preview) preview "$@" ;;
     smoke) smoke ;;
+    pad) pad ;;
     hosts) hosts ;;
     golden) smoke update ;;
     docs) pnpm run docs ;;

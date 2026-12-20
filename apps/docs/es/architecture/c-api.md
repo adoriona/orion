@@ -56,10 +56,10 @@ Los elementos llegan en orden de pintado. Las coordenadas son píxeles físicos,
 entre 0 y 1 tal como están en el CSS, y la mezcla es premultiplicada
 (`dst = src + dst * (1 - src.a)`).
 
-| Tipo                    | Campos                                                    | Cómo se pinta                                                                                                                                                |
-| ----------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ORION_DRAW_KIND_RECT`  | `rect`, `color`, `radius`, `border_width`, `border_color` | caja redondeada; la cobertura sale de su distancia con signo en el centro del píxel, y el borde es el anillo entre el contorno y `border_width` hacia dentro |
-| `ORION_DRAW_KIND_GLYPH` | `rect`, `color`, `glyph`                                  | la máscara de 8 bits subida para `glyph`, colocada en `rect` uno a uno, por `color`                                                                          |
+| Tipo                    | Campos                                                    | Cómo se pinta                                                                                                                                                                                                                                                    |
+| ----------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ORION_DRAW_KIND_RECT`  | `rect`, `color`, `radius`, `border_width`, `border_color` | caja redondeada; la cobertura sale de su distancia con signo en el centro del píxel, el fondo cubre toda la caja y el borde se pinta encima, en el anillo entre el contorno y `border_width` hacia dentro (un borde transparente deja ver el fondo, como en CSS) |
+| `ORION_DRAW_KIND_GLYPH` | `rect`, `color`, `glyph`                                  | la máscara de 8 bits subida para `glyph`, colocada en `rect` uno a uno, por `color`                                                                                                                                                                              |
 
 Cada elemento tiene un rectángulo `clip`; los píxeles fuera de él se saltan. El renderer de GPU de
 `orion-wgpu` y el pequeño rasterizador por software de `apps/host-cpp` siguen estas reglas y

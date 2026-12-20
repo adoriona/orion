@@ -8,6 +8,7 @@ import {
   SELECTOR_STARTS_WITH_CHILD,
   SIBLING_COMBINATORS,
 } from "./messages.ts";
+import { CONTRACT_VERSION } from "./contract.ts";
 import { parseCompound } from "./parse-compound.ts";
 import type { Compound } from "./types.ts";
 
@@ -29,7 +30,7 @@ function checkSyntax(selector: string): void {
   }
 }
 
-export function parseSelector(text: string): Compound[] {
+export function parseSelector(text: string, contract = CONTRACT_VERSION): Compound[] {
   const selector = text.trim();
   checkSyntax(selector);
   const parts = selector.replace(CHILD_SPACING, ` ${CHILD} `).split(WHITESPACE);
@@ -41,7 +42,7 @@ export function parseSelector(text: string): Compound[] {
       combinator = "child";
       continue;
     }
-    const compound = parseCompound(part);
+    const compound = parseCompound(part, contract);
     if (out.length > 0 && combinator === "child") compound.combinator = "child";
     out.push(compound);
     combinator = "descendant";

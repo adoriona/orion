@@ -6,13 +6,18 @@ import type { Compound, Declaration, Reporter } from "./types.ts";
 
 const leadingSpace = (text: string): number => text.length - text.trimStart().length;
 
-export function parseSelectorList(text: string, offset: number, report: Reporter): Compound[][] {
+export function parseSelectorList(
+  text: string,
+  offset: number,
+  report: Reporter,
+  contract: number,
+): Compound[][] {
   const selectors: Compound[][] = [];
   let at = offset;
   for (const part of text.split(",")) {
     const start = at + leadingSpace(part);
     catchLintError(
-      () => selectors.push(parseSelector(part)),
+      () => selectors.push(parseSelector(part, contract)),
       (message) => report(message, start),
     );
     at += part.length + 1;

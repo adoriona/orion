@@ -18,6 +18,7 @@ const HANDLERS: &[(&str, Handler)] = &[
     ("x", remove_attribute),
     ("s", set_text),
     ("S", set_style_sheet),
+    ("f", set_focus),
 ];
 
 pub(crate) fn apply(ui: &mut Ui, json: &str) -> Result<bool, Error> {
@@ -139,5 +140,16 @@ fn set_text(ui: &mut Ui, op: &[Json]) -> OpResult {
 fn set_style_sheet(ui: &mut Ui, op: &[Json]) -> OpResult {
     let sheet = StyleSheet::from_value(op.get(2).unwrap_or(&Json::Null))?;
     ui.set_style_sheet(string(op, 1)?, sheet);
+    Ok(())
+}
+
+fn set_focus(ui: &mut Ui, op: &[Json]) -> OpResult {
+    let key = match op.get(1) {
+        Some(Json::Null) | None => None,
+        Some(_) => Some(ui.doc.require(id(op, 1)?)?),
+    };
+    ui.dirty = crate::Dirty::all();
+    ui.ensure_layout();
+    crate::focus::focus_by_id(ui, key);
     Ok(())
 }

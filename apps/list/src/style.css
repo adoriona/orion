@@ -49,6 +49,7 @@
   padding: 0 12px;
   background-color: #232a3a;
   border-radius: 6px;
+  border: 2px solid transparent;
 }
 
 .row:hover {
@@ -87,4 +88,8 @@
 .status {
   color: #b5bfd4;
   font-size: 14px;
+}
+
+.row:focus-visible {
+  border-color: #f5f7ff;
 }

@@ -1,5 +1,6 @@
 mod dom;
 mod error;
+mod focus;
 mod input;
 mod layout;
 mod messages;
@@ -10,6 +11,7 @@ mod text;
 
 pub use dom::NodeId;
 pub use error::Error;
+pub use focus::Action;
 pub use input::{EventKind, UiEvent};
 pub use paint::{DisplayList, DrawItem, GlyphKey, GlyphUpload};
 pub use style::{CSS_CONTRACT, StyleSheet};
@@ -57,6 +59,7 @@ pub struct Ui {
     dirty: Dirty,
     display: DisplayList,
     input: input::InputState,
+    pending: Vec<UiEvent>,
 }
 
 impl Default for Ui {
@@ -84,6 +87,7 @@ impl Ui {
             dirty: Dirty::all(),
             display: DisplayList::default(),
             input: input::InputState::default(),
+            pending: Vec::new(),
         }
     }
 
@@ -139,6 +143,18 @@ impl Ui {
 
     pub fn pointer_up(&mut self, x: f32, y: f32) -> Vec<UiEvent> {
         input::pointer_up(self, x, y)
+    }
+
+    pub fn action(&mut self, action: Action) -> Vec<UiEvent> {
+        focus::action(self, action)
+    }
+
+    pub fn take_events(&mut self) -> Vec<UiEvent> {
+        std::mem::take(&mut self.pending)
+    }
+
+    pub fn focused(&self) -> Option<NodeId> {
+        focus::current(self).map(|k| self.doc.get(k).js_id)
     }
 
     pub fn scroll_by(&mut self, x: f32, y: f32, dx: f32, dy: f32) -> bool {

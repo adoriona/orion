@@ -37,6 +37,7 @@
   font-size: 15px;
   background-color: #3d6fd9;
   border-radius: 8px;
+  border: 2px solid transparent;
 }
 
 .items {
@@ -52,6 +53,7 @@
   text-align: start;
   background-color: #262e40;
   border-radius: 10px;
+  border: 2px solid transparent;
 }
 
 .item:hover {
@@ -68,4 +70,12 @@
   color: #8b97b0;
   font-size: 14px;
   text-align: start;
+}
+
+.item:focus-visible {
+  border-color: #f5f7ff;
+}
+
+.language:focus-visible {
+  border-color: #f5f7ff;
 }

@@ -1,6 +1,6 @@
 export const TABLE_VERSION = 0;
 
-export const CONTRACT_VERSION = 1;
+export const CONTRACT_VERSION = 2;
 
 export const PROPERTY_SINCE = new Map([
   ["direction", 1],
@@ -58,14 +58,22 @@ export const UNSUPPORTED_BORDER_STYLES = new Set([
   "outset",
 ]);
 
-export const SUPPORTED_PSEUDO_CLASSES = new Set(["hover", "active", "first-child", "last-child"]);
-export const PSEUDO_CLASSES_LATER = new Set([
+export const SUPPORTED_PSEUDO_CLASSES = new Set([
+  "hover",
+  "active",
+  "first-child",
+  "last-child",
   "focus",
   "focus-visible",
+  "focus-within",
   "disabled",
-  "checked",
-  "nth-child",
-  "not",
 ]);
+export const PSEUDO_SINCE = new Map([
+  ["focus", 2],
+  ["focus-visible", 2],
+  ["focus-within", 2],
+  ["disabled", 2],
+]);
+export const PSEUDO_CLASSES_LATER = new Set(["checked", "nth-child", "not"]);
 export const ROOT_PSEUDO_CLASS = "root";
 export const ROOT_TAG = "root";

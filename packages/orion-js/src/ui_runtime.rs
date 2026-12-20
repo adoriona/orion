@@ -1,4 +1,4 @@
-use orion_core::{Ui, UiEvent};
+use orion_core::{Action, Ui, UiEvent};
 use serde_json::Value as Json;
 
 use crate::bridge;
@@ -116,11 +116,20 @@ impl UiRuntime {
         })
     }
 
+    pub fn action(&mut self, action: Action) -> Result<(), Error> {
+        self.guard(|rt| {
+            let events = rt.ui.action(action);
+            rt.dispatch_all(&events)
+        })
+    }
+
     pub fn update(&mut self, now_ms: f64) -> Result<bool, Error> {
         self.guard(|rt| {
             rt.deliver()?;
             rt.js.tick(now_ms)?;
             rt.flush()?;
+            let events = rt.ui.take_events();
+            rt.dispatch_all(&events)?;
             Ok(rt.ui.update())
         })
     }

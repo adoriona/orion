@@ -55,7 +55,7 @@ function compileRule(
   }
   const body = text.slice(open + 1, close);
   if (body.includes("{")) report(NESTED_RULES, open);
-  const selectors = parseSelectorList(text.slice(start, open), start, report);
+  const selectors = parseSelectorList(text.slice(start, open), start, report, contract);
   const declarations = parseDeclarationList(body, open + 1, report, contract);
   for (const selector of selectors) rules.push({ selector, declarations });
   return close + 1;

@@ -6,6 +6,13 @@ pub const BAD_AUTO_CLICK: &str = "--auto-click N";
 pub const BAD_SIZE: &str = "--size WxH";
 pub const BAD_EXPECT: &str = "--expect CLASS=TEXT";
 pub const BAD_SCROLL: &str = "--scroll PX";
+pub const BAD_STEP_EVERY: &str = "--step-every FRAMES";
+
+pub fn bad_step(token: &str) -> String {
+    format!(
+        "--script: unknown step {token:?} (actions: up, down, left, right, next, previous, activate, cancel)"
+    )
+}
 
 pub const BAD_FONT: &str = "a font the core can read";
 

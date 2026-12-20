@@ -11,7 +11,7 @@ function wheelScale(e: WheelEvent, canvas: HTMLCanvasElement): number {
   return 1;
 }
 
-function dispatchAll(json: string): void {
+export function dispatchAll(json: string): void {
   for (const [id, type, x, y] of JSON.parse(json) as CoreEvent[]) {
     bridgeGlobals[DISPATCH_GLOBAL]?.(id, type, x, y);
   }

@@ -12,7 +12,7 @@ export function ItemCard({
   onSelect: () => void;
 }) {
   return (
-    <div className={selected ? "item selected" : "item"} onClick={onSelect}>
+    <div className={selected ? "item selected" : "item"} tabIndex={0} onClick={onSelect}>
       <span className={`kind ${item.kind}`}>{item.kind}</span>
       <span className="item-name">{item.name}</span>
       <span className="count">x{item.count}</span>

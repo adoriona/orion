@@ -5,6 +5,7 @@ import { errorOverlay, showBuildErrors } from "./error-overlay.ts";
 import { loadFonts } from "./fonts.ts";
 import { startFrameLoop } from "./frame-loop.ts";
 import { previewRunning } from "./messages.ts";
+import { forwardKeyInput } from "./key-input.ts";
 import { forwardPointerInput } from "./pointer-input.ts";
 import type { StartOptions } from "./start-options.ts";
 
@@ -18,6 +19,7 @@ export async function start({ canvas, errors, fonts = [] }: StartOptions): Promi
 
   const showError = errorOverlay(errors);
   forwardPointerInput(canvas, preview);
+  forwardKeyInput(window, preview);
   startFrameLoop(preview, showError);
   showBuildErrors(errors);
 

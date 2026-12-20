@@ -140,6 +140,7 @@
   font-size: 16px;
   background-color: #2c3549;
   border-radius: 10px;
+  border: 2px solid transparent;
 }
 
 .button:hover {
@@ -162,4 +163,12 @@
   height: 22px;
   color: #d6dcea;
   font-size: 15px;
+}
+
+.item:focus-visible {
+  border-color: #f5f7ff;
+}
+
+.button:focus-visible {
+  border-color: #f5f7ff;
 }

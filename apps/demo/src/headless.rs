@@ -9,6 +9,7 @@ use crate::gpu::request_device;
 use crate::layers::Layers;
 use crate::messages;
 use crate::options::Options;
+use crate::script::Script;
 use crate::stats::{Stats, elapsed_ms};
 
 const DEFAULT_FRAMES: u64 = 120;
@@ -40,7 +41,14 @@ pub fn run(options: &Options) {
     }
     let frames = options.frames.unwrap_or(DEFAULT_FRAMES);
     let mut stats = Stats::default();
+    let script = options
+        .script
+        .as_deref()
+        .map(|text| Script::parse(text, options.step_every));
     for frame in 0..frames {
+        if let Some(script) = &script {
+            script.run(frame, &mut bundle.runtime);
+        }
         run_frame(options, frame, &mut bundle, &mut target, &mut stats);
     }
     if let Some(path) = &options.shot {

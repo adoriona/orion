@@ -1,7 +1,7 @@
 use serde_json::Value as Json;
 
 use super::property::Property;
-use super::selector::{Compound, Pseudo};
+use super::selector::Compound;
 use super::value::Value;
 use crate::error::Error;
 use crate::messages;
@@ -71,7 +71,7 @@ fn has_pointer_state(compounds: &[Compound]) -> bool {
     compounds
         .iter()
         .flat_map(|c| &c.pseudo)
-        .any(|p| matches!(p, Pseudo::Hover | Pseudo::Active))
+        .any(|p| p.is_state())
 }
 
 impl Rule {

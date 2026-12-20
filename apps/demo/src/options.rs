@@ -5,6 +5,7 @@ use crate::messages;
 const DEFAULT_BUILD: &str = "apps/counter/dist";
 const DEFAULT_SIZE: (u32, u32) = (800, 600);
 const DEFAULT_CLICK_CLASS: &str = "primary";
+const DEFAULT_STEP_EVERY: u64 = 10;
 
 pub struct Options {
     pub dist: PathBuf,
@@ -21,6 +22,8 @@ pub struct Options {
     pub click: String,
     pub golden: Option<PathBuf>,
     pub update_golden: bool,
+    pub script: Option<String>,
+    pub step_every: u64,
 }
 
 impl Options {
@@ -46,6 +49,8 @@ pub fn parse() -> Options {
         click: DEFAULT_CLICK_CLASS.into(),
         golden: None,
         update_golden: false,
+        script: None,
+        step_every: DEFAULT_STEP_EVERY,
     };
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -69,6 +74,8 @@ pub fn parse() -> Options {
             "--click" => options.click = value(),
             "--golden" => options.golden = Some(value().into()),
             "--update-golden" => options.update_golden = true,
+            "--script" => options.script = Some(value()),
+            "--step-every" => options.step_every = value().parse().expect(messages::BAD_STEP_EVERY),
             other => options.dist = PathBuf::from(other),
         }
     }
