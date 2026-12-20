@@ -1,0 +1,11 @@
+{
+  "name": "@adoriona/orion-sample-host",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./mocks/*": "./mocks/*"
+  },
+  "dependencies": {
+    "@adoriona/orion-host": "workspace:*"
+  }
+}

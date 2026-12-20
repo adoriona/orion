@@ -7,7 +7,7 @@ It ships no browser engine. The core (Rust) keeps a small DOM, runs your UI code
 lays it out with flexbox, and hands the host a display list to draw. A reference renderer on wgpu
 is included, and the same core runs in the browser (WASM) as a live preview while you work.
 
-**Status: O0, the skeleton.** Expect everything to change.
+**Status: O1, the first real UIs.** Expect everything to change.
 
 ## Getting started
 
@@ -18,20 +18,22 @@ You need Rust (stable, with the `wasm32-unknown-unknown` target), `wasm-bindgen-
 packages/tooling/dev.sh setup
 packages/tooling/dev.sh build
 packages/tooling/dev.sh demo       # the counter example in a window
+packages/tooling/dev.sh demo hud   # or inventory, settings
 packages/tooling/dev.sh preview    # live preview: CSS edits apply in place, state is kept
 packages/tooling/dev.sh check      # everything CI runs
 ```
 
 ## Layout
 
-| Path               | What it is                                                                                                                               |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/demo`        | Runs a built UI natively, in a window or headless                                                                                        |
-| `apps/counter`     | A small React counter                                                                                                                    |
-| `apps/docs`        | The documentation site                                                                                                                   |
-| `packages/orion-*` | Crates `orion-core`, `orion-js`, `orion-wgpu`, `orion-wasm`, `orion-capi`; npm `orion-dom`, `orion-react`, `orion-vite`, `orion-preview` |
-| `packages/fonts`   | Fonts the examples bundle                                                                                                                |
-| `packages/tooling` | `dev.sh`, git hooks and repository checks                                                                                                |
+| Path                                          | What it is                                                                                                                                             |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/demo`                                   | Runs a built UI natively, in a window or headless                                                                                                      |
+| `apps/counter`                                | A small React counter                                                                                                                                  |
+| `apps/hud`, `apps/inventory`, `apps/settings` | React examples that talk to the demo's sample host                                                                                                     |
+| `apps/docs`                                   | The documentation site                                                                                                                                 |
+| `packages/orion-*`                            | Crates `orion-core`, `orion-js`, `orion-wgpu`, `orion-wasm`, `orion-capi`; npm `orion-dom`, `orion-react`, `orion-host`, `orion-vite`, `orion-preview` |
+| `packages/fonts`                              | Fonts the examples bundle                                                                                                                              |
+| `packages/tooling`                            | `dev.sh`, git hooks and repository checks                                                                                                              |
 
 Each package has a README with its public files and a diagram. The docs cover the architecture,
 the supported CSS, the conventions and the decision records.

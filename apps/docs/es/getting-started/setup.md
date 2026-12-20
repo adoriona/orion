@@ -15,26 +15,27 @@ Todo pasa por un solo script, `packages/tooling/dev.sh`. Desde la raíz del repo
 
 ```sh
 packages/tooling/dev.sh setup     # pnpm install y hooks de git
-packages/tooling/dev.sh build     # núcleo WASM de la vista previa y el ejemplo del contador
+packages/tooling/dev.sh build     # núcleo WASM de la vista previa y todos los ejemplos
 packages/tooling/dev.sh demo      # el contador en una ventana nativa
+packages/tooling/dev.sh demo hud  # otro ejemplo: counter, hud, inventory, settings
 packages/tooling/dev.sh preview   # el contador en la vista previa (servidor de Vite)
 ```
 
 ## Comandos
 
-| Comando            | Qué hace                                                                                   |
-| ------------------ | ------------------------------------------------------------------------------------------ |
-| `setup`            | `pnpm install` e instala los hooks de git                                                  |
-| `setup-hooks`      | Solo instala los hooks de git                                                              |
-| `build`            | Construye el núcleo WASM de la vista previa y el ejemplo del contador                      |
-| `format [--check]` | `cargo fmt` y Prettier; con `--check` solo avisa                                           |
-| `lint`             | Formato, Clippy (nativo y `wasm32`), oxlint, `tsc` y límites de tamaño y complejidad       |
-| `test`             | `cargo test` y los tests de Node                                                           |
-| `demo [args]`      | Abre el visor nativo y le pasa `args`                                                      |
-| `preview`          | Arranca el servidor de Vite sobre el contador                                              |
-| `docs`             | Construye este sitio                                                                       |
-| `docs-dev`         | Sirve este sitio con recarga en vivo                                                       |
-| `check`            | `lint`, `build`, `test`, una corrida headless del demo y este sitio: lo mismo que corre CI |
+| Comando             | Qué hace                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `setup`             | `pnpm install` e instala los hooks de git                                                                                            |
+| `setup-hooks`       | Solo instala los hooks de git                                                                                                        |
+| `build`             | Construye el núcleo WASM de la vista previa y todos los ejemplos de `apps/`                                                          |
+| `format [--check]`  | `cargo fmt` y Prettier; con `--check` solo avisa                                                                                     |
+| `lint`              | Formato, Clippy (nativo y `wasm32`), oxlint, `tsc` y límites de tamaño y complejidad                                                 |
+| `test`              | `cargo test` y los tests de Node                                                                                                     |
+| `demo [app] [args]` | Abre un ejemplo (o una carpeta de build) en el visor nativo y le pasa `args`                                                         |
+| `preview [app]`     | Arranca el servidor de Vite sobre un ejemplo (el contador por defecto)                                                               |
+| `docs`              | Construye este sitio                                                                                                                 |
+| `docs-dev`          | Sirve este sitio con recarga en vivo                                                                                                 |
+| `check`             | `lint`, `build`, archivos `host.d.ts` desactualizados, `test`, corridas headless de cada ejemplo y este sitio: lo mismo que corre CI |
 
 Corre `check` antes de abrir un pull request.
 
@@ -53,13 +54,19 @@ packages/tooling/dev.sh demo apps/counter/dist --headless --frames 300 --shot ou
 | `--headless`          | Sin ventana; dibuja fuera de pantalla                                   |
 | `--frames N`          | Sale después de N frames                                                |
 | `--auto-click N`      | Hace clic en el primer elemento `.primary` cada N frames                |
+| `--click CLASS`       | Hace clic en `.CLASS` en vez de `.primary`                              |
 | `--size WxH`          | Tamaño del viewport, 800x600 por defecto                                |
 | `--shot FILE`         | Guarda el último frame como PNG (headless)                              |
 | `--record DIR`        | Guarda cada frame como PNG (headless)                                   |
 | `--expect CLASS=TEXT` | Falla si al salir el primer elemento `.CLASS` no dice `TEXT` (headless) |
+| `--expect-error TEXT` | Falla si ningún error de CSS de `orion.json` menciona `TEXT` (headless) |
 
 La variable de entorno `WGPU_BACKEND` elige el backend de GPU en modo headless, por ejemplo
 `WGPU_BACKEND=vulkan`. CI la usa con un driver de GPU por software.
+
+El visor también corre un host de ejemplo (`apps/demo/host.schema.json`): un jugador, un reloj, un
+inventario y ajustes, simulados en Rust. Los ejemplos hablan con él por el
+[puente con el host](../architecture/host-bridge).
 
 ## Tu propia UI
 

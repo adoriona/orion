@@ -2,7 +2,7 @@
 
 A small React counter built with Orion: a title, a count, two buttons and a frame counter. It uses
 `@adoriona/orion-react` for rendering and `@adoriona/orion-vite` for the CSS, the preview page and
-the bundle. `pnpm build:counter` writes `dist/app.js`, `dist/orion.json` and `dist/fonts/`, which
+the bundle. `pnpm build:examples` writes `dist/app.js`, `dist/orion.json` and `dist/fonts/`, which
 the native demo and the QuickJS tests load.
 
 ## Public files

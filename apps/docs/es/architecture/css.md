@@ -71,5 +71,16 @@ Se listan todos los errores del archivo, uno por línea, como `archivo:línea:co
 Los mensajes están en inglés. El mismo texto aparece en la terminal y en el panel de errores de la
 [vista previa](./preview).
 
+Los errores se tratan de una de tres formas:
+
+| Cuándo                               | Qué pasa                                                                                                                               |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `vite build`                         | El build falla                                                                                                                         |
+| `vite` (la vista previa)             | Se aplican las reglas válidas; los errores van a la terminal y al panel de errores                                                     |
+| `ORION_CSS_ERRORS=report vite build` | Se aplican las reglas válidas; los errores van a `diagnostics` en `orion.json`, y el visor nativo los imprime y los dibuja en un panel |
+
+Las dos últimas permiten comparar una hoja rota en el navegador y en el host: los dos dibujan las
+mismas reglas y muestran las mismas líneas.
+
 Las props `style` en línea tampoco están soportadas; el adaptador de React avisa una vez y las
 ignora. Usa clases.

@@ -1,0 +1,12 @@
+{
+  "name": "@adoriona/orion-host",
+  "version": "0.0.1",
+  "description": "Orion host bridge: per-key state subscriptions, events and Promise commands",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./mock": "./src/mock.ts"
+  },
+  "sideEffects": true
+}

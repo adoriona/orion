@@ -15,26 +15,27 @@ Everything goes through one script, `packages/tooling/dev.sh`. From the reposito
 
 ```sh
 packages/tooling/dev.sh setup     # pnpm install and git hooks
-packages/tooling/dev.sh build     # WASM preview core and the counter example
+packages/tooling/dev.sh build     # WASM preview core and every example
 packages/tooling/dev.sh demo      # the counter in a native window
+packages/tooling/dev.sh demo hud  # another example: counter, hud, inventory, settings
 packages/tooling/dev.sh preview   # the counter in the live preview (Vite dev server)
 ```
 
 ## Commands
 
-| Command            | What it does                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------- |
-| `setup`            | `pnpm install` and installs the git hooks                                             |
-| `setup-hooks`      | Installs only the git hooks                                                           |
-| `build`            | Builds the WASM preview core and the counter example                                  |
-| `format [--check]` | `cargo fmt` and Prettier; `--check` only reports                                      |
-| `lint`             | Format check, Clippy (native and `wasm32`), oxlint, `tsc`, size and complexity limits |
-| `test`             | `cargo test` and the Node tests                                                       |
-| `demo [args]`      | Runs the native viewer, passing `args` through                                        |
-| `preview`          | Starts the Vite dev server on the counter                                             |
-| `docs`             | Builds this site                                                                      |
-| `docs-dev`         | Serves this site with live reload                                                     |
-| `check`            | `lint`, `build`, `test`, a headless demo run and this site: exactly what CI runs      |
+| Command             | What it does                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `setup`             | `pnpm install` and installs the git hooks                                                                            |
+| `setup-hooks`       | Installs only the git hooks                                                                                          |
+| `build`             | Builds the WASM preview core and every example in `apps/`                                                            |
+| `format [--check]`  | `cargo fmt` and Prettier; `--check` only reports                                                                     |
+| `lint`              | Format check, Clippy (native and `wasm32`), oxlint, `tsc`, size and complexity limits                                |
+| `test`              | `cargo test` and the Node tests                                                                                      |
+| `demo [app] [args]` | Runs an example (or a build folder) in the native viewer, passing `args` through                                     |
+| `preview [app]`     | Starts the Vite dev server on an example (the counter by default)                                                    |
+| `docs`              | Builds this site                                                                                                     |
+| `docs-dev`          | Serves this site with live reload                                                                                    |
+| `check`             | `lint`, `build`, stale `host.d.ts` files, `test`, headless runs of every example and this site: exactly what CI runs |
 
 Run `check` before opening a pull request.
 
@@ -53,13 +54,19 @@ packages/tooling/dev.sh demo apps/counter/dist --headless --frames 300 --shot ou
 | `--headless`          | No window; render offscreen                                            |
 | `--frames N`          | Exit after N frames                                                    |
 | `--auto-click N`      | Click the first `.primary` element every N frames                      |
+| `--click CLASS`       | Click `.CLASS` instead of `.primary`                                   |
 | `--size WxH`          | Viewport size, 800x600 by default                                      |
 | `--shot FILE`         | Save the last frame as PNG (headless)                                  |
 | `--record DIR`        | Save every frame as PNG (headless)                                     |
 | `--expect CLASS=TEXT` | Fail unless the first `.CLASS` element reads `TEXT` at exit (headless) |
+| `--expect-error TEXT` | Fail unless a CSS error in `orion.json` mentions `TEXT` (headless)     |
 
 The `WGPU_BACKEND` environment variable picks the GPU backend for headless runs, for example
 `WGPU_BACKEND=vulkan`. CI uses it with a software GPU driver.
+
+The viewer also runs a sample host (`apps/demo/host.schema.json`): a player, a clock, an
+inventory and settings, simulated in Rust. The examples talk to it through the
+[host bridge](../architecture/host-bridge).
 
 ## Your own UI
 

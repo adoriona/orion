@@ -1,0 +1,56 @@
+type KeywordMap = ReadonlyMap<string, string>;
+
+const ALIGN_CONTENT = [
+  "normal",
+  "flex-start",
+  "start",
+  "flex-end",
+  "end",
+  "center",
+  "stretch",
+  "space-between",
+  "space-around",
+  "space-evenly",
+];
+
+const ALIGN_ITEMS = [
+  "normal",
+  "flex-start",
+  "start",
+  "flex-end",
+  "end",
+  "center",
+  "baseline",
+  "stretch",
+];
+
+const same = (names: string[]): KeywordMap => new Map(names.map((name) => [name, name]));
+
+export const KEYWORDS: ReadonlyMap<string, KeywordMap> = new Map([
+  ["display", same(["block", "flex", "grid", "none"])],
+  ["position", same(["relative", "absolute"])],
+  ["flex-direction", same(["row", "column", "row-reverse", "column-reverse"])],
+  ["flex-wrap", same(["nowrap", "wrap", "wrap-reverse"])],
+  ["justify-content", same(ALIGN_CONTENT)],
+  ["align-content", same(ALIGN_CONTENT)],
+  ["align-items", same(ALIGN_ITEMS)],
+  ["align-self", same(ALIGN_ITEMS)],
+  [
+    "text-align",
+    new Map([
+      ["left", "left"],
+      ["start", "left"],
+      ["center", "center"],
+      ["right", "right"],
+      ["end", "right"],
+    ]),
+  ],
+]);
+
+// The core resets align-self on any unknown keyword instead of keeping the previous value.
+export const UNKNOWN_KEYWORD: KeywordMap = new Map([["align-self", "auto"]]);
+
+export const AUTO_LENGTH: KeywordMap = new Map([
+  ["max-width", "none"],
+  ["max-height", "none"],
+]);

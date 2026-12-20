@@ -2,20 +2,28 @@
 
 Vite plugin for Orion apps. It compiles each imported CSS file into an Orion style table at build
 time and fails the build with file, line and column when the CSS uses something the core cannot
-draw. In dev it serves a canvas preview page backed by `@adoriona/orion-preview`; in build it emits
-one IIFE bundle (`app.js`), the fonts and an `orion.json` manifest. It depends on Vite 8.
+draw (with `ORION_CSS_ERRORS=report` it keeps the valid rules and writes the errors to
+`orion.json` instead; in dev it reports them to the preview page). In dev it serves the preview
+page backed by `@adoriona/orion-preview` (`wasm` or `dom` mode, with the host mocks); in build it
+emits one IIFE bundle (`app.js`), the fonts and an `orion.json` manifest. With a `host` schema it
+generates `host.d.ts` and the `virtual:orion-host` module (schema and mocks). It depends on Vite 8.
 
 ## Public files
 
-- `src/index.ts`: package entry; default export `orion()`, plus `compileCss`, `formatErrors` and types.
+- `src/index.ts`: package entry; default export `orion()`, plus `compileCss`, `formatErrors`,
+  `hostTypes` and types.
 - `src/plugin.ts`: `orion()`, wires the hooks below into one plugin.
-- `src/options.ts`: `OrionOptions` (`entry`, `fonts`).
+- `src/options.ts`: `OrionOptions` (`entry`, `fonts`, `host`, `mocks`, `hostTypes`, `preview`).
 - `src/css/compile-css.ts`: `compileCss`, CSS source to style table plus lint errors.
 - `src/css/format-errors.ts`: `formatErrors`, `file:line:column: message` lines.
 - `src/css/types.ts`: `StyleTable`, `CssError` and the rest of the table types.
 - `src/css/properties.ts`: the supported properties and how each one expands.
 - `src/css/messages.ts`: every lint message.
-- `src/bridge.ts`: names of the style globals the generated CSS modules write.
+- `src/css-module.ts`, `src/css-errors.ts`: the virtual CSS modules and how lint errors are
+  handled (fail, report or notify).
+- `src/host-types.ts`: `hostTypes`, host schema to `host.d.ts` text.
+- `src/host-module.ts`: `virtual:orion-host` and writing `host.d.ts`.
+- `src/bridge.ts`: names of the globals the generated CSS modules write.
 
 ## Diagram
 
@@ -32,4 +40,6 @@ graph LR
   Props --> Longhands[css/longhands.ts]
   Props --> Shorthands[css/shorthands.ts]
   Server --> Html[preview-html.ts]
+  Plugin --> HostModule[host-module.ts] --> HostTypes[host-types.ts]
+  CssModule --> CssErrors[css-errors.ts]
 ```

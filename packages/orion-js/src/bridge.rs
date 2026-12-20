@@ -6,3 +6,5 @@ pub const TAKE_OPS: &str = "__orionTakeOps";
 pub const DISPATCH: &str = "__orionDispatch";
 pub const PRELUDE_NAME: &str = "orion:prelude";
 pub const PRELUDE: &str = include_str!("prelude.js");
+pub const HOST_COMMAND: &str = "__orionHostCommand";
+pub const HOST_DELIVER: &str = "__orionHostDeliver";

@@ -13,22 +13,29 @@ Linux.
 **Pending: Android.** rquickjs ships no prebuilt bindings for Android, so the build needs bindgen
 and the Android NDK. That setup is not done yet.
 
-## O1. First real UI
+## O1. First real UI (done)
 
-- Complete generic examples: an inventory, a HUD, a settings screen.
-- Modules registered by the host.
+- Complete generic examples: an inventory, a HUD, a settings screen (`apps/inventory`,
+  `apps/hud`, `apps/settings`).
+- Modules registered by the host (a sample host in `apps/demo`, simulated in Rust and mocked in
+  the preview).
 - A preview mode that renders through the browser DOM with mocked host data, for debugging.
-- The host bridge: key subscriptions, events, commands, and a generated `.d.ts` for the host API
-  ([ADR 0006](./adr/0006-host-bridge-key-subscriptions)).
-- The standalone React DevTools.
+- The [host bridge](./architecture/host-bridge): key subscriptions, events, commands, and a
+  generated `host.d.ts` ([ADR 0006](./adr/0006-host-bridge-key-subscriptions),
+  [ADR 0009](./adr/0009-host-bridge-protocol)).
 
-Test: the same example gives the same CSS errors in the browser and in the demo.
+Test: the same example gives the same CSS errors in the browser and in the demo. Passed on Linux:
+the HUD with a broken rule shows the same lines in the canvas preview, the DOM preview and the
+native viewer.
+
+**Pending: the standalone React DevTools.** Moved to O2.
 
 ## O2. Complete core
 
 - Retained display list, text shaping and bidirectional text, fallback fonts.
 - Adapters for Vue, Solid and Preact over the same minimal DOM.
 - WASM preview as the default mode.
+- The standalone React DevTools.
 - Headless screenshot tests, a first benchmark run, and measurements of other JS engines.
 - Version 1 of the CSS contract with its lint.
 

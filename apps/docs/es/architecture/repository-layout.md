@@ -4,11 +4,14 @@ Rust y TypeScript conviven en un solo repositorio. Todo lo que se ejecuta está 
 lo reutilizable en `packages/`. Ver [ADR 0008](../adr/0008-repository-layout).
 
 ```
-apps/demo          bin de Rust `orion-demo`: visor nativo de un build de UI (ventana o headless)
+apps/demo          bin de Rust `orion-demo`: visor nativo de un build de UI (ventana o headless),
+                   y el host de ejemplo (host.schema.json, src/sample_host, mocks/)
 apps/counter       ejemplo del contador en React; `vite build` → dist/, `vite` = vista previa en canvas
+apps/hud, apps/inventory, apps/settings
+                   ejemplos en React sobre el host de ejemplo
 apps/docs          este sitio
 packages/orion-*   Rust crates (orion-core, orion-js, orion-wgpu, orion-wasm, orion-capi)
-                   and npm packages (orion-dom, orion-react, orion-vite, orion-preview)
+                   and npm packages (orion-dom, orion-react, orion-host, orion-vite, orion-preview)
 packages/fonts     Noto Sans (SIL OFL), usada por el ejemplo y los tests
 packages/tooling   dev.sh (punto de entrada único), hooks/ (hooks de git), ci/ (chequeo de límites), build-wasm.mjs
 ```
@@ -68,4 +71,8 @@ flowchart LR
   counter["apps/counter"] --> react
   counter --> vite["orion-vite"]
   counter --> preview
+  examples["apps/hud, inventory, settings"] --> react
+  examples --> host["orion-host"]
+  react --> host
+  preview --> host
 ```

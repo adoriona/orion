@@ -1,0 +1,54 @@
+{
+  "version": 0,
+  "modules": {
+    "player": {
+      "state": {
+        "name": "string",
+        "level": "number",
+        "hp": "number",
+        "maxHp": "number",
+        "energy": "number",
+        "maxEnergy": "number"
+      },
+      "events": {
+        "levelUp": { "level": "number" }
+      },
+      "commands": {
+        "rest": { "args": {}, "result": "number" }
+      }
+    },
+    "clock": {
+      "state": {
+        "time": "string",
+        "day": "number"
+      }
+    },
+    "inventory": {
+      "state": {
+        "gold": "number",
+        "items": [{ "slot": "number", "name": "string", "kind": "string", "count": "number" }]
+      },
+      "events": {
+        "gained": { "name": "string", "count": "number" }
+      },
+      "commands": {
+        "use": { "args": { "slot": "number" }, "result": "string" },
+        "drop": { "args": { "slot": "number" }, "result": "boolean" }
+      }
+    },
+    "settings": {
+      "state": {
+        "volume": "number",
+        "music": "boolean",
+        "subtitles": "boolean",
+        "language": "string",
+        "languages": ["string"]
+      },
+      "commands": {
+        "setVolume": { "args": { "value": "number" }, "result": "number" },
+        "toggle": { "args": { "key": "string" }, "result": "boolean" },
+        "setLanguage": { "args": { "value": "string" }, "result": "string" }
+      }
+    }
+  }
+}

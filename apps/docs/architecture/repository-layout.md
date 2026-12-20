@@ -4,11 +4,14 @@ Rust and TypeScript live in one repository. Everything runnable is under `apps/`
 reusable is under `packages/`. See [ADR 0008](../adr/0008-repository-layout).
 
 ```
-apps/demo          Rust bin `orion-demo`: native viewer of a UI build (window or headless)
+apps/demo          Rust bin `orion-demo`: native viewer of a UI build (window or headless),
+                   plus the sample host (host.schema.json, src/sample_host, mocks/)
 apps/counter       React counter example; `vite build` → dist/, `vite` dev server = canvas preview
+apps/hud, apps/inventory, apps/settings
+                   React examples on the sample host
 apps/docs          this site
 packages/orion-*   Rust crates (orion-core, orion-js, orion-wgpu, orion-wasm, orion-capi)
-                   and npm packages (orion-dom, orion-react, orion-vite, orion-preview)
+                   and npm packages (orion-dom, orion-react, orion-host, orion-vite, orion-preview)
 packages/fonts     Noto Sans (SIL OFL) used by the example and tests
 packages/tooling   dev.sh (single entry point), hooks/ (git hooks), ci/ (limits check), build-wasm.mjs
 ```
@@ -66,4 +69,8 @@ flowchart LR
   counter["apps/counter"] --> react
   counter --> vite["orion-vite"]
   counter --> preview
+  examples["apps/hud, inventory, settings"] --> react
+  examples --> host["orion-host"]
+  react --> host
+  preview --> host
 ```

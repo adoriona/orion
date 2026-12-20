@@ -1,6 +1,6 @@
 # 0006. Host bridge through key subscriptions
 
-- **Status:** Accepted (decided, not built yet)
+- **Status:** Accepted (built in O1, see [0009](./0009-host-bridge-protocol))
 - **Date:** 2026-12-16
 
 ## Context

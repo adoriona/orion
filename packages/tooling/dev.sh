@@ -2,11 +2,18 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-counter_dist="apps/counter/dist"
+default_example="counter"
 wasm_target="wasm32-unknown-unknown"
 hooks_dir="packages/tooling/hooks"
 limits="packages/tooling/ci/limits.py"
-smoke_run=(--headless --frames 120 --auto-click 10 --expect count=11)
+host_types="apps/*/src/host.d.ts"
+smoke_frames=120
+smoke_runs=(
+  "counter|10|count=11"
+  "hud|60|toast=Rested, HP 120"
+  "inventory|60|message=Used Small potion (+0)"
+  "settings|30|volume=100"
+)
 
 usage() {
   cat <<USAGE
@@ -14,15 +21,15 @@ Usage: packages/tooling/dev.sh <command> [args]
 
   setup               install the JS dependencies and the git hooks
   setup-hooks         point git at $hooks_dir
-  build               wasm preview core and the counter bundle
+  build               wasm preview core and every example bundle (apps/<example>/dist)
   format [--check]    rustfmt and Prettier
   lint                format check, clippy (native and wasm), oxlint, tsc, repository limits
   test                Rust and Node tests
-  demo [args]         run the counter natively (orion-demo $counter_dist [args])
-  preview             live preview of the counter
+  demo [example] [args]  run an example (or a build folder) natively in orion-demo
+  preview [example]   live preview of an example (default $default_example)
   docs                build the documentation site
   docs-dev            serve the documentation site
-  check               everything CI runs: lint, build, test, a headless demo, docs
+  check               everything CI runs: lint, build, stale host types, test, headless demos, docs
 USAGE
 }
 
@@ -38,7 +45,11 @@ setup() {
 
 build() {
   pnpm run build:wasm
-  pnpm run build:counter
+  pnpm run build:examples
+}
+
+check_host_types() {
+  git diff --exit-code -- "$host_types"
 }
 
 format() {
@@ -65,15 +76,40 @@ test_all() {
   pnpm run test
 }
 
+example_name() {
+  if [[ "${1:-}" == "" || "${1:-}" == -* ]]; then echo "$default_example"; else echo "$1"; fi
+}
+
 demo() {
-  cargo run -p orion-demo -- "$counter_dist" "$@"
+  local dist="apps/$default_example/dist"
+  if [[ "${1:-}" == */* ]]; then
+    dist="$1"
+    shift
+  elif [[ "${1:-}" != "" && "${1:-}" != -* ]]; then
+    dist="apps/$1/dist"
+    shift
+  fi
+  cargo run -p orion-demo -- "$dist" "$@"
+}
+
+preview() {
+  pnpm --filter "@adoriona/orion-example-$(example_name "${1:-}")" dev
+}
+
+smoke() {
+  local run example click expect
+  for run in "${smoke_runs[@]}"; do
+    IFS="|" read -r example click expect <<<"$run"
+    demo "$example" --headless --frames "$smoke_frames" --auto-click "$click" --expect "$expect"
+  done
 }
 
 check() {
   lint
   build
+  check_host_types
   test_all
-  demo "${smoke_run[@]}"
+  smoke
   pnpm run docs
 }
 
@@ -89,7 +125,7 @@ main() {
     lint) lint ;;
     test) test_all ;;
     demo) demo "$@" ;;
-    preview) pnpm run dev ;;
+    preview) preview "$@" ;;
     docs) pnpm run docs ;;
     docs-dev) pnpm run docs:dev ;;
     check) check ;;

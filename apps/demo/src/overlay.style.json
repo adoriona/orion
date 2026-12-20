@@ -1,0 +1,29 @@
+{
+  "version": 0,
+  "rules": [
+    {
+      "selector": [{ "classes": ["orion-errors"] }],
+      "declarations": [
+        ["position", "absolute"],
+        ["left", { "px": 16 }],
+        ["right", { "px": 16 }],
+        ["bottom", { "px": 16 }],
+        ["display", "flex"],
+        ["flex-direction", "column"],
+        ["row-gap", { "px": 4 }],
+        ["padding-top", { "px": 12 }],
+        ["padding-right", { "px": 14 }],
+        ["padding-bottom", { "px": 12 }],
+        ["padding-left", { "px": 14 }],
+        ["border-radius", { "px": 6 }],
+        ["background-color", { "color": [0.35, 0.05, 0.08, 0.94] }],
+        ["color", { "color": [1, 0.92, 0.92, 1] }],
+        ["font-size", { "px": 13 }]
+      ]
+    },
+    {
+      "selector": [{ "classes": ["orion-errors-title"] }],
+      "declarations": [["font-size", { "px": 15 }]]
+    }
+  ]
+}

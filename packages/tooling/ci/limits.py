@@ -11,7 +11,14 @@ ROOT_ENTRIES = {
 }
 
 PACKAGE_GLOBS = ("apps/*", "packages/*")
-CODE_PACKAGE_GLOBS = ("apps/demo", "apps/counter", "packages/orion-*")
+CODE_PACKAGE_GLOBS = (
+    "apps/demo",
+    "apps/counter",
+    "apps/hud",
+    "apps/inventory",
+    "apps/settings",
+    "packages/orion-*",
+)
 README_SECTIONS = ("## Public files",)
 CODE_README_SECTIONS = ("## Public files", "## Diagram")
 

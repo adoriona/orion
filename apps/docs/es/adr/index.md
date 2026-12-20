@@ -10,9 +10,10 @@ aceptado, un registro no se edita; uno posterior puede reemplazarlo.
 | [0003](./0003-minimal-dom-react-first)       | DOM mínimo declarado, React primero               | Aceptada                |
 | [0004](./0004-styles-compiled-at-build-time) | Estilos compilados al construir                   | Aceptada                |
 | [0005](./0005-wasm-preview-on-canvas)        | Vista previa en WASM sobre canvas                 | Aceptada                |
-| [0006](./0006-host-bridge-key-subscriptions) | Puente con el host por suscripciones por clave    | Aceptada, sin construir |
+| [0006](./0006-host-bridge-key-subscriptions) | Puente con el host por suscripciones por clave    | Aceptada                |
 | [0007](./0007-community-ui-permissions)      | Tres niveles de permiso para UIs de la comunidad  | Aceptada, sin construir |
 | [0008](./0008-repository-layout)             | Estructura del repositorio: `apps/` y `packages/` | Aceptada                |
+| [0009](./0009-host-bridge-protocol)          | Protocolo del puente y `host.d.ts`                | Aceptada                |
 
 ## Registros nuevos
 

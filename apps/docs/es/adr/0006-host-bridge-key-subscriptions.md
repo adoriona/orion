@@ -1,6 +1,6 @@
 # 0006. Puente con el host por suscripciones por clave
 
-- **Estado:** Aceptada (decidida, todavía sin construir)
+- **Estado:** Aceptada (construida en O1, ver [0009](./0009-host-bridge-protocol))
 - **Fecha:** 2026-12-16
 
 ## Contexto

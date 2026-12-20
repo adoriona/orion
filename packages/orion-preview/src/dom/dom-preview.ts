@@ -1,0 +1,86 @@
+import type { FrameTarget } from "../frame-loop.ts";
+import type { PreviewProbes } from "../preview-probes.ts";
+import { MirrorTree } from "./mirror-tree.ts";
+import { applyOps, type OpTarget } from "./op-handlers.ts";
+import type { PointerTarget } from "./pointer-input.ts";
+import { restyle } from "./restyle.ts";
+import { escapeIdent, ROOT_ATTRIBUTE } from "./selector-text.ts";
+import type { SheetRule } from "./style-table.ts";
+
+const BACKEND = "dom";
+const CLASS_PREFIX = ".";
+const TEXT_SEPARATOR = "\n";
+
+export class DomPreview implements FrameTarget, PointerTarget, PreviewProbes {
+  readonly #root: HTMLElement;
+  readonly #fontFamily: string | null;
+  readonly #tree: MirrorTree;
+  readonly #sheets = new Map<string, SheetRule[]>();
+  readonly #written = new WeakMap<Element, string>();
+  readonly #target: OpTarget;
+  #dirty = true;
+
+  constructor(root: HTMLElement, fontFamily: string | null) {
+    root.setAttribute(ROOT_ATTRIBUTE, "");
+    this.#root = root;
+    this.#fontFamily = fontFamily;
+    this.#tree = new MirrorTree(root);
+    this.#target = {
+      tree: this.#tree,
+      setStyleSheet: (key, rules) => this.#sheets.set(key, rules),
+    };
+  }
+
+  apply(ops: string): void {
+    this.#dirty = true;
+    applyOps(this.#target, ops);
+  }
+
+  frame(): boolean {
+    if (!this.#dirty) return false;
+    this.#dirty = false;
+    restyle({
+      root: this.#root,
+      rules: [...this.#sheets.values()].flat(),
+      fontFamily: this.#fontFamily,
+      written: this.#written,
+    });
+    return true;
+  }
+
+  idOf(target: Node | null): number | undefined {
+    return this.#tree.idOf(target);
+  }
+
+  pointerStateChanged(): void {
+    const rules = [...this.#sheets.values()].flat();
+    if (rules.some((rule) => rule.pointerState)) this.#dirty = true;
+  }
+
+  backend(): string {
+    return BACKEND;
+  }
+
+  node_count(): number {
+    return this.#tree.size;
+  }
+
+  text_by_class(cls: string): string {
+    return this.#byClass(cls)
+      .map((element) => element.textContent ?? "")
+      .join(TEXT_SEPARATOR);
+  }
+
+  box_by_class(cls: string): number[] {
+    const [element] = this.#byClass(cls);
+    if (!element) return [];
+    const box = element.getBoundingClientRect();
+    const origin = this.#root.getBoundingClientRect();
+    return [box.left - origin.left, box.top - origin.top, box.width, box.height];
+  }
+
+  #byClass(cls: string): Element[] {
+    if (cls === "") return [];
+    return Array.from(this.#root.querySelectorAll(CLASS_PREFIX + escapeIdent(cls)));
+  }
+}

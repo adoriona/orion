@@ -4,6 +4,7 @@ use crate::messages;
 
 const DEFAULT_BUILD: &str = "apps/counter/dist";
 const DEFAULT_SIZE: (u32, u32) = (800, 600);
+const DEFAULT_CLICK_CLASS: &str = "primary";
 
 pub struct Options {
     pub dist: PathBuf,
@@ -14,6 +15,8 @@ pub struct Options {
     pub shot: Option<PathBuf>,
     pub record: Option<PathBuf>,
     pub expect: Option<(String, String)>,
+    pub expect_error: Option<String>,
+    pub click: String,
 }
 
 impl Options {
@@ -33,6 +36,8 @@ pub fn parse() -> Options {
         shot: None,
         record: None,
         expect: None,
+        expect_error: None,
+        click: DEFAULT_CLICK_CLASS.into(),
     };
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -50,6 +55,8 @@ pub fn parse() -> Options {
             "--shot" => options.shot = Some(value().into()),
             "--record" => options.record = Some(value().into()),
             "--expect" => options.expect = Some(parse_expectation(&value())),
+            "--expect-error" => options.expect_error = Some(value()),
+            "--click" => options.click = value(),
             other => options.dist = PathBuf::from(other),
         }
     }

@@ -3,8 +3,21 @@ import type { Plugin, ResolvedConfig } from "vite";
 import { adapterDeps } from "./adapter-deps.ts";
 import { buildConfig } from "./build-config.ts";
 import { emitBundleAssets } from "./bundle-assets.ts";
+import { cssErrorSink, reportedDiagnostics } from "./css-errors.ts";
 import { cssHotUpdate, loadCssModule, resolveCssImport } from "./css-module.ts";
-import { DEFAULT_ENTRY, type OrionOptions } from "./options.ts";
+import {
+  type HostFiles,
+  loadHostModule,
+  resolveHostModule,
+  writeHostTypes,
+} from "./host-module.ts";
+import {
+  DEFAULT_ENTRY,
+  DEFAULT_HOST_TYPES,
+  DEFAULT_MOCKS,
+  DEFAULT_PREVIEW,
+  type OrionOptions,
+} from "./options.ts";
 import { previewMiddleware } from "./preview-server.ts";
 
 const PLUGIN_NAME = "orion";
@@ -12,7 +25,19 @@ const PLUGIN_NAME = "orion";
 export default function orion(options: OrionOptions = {}): Plugin {
   const entry = options.entry ?? DEFAULT_ENTRY;
   const fonts = options.fonts ?? [];
+  const host: HostFiles = {
+    schema: options.host,
+    mocks: options.mocks ?? DEFAULT_MOCKS,
+    types: options.hostTypes ?? DEFAULT_HOST_TYPES,
+  };
+  const page = {
+    entry,
+    fonts,
+    host: Boolean(options.host),
+    mode: options.preview ?? DEFAULT_PREVIEW,
+  };
   let config: ResolvedConfig;
+  let cssErrors = cssErrorSink("build");
   const root = () => config.root;
 
   return {
@@ -24,19 +49,24 @@ export default function orion(options: OrionOptions = {}): Plugin {
     },
     configResolved(resolved) {
       config = resolved;
+      cssErrors = cssErrorSink(resolved.command);
+      writeHostTypes(root(), host);
     },
-    resolveId: (source, importer) => resolveCssImport(source, importer),
+    resolveId: (source, importer) =>
+      resolveHostModule(source) ?? resolveCssImport(source, importer),
     load(id) {
-      return loadCssModule(this, id, root());
+      return loadHostModule(id, root(), host) ?? loadCssModule(this, id, root(), cssErrors);
     },
     hotUpdate({ file }) {
+      if (host.schema && file === resolve(root(), host.schema)) writeHostTypes(root(), host);
       return cssHotUpdate(this.environment.moduleGraph, file);
     },
     configureServer(server) {
-      server.middlewares.use(previewMiddleware(server, entry, fonts, root));
+      if (host.schema) server.watcher.add(resolve(root(), host.schema));
+      server.middlewares.use(previewMiddleware(server, page, root));
     },
     generateBundle() {
-      emitBundleAssets(this, fonts, root());
+      emitBundleAssets(this, fonts, root(), reportedDiagnostics(cssErrors));
     },
   };
 }

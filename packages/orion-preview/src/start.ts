@@ -19,7 +19,7 @@ export async function start({ canvas, errors, fonts = [] }: StartOptions): Promi
   const showError = errorOverlay(errors);
   forwardPointerInput(canvas, preview);
   startFrameLoop(preview, showError);
-  showBuildErrors(showError);
+  showBuildErrors(errors);
 
   // oxlint-disable-next-line no-console -- startup notice, kept at info level
   console.info(previewRunning(preview.backend()));

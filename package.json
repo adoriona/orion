@@ -5,7 +5,7 @@
   "packageManager": "pnpm@11.17.0",
   "scripts": {
     "build:wasm": "node packages/tooling/build-wasm.mjs",
-    "build:counter": "pnpm --filter @adoriona/orion-example-counter build",
+    "build:examples": "pnpm --filter \"@adoriona/orion-example-*\" build",
     "dev": "pnpm --filter @adoriona/orion-example-counter dev",
     "docs": "pnpm --filter @adoriona/orion-docs build",
     "docs:dev": "pnpm --filter @adoriona/orion-docs dev",

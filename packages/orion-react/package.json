@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@adoriona/orion-dom": "workspace:*",
+    "@adoriona/orion-host": "workspace:*",
     "react-reconciler": "0.34.0"
   },
   "peerDependencies": {

@@ -44,3 +44,42 @@ pub fn expectation_failed(class: &str, text: &str, found: Option<&str>) -> Strin
 pub fn js_log(level: orion_js::LogLevel, message: &str) -> String {
     format!("[js {level:?}] {message}")
 }
+
+pub fn no_handler(name: &str) -> String {
+    format!("the sample host has no handler for {name}")
+}
+
+pub fn bad_arg(name: &str) -> String {
+    format!("argument {name} is missing or has the wrong type")
+}
+
+pub fn no_slot(slot: i64) -> String {
+    format!("no item in slot {slot}")
+}
+
+pub fn cannot_use(name: &str) -> String {
+    format!("{name} can't be used here")
+}
+
+pub fn used(name: &str, restored: i64) -> String {
+    format!("Used {name} (+{restored})")
+}
+
+pub fn no_toggle(key: &str, toggles: &[&str]) -> String {
+    format!("{key} is not a toggle; use one of {}", toggles.join(", "))
+}
+
+pub fn no_language(value: &str) -> String {
+    format!("{value} is not an available language")
+}
+
+pub const CSS_LINT_FAILED: &str = "Orion CSS lint failed:";
+pub const BAD_OVERLAY: &str = "a valid CSS error overlay";
+
+pub fn error_expectation_met(text: &str) -> String {
+    format!("ok: CSS errors mention {text:?}")
+}
+
+pub fn error_expectation_failed(text: &str) -> String {
+    format!("expected a CSS error mentioning {text:?}")
+}

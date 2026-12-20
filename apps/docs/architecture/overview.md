@@ -41,6 +41,7 @@ flowchart TB
 | `orion-dom`     | TypeScript | The minimal DOM that frameworks see. Queues every mutation.                                                                             |
 | `orion-react`   | TypeScript | React 19 renderer on `react-reconciler` 0.34.                                                                                           |
 | `orion-vite`    | TypeScript | Vite plugin: CSS compiler and lint, preview server, `dist/` bundle.                                                                     |
+| `orion-host`    | TypeScript | The UI side of the host bridge: state subscriptions, events, commands, and mocks for the preview.                                       |
 | `orion-preview` | TypeScript | Browser side of the live preview.                                                                                                       |
 
 ## One frame

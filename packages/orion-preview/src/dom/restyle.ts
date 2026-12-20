@@ -1,0 +1,32 @@
+import { DEFAULT_FONT_SIZE, inlineStyle } from "./inline-style.ts";
+import { matchingRules } from "./rule-order.ts";
+import type { SheetRule } from "./style-table.ts";
+
+const STYLE_ATTRIBUTE = "style";
+
+export interface RestyleInput {
+  root: HTMLElement;
+  rules: readonly SheetRule[];
+  fontFamily: string | null;
+  written: WeakMap<Element, string>;
+}
+
+function styleElement(input: RestyleInput, element: Element, parentFontSize: number): number {
+  const rules = matchingRules(input.rules, (selector) => element.matches(selector));
+  const declarations = rules.flatMap((rule) => rule.declarations);
+  const root = element === input.root ? { fontFamily: input.fontFamily } : null;
+  const { cssText, fontSize } = inlineStyle(declarations, parentFontSize, root);
+  if (input.written.get(element) !== cssText) {
+    element.setAttribute(STYLE_ATTRIBUTE, cssText);
+    input.written.set(element, cssText);
+  }
+  return fontSize;
+}
+
+export function restyle(input: RestyleInput): void {
+  const pending: [Element, number][] = [[input.root, DEFAULT_FONT_SIZE]];
+  for (let next = pending.pop(); next; next = pending.pop()) {
+    const fontSize = styleElement(input, next[0], next[1]);
+    for (const child of Array.from(next[0].children)) pending.push([child, fontSize]);
+  }
+}

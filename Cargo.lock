@@ -1300,6 +1300,7 @@ version = "0.0.1"
 dependencies = [
  "orion-core",
  "rquickjs",
+ "serde_json",
 ]
 
 [[package]]

@@ -14,23 +14,30 @@ Pasada en Linux.
 **Pendiente: Android.** rquickjs no trae bindings precompilados para Android, así que el build
 necesita bindgen y el NDK de Android. Esa preparación todavía no está hecha.
 
-## O1. Primera UI real
+## O1. Primera UI real (hecha)
 
-- Ejemplos genéricos completos: un inventario, un HUD, una pantalla de ajustes.
-- Módulos registrados por el host.
+- Ejemplos genéricos completos: un inventario, un HUD, una pantalla de ajustes (`apps/inventory`,
+  `apps/hud`, `apps/settings`).
+- Módulos registrados por el host (un host de ejemplo en `apps/demo`, simulado en Rust y con mocks
+  en la vista previa).
 - Un modo de vista previa que renderiza con el DOM del navegador y datos del host simulados, para
   depurar.
-- El puente con el host: suscripciones por clave, eventos, comandos y un `.d.ts` generado para la
-  API del host ([ADR 0006](./adr/0006-host-bridge-key-subscriptions)).
-- Las React DevTools en su versión standalone.
+- El [puente con el host](./architecture/host-bridge): suscripciones por clave, eventos, comandos
+  y un `host.d.ts` generado ([ADR 0006](./adr/0006-host-bridge-key-subscriptions),
+  [ADR 0009](./adr/0009-host-bridge-protocol)).
 
-Prueba: el mismo ejemplo da los mismos errores de CSS en el navegador y en el demo.
+Prueba: el mismo ejemplo da los mismos errores de CSS en el navegador y en el demo. Pasó en Linux:
+el HUD con una regla rota muestra las mismas líneas en la vista previa con canvas, la vista previa
+con DOM y el visor nativo.
+
+**Pendiente: las React DevTools en su versión standalone.** Pasan a O2.
 
 ## O2. Núcleo completo
 
 - Display list retenida, shaping de texto y texto bidireccional, fuentes de respaldo.
 - Adaptadores de Vue, Solid y Preact sobre el mismo DOM mínimo.
 - La vista previa en WASM como modo por defecto.
+- Las React DevTools en su versión standalone.
 - Tests de captura headless, una primera tanda de benchmarks y la medición de otros motores JS.
 - La versión 1 del contrato de CSS con su lint.
 

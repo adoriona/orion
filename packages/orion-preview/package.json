@@ -8,6 +8,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@adoriona/orion-dom": "workspace:*"
+    "@adoriona/orion-dom": "workspace:*",
+    "@adoriona/orion-host": "workspace:*"
   }
 }

@@ -55,6 +55,7 @@ impl std::error::Error for JsError {}
 pub enum Error {
     Js(JsError),
     Core(orion_core::Error),
+    Host(String),
 }
 
 impl fmt::Display for Error {
@@ -62,6 +63,7 @@ impl fmt::Display for Error {
         match self {
             Error::Js(e) => write!(f, "{}: {e}", messages::JS_PREFIX),
             Error::Core(e) => write!(f, "{}: {e}", messages::CORE_PREFIX),
+            Error::Host(e) => write!(f, "{}: {e}", messages::HOST_PREFIX),
         }
     }
 }

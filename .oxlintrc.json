@@ -10,7 +10,12 @@
     "node": true,
     "es2024": true
   },
-  "ignorePatterns": ["**/dist/**", "packages/orion-preview/wasm/**", "apps/docs/**"],
+  "ignorePatterns": [
+    "**/dist/**",
+    "packages/orion-preview/wasm/**",
+    "apps/docs/**",
+    "apps/*/src/host.d.ts"
+  ],
   "rules": {
     "max-lines": [
       "error",

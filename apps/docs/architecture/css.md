@@ -70,5 +70,16 @@ src/style.css:3:3: float is not supported; use display: flex
 Every error in the file is listed, one per line, as `file:line:column: message`. The same text
 shows in the terminal and in the error panel of the [live preview](./preview).
 
+Errors are handled in one of three ways:
+
+| When                                 | What happens                                                                                                                     |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `vite build`                         | The build fails                                                                                                                  |
+| `vite` (the live preview)            | Valid rules apply; the errors go to the terminal and the preview's error panel                                                   |
+| `ORION_CSS_ERRORS=report vite build` | Valid rules apply; the errors go into `diagnostics` in `orion.json`, and the native viewer prints them and draws them in a panel |
+
+The last two let you compare a broken stylesheet in the browser and in the host: both draw the
+same rules and show the same lines.
+
 Inline `style` props in components are not supported either; the React adapter warns once and
 ignores them. Use classes.

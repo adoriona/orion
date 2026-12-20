@@ -1,11 +1,12 @@
 use std::path::Path;
 use std::time::Instant;
 
-use orion_js::UiRuntime;
-use orion_wgpu::{Offscreen, Renderer};
+use orion_wgpu::Offscreen;
 
 use crate::auto_click::click_target;
-use crate::gpu::{CLEAR, request_device};
+use crate::bundle::Bundle;
+use crate::gpu::request_device;
+use crate::layers::Layers;
 use crate::messages;
 use crate::options::Options;
 use crate::stats::{Stats, elapsed_ms};
@@ -17,7 +18,7 @@ struct Target {
     device: wgpu::Device,
     queue: wgpu::Queue,
     offscreen: Offscreen,
-    renderer: Renderer,
+    layers: Layers,
 }
 
 pub fn run(options: &Options) {
@@ -25,14 +26,14 @@ pub fn run(options: &Options) {
     let instance = wgpu::Instance::new(descriptor);
     let (_adapter, device, queue) = request_device(&instance, None);
     let (width, height) = options.size;
-    let mut runtime = crate::bundle::load(&options.dist, width as f32, height as f32, 1.0);
+    let mut bundle = crate::bundle::load(&options.dist, width as f32, height as f32, 1.0);
     let offscreen = Offscreen::new(&device, width, height);
-    let renderer = Renderer::new(&device, orion_wgpu::OFFSCREEN_FORMAT);
+    let layers = Layers::new(&device, orion_wgpu::OFFSCREEN_FORMAT);
     let mut target = Target {
         device,
         queue,
         offscreen,
-        renderer,
+        layers,
     };
     if let Some(dir) = &options.record {
         std::fs::create_dir_all(dir).expect(messages::NO_RECORD_DIR);
@@ -40,42 +41,44 @@ pub fn run(options: &Options) {
     let frames = options.frames.unwrap_or(DEFAULT_FRAMES);
     let mut stats = Stats::default();
     for frame in 0..frames {
-        run_frame(options, frame, &mut runtime, &mut target, &mut stats);
+        run_frame(options, frame, &mut bundle, &mut target, &mut stats);
     }
     if let Some(path) = &options.shot {
         save_png(path, &target);
         eprintln!("{}", messages::wrote(path));
     }
-    stats.report(frames, &runtime.ui);
+    stats.report(frames, &bundle.runtime.ui);
     if let Some((class, text)) = &options.expect {
-        check_expectation(&runtime, class, text);
+        check_expectation(&bundle, class, text);
+    }
+    if let Some(text) = &options.expect_error {
+        check_error_expectation(&bundle, text);
     }
 }
 
 fn run_frame(
     options: &Options,
     frame: u64,
-    runtime: &mut UiRuntime,
+    bundle: &mut Bundle,
     target: &mut Target,
     stats: &mut Stats,
 ) {
     if options.clicks_on(frame) {
-        click_target(runtime);
+        click_target(&mut bundle.runtime, &options.click);
     }
     let update_start = Instant::now();
-    let changed = runtime
-        .update(frame as f64 * FRAME_MS)
-        .unwrap_or_else(|e| panic!("{e}"));
+    let changed = bundle.update(frame as f64 * FRAME_MS);
     stats.update_ms.push(elapsed_ms(update_start));
     let render_start = Instant::now();
     if changed {
-        target
-            .renderer
-            .prepare(&target.device, &target.queue, &mut runtime.ui);
+        target.layers.prepare(&target.device, &target.queue, bundle);
     }
-    target
-        .renderer
-        .draw(&target.device, &target.queue, &target.offscreen.view, CLEAR);
+    target.layers.draw(
+        &target.device,
+        &target.queue,
+        &target.offscreen.view,
+        bundle,
+    );
     let _ = target.device.poll(wgpu::PollType::wait_indefinitely());
     stats.render_ms.push(elapsed_ms(render_start));
     if let Some(dir) = &options.record {
@@ -83,8 +86,8 @@ fn run_frame(
     }
 }
 
-fn check_expectation(runtime: &UiRuntime, class: &str, text: &str) {
-    let ui = &runtime.ui;
+fn check_expectation(bundle: &Bundle, class: &str, text: &str) {
+    let ui = &bundle.runtime.ui;
     let found = ui
         .elements_by_class(class)
         .first()
@@ -97,6 +100,14 @@ fn check_expectation(runtime: &UiRuntime, class: &str, text: &str) {
         std::process::exit(1);
     }
     eprintln!("{}", messages::expectation_met(class, text));
+}
+
+fn check_error_expectation(bundle: &Bundle, text: &str) {
+    if !bundle.diagnostics.iter().any(|line| line.contains(text)) {
+        eprintln!("{}", messages::error_expectation_failed(text));
+        std::process::exit(1);
+    }
+    eprintln!("{}", messages::error_expectation_met(text));
 }
 
 fn save_png(path: &Path, target: &Target) {

@@ -1,0 +1,59 @@
+import {
+  STYLE_DECLARATION_SHAPE,
+  STYLE_EMPTY_SELECTOR,
+  STYLE_MISSING_DECLARATIONS,
+  STYLE_MISSING_RULES,
+  STYLE_MISSING_SELECTOR,
+  styleVersion,
+  unsupportedProperty,
+} from "../messages.ts";
+import { parseCompound, specificity, usesPointerState } from "./compound.ts";
+import { parseCoreValue } from "./core-value.ts";
+import type { CoreDeclaration } from "./inline-style.ts";
+import { field, unsignedInteger } from "./json-fields.ts";
+import { PROPERTY_KINDS } from "./properties.ts";
+import { selectorText } from "./selector-text.ts";
+
+export interface SheetRule {
+  selector: string;
+  specificity: number;
+  declarations: CoreDeclaration[];
+  pointerState: boolean;
+}
+
+const TABLE_VERSION = 0;
+const DECLARATION_LENGTH = 2;
+
+function requireList(json: unknown, key: string, missing: string): unknown[] {
+  const value = field(json, key);
+  if (!Array.isArray(value)) throw new Error(missing);
+  return value;
+}
+
+function parseDeclaration(json: unknown): CoreDeclaration {
+  if (!Array.isArray(json) || json.length !== DECLARATION_LENGTH) {
+    throw new Error(STYLE_DECLARATION_SHAPE);
+  }
+  const property = typeof json[0] === "string" ? json[0] : "";
+  const kind = PROPERTY_KINDS.get(property);
+  if (!kind) throw new Error(unsupportedProperty(property));
+  return { property, kind, value: parseCoreValue(json[1], property) };
+}
+
+function parseRule(json: unknown): SheetRule {
+  const compounds = requireList(json, "selector", STYLE_MISSING_SELECTOR).map(parseCompound);
+  if (compounds.length === 0) throw new Error(STYLE_EMPTY_SELECTOR);
+  const declarations = requireList(json, "declarations", STYLE_MISSING_DECLARATIONS);
+  return {
+    selector: selectorText(compounds),
+    specificity: compounds.reduce((sum, compound) => sum + specificity(compound), 0),
+    declarations: declarations.map(parseDeclaration),
+    pointerState: compounds.some(usesPointerState),
+  };
+}
+
+export function parseStyleTable(json: unknown): SheetRule[] {
+  const version = unsignedInteger(field(json, "version"));
+  if (version !== TABLE_VERSION) throw new Error(styleVersion(version, TABLE_VERSION));
+  return requireList(json, "rules", STYLE_MISSING_RULES).map(parseRule);
+}

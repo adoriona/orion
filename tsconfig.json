@@ -14,7 +14,8 @@
   "include": [
     "packages/*/src",
     "packages/*/tests",
-    "apps/counter/src",
-    "apps/counter/vite.config.ts"
+    "apps/*/src",
+    "apps/*/mocks",
+    "apps/*/vite.config.ts"
   ]
 }

@@ -12,6 +12,7 @@ const ADRS = [
   ["0006", "host-bridge-key-subscriptions"],
   ["0007", "community-ui-permissions"],
   ["0008", "repository-layout"],
+  ["0009", "host-bridge-protocol"],
 ];
 
 const ADR_TITLES = {
@@ -24,6 +25,7 @@ const ADR_TITLES = {
     "Host bridge through key subscriptions",
     "Permissions for community UIs",
     "Repository layout",
+    "Host bridge protocol and host.d.ts",
   ],
   es: [
     "Núcleo en Rust con API en C",
@@ -34,6 +36,7 @@ const ADR_TITLES = {
     "Puente con el host por suscripciones",
     "Permisos para UIs de la comunidad",
     "Estructura del repositorio",
+    "Protocolo del puente y host.d.ts",
   ],
 };
 
@@ -60,6 +63,7 @@ function sidebar(prefix, lang, t) {
         { text: t.layout, link: `${prefix}/architecture/repository-layout` },
         { text: t.css, link: `${prefix}/architecture/css` },
         { text: t.preview, link: `${prefix}/architecture/preview` },
+        { text: t.hostBridge, link: `${prefix}/architecture/host-bridge` },
       ],
     },
     {
@@ -99,6 +103,7 @@ const EN = {
   layout: "Repository layout",
   css: "CSS subset",
   preview: "Live preview",
+  hostBridge: "Host bridge",
   conventions: "Conventions",
   code: "Code",
   commits: "Commits",
@@ -118,6 +123,7 @@ const ES = {
   layout: "Estructura del repositorio",
   css: "Subconjunto de CSS",
   preview: "Vista previa",
+  hostBridge: "Puente con el host",
   conventions: "Convenciones",
   code: "Código",
   commits: "Commits",

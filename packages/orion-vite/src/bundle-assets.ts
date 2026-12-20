@@ -10,13 +10,23 @@ interface AssetEmitter {
   emitFile(file: { type: "asset"; fileName: string; source: string | Uint8Array }): string;
 }
 
-export function emitBundleAssets(emitter: AssetEmitter, fonts: string[], root: string): void {
+export function emitBundleAssets(
+  emitter: AssetEmitter,
+  fonts: string[],
+  root: string,
+  diagnostics: string[],
+): void {
   const files = fonts.map((font) => {
     const fileName = `${FONTS_DIR}/${basename(font)}`;
     emitter.emitFile({ type: "asset", fileName, source: readFileSync(resolve(root, font)) });
     return fileName;
   });
-  const manifest = { version: MANIFEST_VERSION, entry: APP_FILE, fonts: files };
+  const manifest = {
+    version: MANIFEST_VERSION,
+    entry: APP_FILE,
+    fonts: files,
+    ...(diagnostics.length > 0 && { diagnostics }),
+  };
   const source = JSON.stringify(manifest, null, 2) + "\n";
   emitter.emitFile({ type: "asset", fileName: MANIFEST_FILE, source });
 }

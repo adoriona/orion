@@ -4,11 +4,31 @@ La vista previa permite editar una UI en el navegador y verla tal como la va a d
 No es el navegador renderizando HTML: es el núcleo de Orion compilado a WASM, dibujando con wgpu
 sobre un `<canvas>` (ver [ADR 0005](../adr/0005-wasm-preview-on-canvas)).
 
-Para abrirla con el contador:
+Para abrirla con un ejemplo:
 
 ```sh
-packages/tooling/dev.sh preview
+packages/tooling/dev.sh preview            # el contador
+packages/tooling/dev.sh preview inventory  # o hud, settings
 ```
+
+## Dos modos
+
+| Modo   | Cómo dibuja                                                                  | Para qué sirve                                       |
+| ------ | ---------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `wasm` | El núcleo compilado a WASM sobre un canvas (por defecto)                     | Ver los píxeles tal como los dibuja el host          |
+| `dom`  | Elementos reales del navegador con los estilos del núcleo resueltos en línea | Inspeccionar el árbol con las DevTools del navegador |
+
+La opción `preview` del plugin elige el modo por defecto; `?mode=dom` o `?mode=wasm` en la URL lo
+cambia. Los dos modos leen las mismas tablas de estilo, aplican las mismas ops del DOM con los
+mismos errores y exponen las mismas sondas en `window.__orionPreview` (`backend()`,
+`node_count()`, `text_by_class()`, `box_by_class()`).
+
+## Host simulado
+
+Cuando el plugin tiene un esquema `host`, la página carga los archivos `*.mock.ts` de la carpeta
+`mocks` antes de la UI y los conecta como host. Los mocks se validan contra el esquema igual que el
+host nativo valida el real, así que una clave o un tipo equivocado falla igual en los dos. Ver
+[puente con el host](./host-bridge).
 
 ## Cómo encaja todo
 
@@ -58,8 +78,9 @@ dentro de `app.js`.
 ## Panel de errores
 
 Los errores del lint de CSS y los lotes del DOM que el núcleo rechaza aparecen en un panel al pie
-del canvas, con el mismo texto `archivo:línea:columna: mensaje` que en la terminal. El panel se
-limpia solo después de la siguiente actualización correcta.
+de la página, con el mismo texto `archivo:línea:columna: mensaje` que en la terminal. Una hoja con
+errores igual aplica sus reglas válidas, como en el visor nativo con `ORION_CSS_ERRORS=report`.
+Al corregir el archivo, sus errores desaparecen con la siguiente recarga en caliente.
 
 ## Backends
 

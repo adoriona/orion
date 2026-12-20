@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { parseCompound } from "../src/dom/compound.ts";
+import { parseCoreValue } from "../src/dom/core-value.ts";
+import { cssValue } from "../src/dom/css-value.ts";
+import { DEFAULT_FONT_SIZE, inlineStyle } from "../src/dom/inline-style.ts";
+import { matchingRules } from "../src/dom/rule-order.ts";
+import { escapeIdent, selectorText } from "../src/dom/selector-text.ts";
+import { parseStyleTable } from "../src/dom/style-table.ts";
+
+const selector = (compounds: unknown[]): string => selectorText(compounds.map(parseCompound));
+const css = (kind: Parameters<typeof cssValue>[0], json: unknown, property = "width") =>
+  cssValue(kind, parseCoreValue(json, property), { property, fontSize: 20 });
+
+test("compiled selectors turn back into CSS selectors", () => {
+  assert.equal(selector([{ tag: "root" }]), "[data-orion-root]");
+  assert.equal(
+    selector([
+      { classes: ["panel"] },
+      { tag: "button", classes: ["primary"], pseudo: ["hover"], combinator: "child" },
+      { id: "title", combinator: "descendant" },
+    ]),
+    ".panel > button.primary:hover #title",
+  );
+  assert.equal(selector([{}]), "*");
+  assert.equal(selector([{ classes: [""] }]), ":not(*)");
+});
+
+test("identifiers are escaped like CSS.escape", () => {
+  assert.equal(escapeIdent("a:b"), "a\\:b");
+  assert.equal(escapeIdent("1st"), "\\31 st");
+  assert.equal(escapeIdent("-2"), "-\\32 ");
+  assert.equal(escapeIdent("-"), "\\-");
+  assert.equal(escapeIdent("ok_-é"), "ok_-é");
+});
+
+test("rules order by specificity, then sheet order", () => {
+  const rules = parseStyleTable({
+    version: 0,
+    rules: [
+      { selector: [{ id: "a" }], declarations: [] },
+      { selector: [{ classes: ["x"] }], declarations: [] },
+      { selector: [{ tag: "div" }], declarations: [] },
+      { selector: [{ classes: ["y"] }], declarations: [] },
+    ],
+  });
+  const order = matchingRules(rules, () => true).map((rule) => rule.selector);
+  assert.deepEqual(order, ["div", ".x", ".y", "#a"]);
+  assert.deepEqual(
+    matchingRules(rules, (s) => s !== ".x").map((rule) => rule.specificity),
+    [1, 100, 10_000],
+  );
+});
+
+test("table values become CSS text the way the core reads them", () => {
+  assert.equal(css("dimension", { px: 4 }), "4px");
+  assert.equal(css("dimension", { pct: 50 }), "50%");
+  assert.equal(css("dimension", { em: 2 }), "2em");
+  assert.equal(css("dimension", 0), "0");
+  assert.equal(css("dimension", 3), undefined);
+  assert.equal(css("lengthPercentageAuto", "auto", "max-width"), "none");
+  assert.equal(css("lengthPercentage", "auto", "padding-top"), undefined);
+  assert.equal(css("color", { color: [1, 0.5, 0, 0.25] }, "color"), "rgba(255, 128, 0, 0.25)");
+  assert.equal(css("radius", 6, "border-radius"), "6px");
+  assert.equal(css("factor", { em: 2 }, "flex-grow"), "40");
+  assert.equal(css("opacity", 3, "opacity"), "1");
+  assert.equal(css("lineHeight", { px: 30 }, "line-height"), "1.5");
+  assert.equal(css("lineHeight", { pct: 120 }, "line-height"), undefined);
+  assert.equal(css("keyword", "end", "text-align"), "right");
+  assert.equal(css("keyword", "sideways", "display"), undefined);
+  assert.equal(css("keyword", "auto", "align-self"), "auto");
+});
+
+test("inline style starts from the reset and resolves font size like the core", () => {
+  const [rule] = parseStyleTable({
+    version: 0,
+    rules: [
+      {
+        selector: [{ classes: ["t"] }],
+        declarations: [
+          ["font-size", { pct: 150 }],
+          ["line-height", { px: 36 }],
+          ["display", "flex"],
+        ],
+      },
+    ],
+  });
+  const style = inlineStyle(rule.declarations, DEFAULT_FONT_SIZE, null);
+  assert.equal(style.fontSize, 24);
+  assert.match(style.cssText, /^all: unset; box-sizing: border-box; display: flex;/);
+  assert.match(style.cssText, /font-size: 150%; line-height: 1\.5;$/);
+  const root = inlineStyle([], DEFAULT_FONT_SIZE, { fontFamily: '"f"' });
+  assert.match(root.cssText, /^all: initial;/);
+  assert.match(root.cssText, /font-family: "f"; width: 100%; height: 100%;$/);
+});
+
+const rule = (extra: object) => ({ version: 0, rules: [{ selector: [{}], ...extra }] });
+
+test("bad tables fail with the core's messages", () => {
+  assert.throws(() => parseStyleTable({ version: 1 }), /version Some\(1\) is not supported/);
+  assert.throws(() => parseStyleTable({ version: 0 }), /style table: missing rules/);
+  assert.throws(
+    () => parseStyleTable({ version: 0, rules: [{ selector: [], declarations: [] }] }),
+    /style rule: empty selector/,
+  );
+  assert.throws(() => parseStyleTable(rule({})), /style rule: missing declarations/);
+  assert.throws(
+    () => parseStyleTable(rule({ declarations: [["float", "left"]] })),
+    /unsupported property "float"/,
+  );
+  assert.throws(
+    () => parseStyleTable(rule({ declarations: [["width", true]] })),
+    /bad value for width/,
+  );
+  assert.throws(
+    () => parseStyleTable({ version: 0, rules: [{ selector: [{ pseudo: ["focus"] }] }] }),
+    /unsupported pseudo-class Some\("focus"\)/,
+  );
+});

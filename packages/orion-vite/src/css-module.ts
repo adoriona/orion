@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import type { EnvironmentModuleGraph } from "vite";
-import { STYLES_DIRTY_GLOBAL, STYLES_GLOBAL } from "./bridge.ts";
+import { CSS_ERRORS_GLOBAL, STYLES_DIRTY_GLOBAL, STYLES_GLOBAL } from "./bridge.ts";
+import type { CssErrorSink } from "./css-errors.ts";
 import { compileCss } from "./css/compile-css.ts";
 import { formatErrors } from "./css/format-errors.ts";
 import type { StyleTable } from "./css/types.ts";
@@ -15,6 +16,7 @@ const NODE_MODULES = "/node_modules/";
 
 interface CssLoadContext {
   addWatchFile(id: string): void;
+  warn(message: string): void;
   error(error: {
     message: string;
     id: string;
@@ -32,28 +34,43 @@ export function resolveCssImport(source: string, importer: string | undefined): 
   return virtualId(file);
 }
 
-function styleModuleCode(key: string, table: StyleTable): string {
+function styleModuleCode(
+  key: string,
+  table: StyleTable,
+  notify: string | null | undefined,
+): string {
   const name = JSON.stringify(key);
   return [
     `const table = ${JSON.stringify(table)};`,
     `(globalThis.${STYLES_GLOBAL} ??= new Map()).set(${name}, table);`,
     `(globalThis.${STYLES_DIRTY_GLOBAL} ??= new Set()).add(${name});`,
+    ...(notify === undefined
+      ? []
+      : [`globalThis.${CSS_ERRORS_GLOBAL}?.(${name}, ${JSON.stringify(notify)});`]),
     `if (import.meta.hot) import.meta.hot.accept();`,
   ].join("\n");
 }
 
-export function loadCssModule(context: CssLoadContext, id: string, root: string) {
+export function loadCssModule(
+  context: CssLoadContext,
+  id: string,
+  root: string,
+  sink: CssErrorSink,
+) {
   if (!id.startsWith(PREFIX)) return;
   const file = cssFileOf(id);
   context.addWatchFile(file);
   const { table, errors } = compileCss(readFileSync(file, "utf8"));
   const key = relative(root, file);
-  if (errors.length > 0) {
-    const message = cssLintFailed(formatErrors(key, errors));
+  const text = errors.length > 0 ? formatErrors(key, errors) : null;
+  sink.diagnostics.delete(key);
+  if (text && sink.mode === "fail") {
     const { line, column } = errors[0];
-    context.error({ message, id: file, loc: { file, line, column } });
+    context.error({ message: cssLintFailed(text), id: file, loc: { file, line, column } });
   }
-  return styleModuleCode(key, table);
+  if (text) sink.diagnostics.set(key, text);
+  if (text && sink.mode === "notify") context.warn(cssLintFailed(text));
+  return styleModuleCode(key, table, sink.mode === "notify" ? text : undefined);
 }
 
 export function cssHotUpdate(moduleGraph: EnvironmentModuleGraph, file: string) {

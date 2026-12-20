@@ -3,6 +3,7 @@ use rquickjs::{Context, Ctx, Function, Runtime};
 
 use crate::bridge;
 use crate::error::JsError;
+use crate::host::HostLink;
 use crate::log::{LogLevel, LogSink};
 
 const MAX_TIMERS_PER_UPDATE: usize = 1000;
@@ -94,6 +95,26 @@ impl JsRuntime {
         Ok(self
             .call(bridge::TAKE_OPS, |f| f.call::<_, Option<String>>(()))?
             .flatten())
+    }
+
+    pub(crate) fn install_host(&self, host: &HostLink) -> Result<(), JsError> {
+        let calls = host.calls.clone();
+        self.context.with(|ctx| {
+            let engine_error = |e| JsError::from_engine(&ctx, e);
+            let command = Function::new(ctx.clone(), move |id: f64, name: String, args: String| {
+                calls.borrow_mut().push((id as u64, name, args));
+            })
+            .map_err(engine_error)?;
+            ctx.globals()
+                .set(bridge::HOST_COMMAND, command)
+                .map_err(engine_error)
+        })
+    }
+
+    pub(crate) fn deliver(&self, batch: &str) -> Result<bool, JsError> {
+        Ok(self
+            .call(bridge::HOST_DELIVER, |f| f.call::<_, ()>((batch,)))?
+            .is_some())
     }
 
     pub fn dispatch(&self, event: &orion_core::UiEvent) -> Result<(), JsError> {

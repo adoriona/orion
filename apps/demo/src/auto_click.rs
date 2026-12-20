@@ -1,9 +1,7 @@
 use orion_js::UiRuntime;
 
-const TARGET_CLASS: &str = "primary";
-
-pub fn click_target(runtime: &mut UiRuntime) {
-    let Some(&target) = runtime.ui.elements_by_class(TARGET_CLASS).first() else {
+pub fn click_target(runtime: &mut UiRuntime, class: &str) {
+    let Some(&target) = runtime.ui.elements_by_class(class).first() else {
         return;
     };
     let Some([x, y, width, height]) = runtime.ui.node_box(target) else {
