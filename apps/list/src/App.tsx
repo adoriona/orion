@@ -1,11 +1,29 @@
-import { useState } from "react";
-import { ROW_COUNT, ROWS } from "./rows";
+import { memo, useCallback, useState } from "react";
+import { type Row, ROW_COUNT, ROWS } from "./rows";
 import "./style.css";
 
 const NOTHING_SELECTED = "Nothing selected";
 
+interface RowViewProps {
+  row: Row;
+  selected: boolean;
+  onToggle: (id: number) => void;
+}
+
+const RowView = memo(function RowView({ row, selected, onToggle }: RowViewProps) {
+  return (
+    <div className={selected ? "row selected" : "row"} onClick={() => onToggle(row.id)}>
+      <span className="name">{row.name}</span>
+      <span className="kind">{row.kind}</span>
+      <span className="level">Lv {row.level}</span>
+      <span className="weight">{row.weight} kg</span>
+    </div>
+  );
+});
+
 export function App() {
   const [selected, setSelected] = useState<number | null>(null);
+  const toggle = useCallback((id: number) => setSelected((s) => (s === id ? null : id)), []);
   return (
     <div className="list">
       <div className="head">
@@ -13,17 +31,8 @@ export function App() {
         <span className="count">{ROW_COUNT} items</span>
       </div>
       <div className="rows">
-        {ROWS.map((r) => (
-          <div
-            key={r.id}
-            className={r.id === selected ? "row selected" : "row"}
-            onClick={() => setSelected((s) => (s === r.id ? null : r.id))}
-          >
-            <span className="name">{r.name}</span>
-            <span className="kind">{r.kind}</span>
-            <span className="level">Lv {r.level}</span>
-            <span className="weight">{r.weight} kg</span>
-          </div>
+        {ROWS.map((row) => (
+          <RowView key={row.id} row={row} selected={row.id === selected} onToggle={toggle} />
         ))}
       </div>
       <span className="status">

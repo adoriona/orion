@@ -75,6 +75,7 @@ fn run_frame(
     target: &mut Target,
     stats: &mut Stats,
 ) {
+    let update_start = Instant::now();
     if options.clicks_on(frame) {
         click_target(&mut bundle.runtime, &options.click);
     }
@@ -83,7 +84,6 @@ fn run_frame(
         let (x, y) = (width as f32 / 2.0, height as f32 / 2.0);
         bundle.runtime.ui.scroll_by(x, y, 0.0, dy);
     }
-    let update_start = Instant::now();
     let changed = bundle.update(frame as f64 * FRAME_MS);
     stats.update_ms.push(elapsed_ms(update_start));
     let render_start = Instant::now();

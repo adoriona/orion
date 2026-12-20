@@ -67,6 +67,7 @@ function sidebar(prefix, lang, t) {
         { text: t.hostBridge, link: `${prefix}/architecture/host-bridge` },
         { text: t.frameworks, link: `${prefix}/architecture/frameworks` },
         { text: t.jsEngines, link: `${prefix}/architecture/js-engines` },
+        { text: t.benchmarks, link: `${prefix}/architecture/benchmarks` },
       ],
     },
     {
@@ -110,6 +111,7 @@ const EN = {
   hostBridge: "Host bridge",
   frameworks: "Frameworks",
   jsEngines: "JS engines",
+  benchmarks: "Benchmarks",
   conventions: "Conventions",
   code: "Code",
   commits: "Commits",
@@ -133,6 +135,7 @@ const ES = {
   hostBridge: "Puente con el host",
   frameworks: "Frameworks",
   jsEngines: "Motores JS",
+  benchmarks: "Mediciones",
   conventions: "Convenciones",
   code: "Código",
   commits: "Commits",

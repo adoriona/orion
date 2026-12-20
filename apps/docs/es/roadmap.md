@@ -42,7 +42,13 @@ con DOM y el visor nativo.
 - La versión 1 del contrato de CSS con su lint.
 
 Prueba: tres pantallas de referencia medidas contra otros runtimes de UI, y el inventario también
-escrito en Vue.
+escrito en Vue. Superada en Linux: el HUD, una lista de 500 filas y un menú en árabe y tailandés
+están medidos en [Benchmarks](./architecture/benchmarks), y `apps/inventory-vue` coincide píxel a
+píxel con el inventario en React.
+
+**Pendiente: las React DevTools standalone** (la app standalone de DevTools es una descarga
+aparte que necesita un OK) y los motores Hermes y quickjs-oxide en la
+[medición de motores](./architecture/js-engines). Pasan a O3.
 
 ## O3. API en C y hosts de ejemplo
 

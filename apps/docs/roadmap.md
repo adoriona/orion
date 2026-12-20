@@ -40,7 +40,13 @@ native viewer.
 - Version 1 of the CSS contract with its lint.
 
 Test: three reference screens measured against other UI runtimes, and the inventory also written
-in Vue.
+in Vue. Passed on Linux: the HUD, a 500-row list and an Arabic/Thai menu are measured in
+[Benchmarks](./architecture/benchmarks), and `apps/inventory-vue` matches the React inventory
+pixel for pixel.
+
+**Pending: the standalone React DevTools** (the standalone DevTools app is a separate download
+that needs an OK) and the Hermes and quickjs-oxide engines in the
+[engine measurement](./architecture/js-engines). Moved to O3.
 
 ## O3. C API and example hosts
 
