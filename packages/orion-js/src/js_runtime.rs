@@ -1,3 +1,7 @@
+use std::cell::Cell;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
 use rquickjs::context::EvalOptions;
 use rquickjs::{Context, Ctx, Function, Runtime};
 
@@ -5,6 +9,8 @@ use crate::bridge;
 use crate::error::JsError;
 use crate::host::HostLink;
 use crate::log::{LogLevel, LogSink};
+use crate::messages;
+use crate::sandbox::Limits;
 
 const MAX_TIMERS_PER_UPDATE: usize = 1000;
 const MAX_STACK_BYTES: usize = 1024 * 1024;
@@ -12,6 +18,8 @@ const MAX_STACK_BYTES: usize = 1024 * 1024;
 pub struct JsRuntime {
     runtime: Runtime,
     context: Context,
+    deadline: Rc<Cell<Option<Instant>>>,
+    call_time: Cell<Option<Duration>>,
 }
 
 fn drain(ctx: &Ctx<'_>) -> Result<(), JsError> {
@@ -35,8 +43,18 @@ impl JsRuntime {
         let plain = |e: rquickjs::Error| JsError::plain(e.to_string());
         let runtime = Runtime::new().map_err(plain)?;
         runtime.set_max_stack_size(MAX_STACK_BYTES);
+        let deadline = Rc::new(Cell::new(None::<Instant>));
+        let expired = deadline.clone();
+        runtime.set_interrupt_handler(Some(Box::new(move || {
+            expired.get().is_some_and(|at| Instant::now() >= at)
+        })));
         let context = Context::full(&runtime).map_err(plain)?;
-        let js = Self { runtime, context };
+        let js = Self {
+            runtime,
+            context,
+            deadline,
+            call_time: Cell::new(None),
+        };
         js.context.with(|ctx| install_log(&ctx, log))?;
         js.eval(bridge::PRELUDE_NAME, bridge::PRELUDE)?;
         Ok(js)
@@ -46,11 +64,35 @@ impl JsRuntime {
         self.runtime.set_memory_limit(bytes);
     }
 
+    pub fn set_limits(&self, limits: Limits) {
+        self.runtime.set_memory_limit(limits.memory_bytes);
+        self.call_time.set(Some(limits.call_time));
+    }
+
+    fn guarded<R>(&self, run: impl FnOnce() -> Result<R, JsError>) -> Result<R, JsError> {
+        let budget = self.call_time.get();
+        self.deadline.set(budget.map(|time| Instant::now() + time));
+        let result = run();
+        let expired = self.deadline.get().is_some_and(|at| Instant::now() >= at);
+        self.deadline.set(None);
+        result.map_err(|error| match budget {
+            Some(time) if expired => JsError::limit(messages::time_limit(time.as_millis())),
+            _ if error.message == messages::ENGINE_OUT_OF_MEMORY => {
+                JsError::limit(messages::OUT_OF_MEMORY)
+            }
+            _ => error,
+        })
+    }
+
     pub fn memory_used(&self) -> i64 {
         self.runtime.memory_usage().memory_used_size
     }
 
     pub fn eval(&self, name: &str, source: &str) -> Result<(), JsError> {
+        self.guarded(|| self.eval_unguarded(name, source))
+    }
+
+    fn eval_unguarded(&self, name: &str, source: &str) -> Result<(), JsError> {
         self.context.with(|ctx| {
             let mut options = EvalOptions::default();
             options.global = true;
@@ -62,6 +104,14 @@ impl JsRuntime {
     }
 
     fn call<R>(
+        &self,
+        name: &str,
+        call: impl FnOnce(Function<'_>) -> rquickjs::Result<R>,
+    ) -> Result<Option<R>, JsError> {
+        self.guarded(|| self.call_unguarded(name, call))
+    }
+
+    fn call_unguarded<R>(
         &self,
         name: &str,
         call: impl FnOnce(Function<'_>) -> rquickjs::Result<R>,

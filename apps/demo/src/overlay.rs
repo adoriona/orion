@@ -16,7 +16,7 @@ pub fn report(diagnostics: &[String]) {
     }
 }
 
-pub fn build(fonts: &[Vec<u8>], diagnostics: &[String]) -> Ui {
+pub fn build(fonts: &[std::rc::Rc<[u8]>], diagnostics: &[String]) -> Ui {
     let mut ui = Ui::new();
     for bytes in fonts {
         ui.add_font(bytes).expect(messages::BAD_FONT);

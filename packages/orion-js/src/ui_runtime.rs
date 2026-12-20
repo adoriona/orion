@@ -1,16 +1,20 @@
 use orion_core::{Ui, UiEvent};
 use serde_json::Value as Json;
 
+use crate::bridge;
 use crate::error::Error;
 use crate::host::{Command, HostLink, HostSchema};
 use crate::js_runtime::JsRuntime;
 use crate::log::LogSink;
 use crate::messages;
+use crate::sandbox::{Limits, Permissions};
 
 pub struct UiRuntime {
     pub ui: Ui,
     pub js: JsRuntime,
     host: Option<HostLink>,
+    permissions: Option<Permissions>,
+    stopped: Option<String>,
 }
 
 impl UiRuntime {
@@ -19,6 +23,8 @@ impl UiRuntime {
             ui,
             js: JsRuntime::new(log)?,
             host: None,
+            permissions: None,
+            stopped: None,
         })
     }
 
@@ -27,17 +33,47 @@ impl UiRuntime {
         if let Some(previous) = self.host.take() {
             host.calls = previous.calls;
         }
+        host.permissions = self.permissions;
         self.js.install_host(&host)?;
         self.host = Some(host);
         Ok(())
     }
 
-    pub fn load(&mut self, name: &str, source: &str) -> Result<(), Error> {
-        self.js.eval(name, source)?;
+    /// Runs the UI as untrusted code: memory and per-call time limits. Hitting one stops the
+    /// runtime for good; every later call returns `Error::Limit`.
+    pub fn set_limits(&mut self, limits: Limits) {
+        self.js.set_limits(limits);
+    }
+
+    /// Restricts what the UI may do; without this call it is trusted and may do everything. A
+    /// restricted UI also loses `eval` and the `Function` constructors.
+    pub fn set_permissions(&mut self, granted: Permissions) {
+        self.permissions = Some(granted);
         if let Some(host) = &mut self.host {
+            host.permissions = Some(granted);
             host.resend_all();
         }
-        self.flush()
+    }
+
+    pub fn permissions(&self) -> Option<Permissions> {
+        self.permissions
+    }
+
+    pub fn stopped(&self) -> Option<&str> {
+        self.stopped.as_deref()
+    }
+
+    pub fn load(&mut self, name: &str, source: &str) -> Result<(), Error> {
+        self.guard(|rt| {
+            if rt.permissions.is_some() {
+                rt.js.eval(bridge::LOCKDOWN_NAME, bridge::LOCKDOWN)?;
+            }
+            rt.js.eval(name, source)?;
+            if let Some(host) = &mut rt.host {
+                host.resend_all();
+            }
+            rt.flush()
+        })
     }
 
     pub fn set_state(&mut self, key: &str, value: Json) -> Result<(), Error> {
@@ -60,25 +96,44 @@ impl UiRuntime {
     }
 
     pub fn pointer_move(&mut self, x: f32, y: f32) -> Result<(), Error> {
-        let events = self.ui.pointer_move(x, y);
-        self.dispatch_all(&events)
+        self.guard(|rt| {
+            let events = rt.ui.pointer_move(x, y);
+            rt.dispatch_all(&events)
+        })
     }
 
     pub fn pointer_down(&mut self, x: f32, y: f32) -> Result<(), Error> {
-        let events = self.ui.pointer_down(x, y);
-        self.dispatch_all(&events)
+        self.guard(|rt| {
+            let events = rt.ui.pointer_down(x, y);
+            rt.dispatch_all(&events)
+        })
     }
 
     pub fn pointer_up(&mut self, x: f32, y: f32) -> Result<(), Error> {
-        let events = self.ui.pointer_up(x, y);
-        self.dispatch_all(&events)
+        self.guard(|rt| {
+            let events = rt.ui.pointer_up(x, y);
+            rt.dispatch_all(&events)
+        })
     }
 
     pub fn update(&mut self, now_ms: f64) -> Result<bool, Error> {
-        self.deliver()?;
-        self.js.tick(now_ms)?;
-        self.flush()?;
-        Ok(self.ui.update())
+        self.guard(|rt| {
+            rt.deliver()?;
+            rt.js.tick(now_ms)?;
+            rt.flush()?;
+            Ok(rt.ui.update())
+        })
+    }
+
+    fn guard<R>(&mut self, run: impl FnOnce(&mut Self) -> Result<R, Error>) -> Result<R, Error> {
+        if let Some(reason) = &self.stopped {
+            return Err(Error::Limit(reason.clone()));
+        }
+        let result = run(self);
+        if let Err(Error::Limit(reason)) = &result {
+            self.stopped = Some(reason.clone());
+        }
+        result
     }
 
     fn host_link(&mut self) -> Result<&mut HostLink, Error> {

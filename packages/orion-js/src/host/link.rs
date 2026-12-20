@@ -6,6 +6,7 @@ use serde_json::{Value as Json, json};
 
 use super::schema::HostSchema;
 use crate::messages;
+use crate::sandbox::{Permission, Permissions};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Command {
@@ -26,6 +27,7 @@ pub(crate) struct HostLink {
     replies: Vec<Reply>,
     pending: BTreeMap<u64, String>,
     pub(crate) calls: CallQueue,
+    pub(crate) permissions: Option<Permissions>,
 }
 
 impl HostLink {
@@ -38,6 +40,7 @@ impl HostLink {
             replies: Vec::new(),
             pending: BTreeMap::new(),
             calls: CallQueue::default(),
+            permissions: None,
         }
     }
 
@@ -89,6 +92,10 @@ impl HostLink {
             .commands
             .get(name)
             .ok_or_else(|| messages::unknown_command(name))?;
+        let needed = command.level.permission();
+        if !self.allows(needed) {
+            return Err(messages::not_permitted(name, needed.name()));
+        }
         let args: Json = serde_json::from_str(args).map_err(|e| messages::bad_args(id, e))?;
         command.args.check(&args, name)?;
         Ok(args)
@@ -107,7 +114,16 @@ impl HostLink {
         Ok(())
     }
 
+    fn allows(&self, permission: Permission) -> bool {
+        self.permissions
+            .is_none_or(|granted| granted.contains(permission))
+    }
+
     pub fn take_batch(&mut self) -> Option<String> {
+        if !self.allows(Permission::StateRead) {
+            self.changed.clear();
+            self.events.clear();
+        }
         if self.changed.is_empty() && self.events.is_empty() && self.replies.is_empty() {
             return None;
         }

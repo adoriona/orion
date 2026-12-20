@@ -8,6 +8,8 @@ use crate::messages;
 pub struct JsError {
     pub message: String,
     pub stack: Option<String>,
+    /// The UI hit its memory or time limit; the runtime refuses further work.
+    pub limit: bool,
 }
 
 impl JsError {
@@ -15,6 +17,14 @@ impl JsError {
         Self {
             message: message.into(),
             stack: None,
+            limit: false,
+        }
+    }
+
+    pub(crate) fn limit(message: impl Into<String>) -> Self {
+        Self {
+            limit: true,
+            ..Self::plain(message)
         }
     }
 
@@ -23,6 +33,7 @@ impl JsError {
             return Self {
                 message: exception.message().unwrap_or_default(),
                 stack: exception.stack(),
+                limit: false,
             };
         }
         match value.as_string() {
@@ -56,6 +67,8 @@ pub enum Error {
     Js(JsError),
     Core(orion_core::Error),
     Host(String),
+    Bundle(String),
+    Limit(String),
 }
 
 impl fmt::Display for Error {
@@ -64,6 +77,8 @@ impl fmt::Display for Error {
             Error::Js(e) => write!(f, "{}: {e}", messages::JS_PREFIX),
             Error::Core(e) => write!(f, "{}: {e}", messages::CORE_PREFIX),
             Error::Host(e) => write!(f, "{}: {e}", messages::HOST_PREFIX),
+            Error::Bundle(e) => write!(f, "{}: {e}", messages::BUNDLE_PREFIX),
+            Error::Limit(e) => write!(f, "{}: {e}", messages::LIMIT_PREFIX),
         }
     }
 }
@@ -72,7 +87,11 @@ impl std::error::Error for Error {}
 
 impl From<JsError> for Error {
     fn from(e: JsError) -> Self {
-        Error::Js(e)
+        if e.limit {
+            Error::Limit(e.message)
+        } else {
+            Error::Js(e)
+        }
     }
 }
 

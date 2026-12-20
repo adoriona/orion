@@ -10,9 +10,16 @@ interface AssetEmitter {
   emitFile(file: { type: "asset"; fileName: string; source: string | Uint8Array }): string;
 }
 
+export interface BundleManifest {
+  fonts: string[];
+  contract: number;
+  permissions?: string[];
+  hostApi?: string;
+}
+
 export function emitBundleAssets(
   emitter: AssetEmitter,
-  { fonts, contract }: { fonts: string[]; contract: number },
+  { fonts, contract, permissions, hostApi }: BundleManifest,
   root: string,
   diagnostics: string[],
 ): void {
@@ -26,6 +33,8 @@ export function emitBundleAssets(
     entry: APP_FILE,
     contract,
     fonts: files,
+    ...(permissions && { permissions }),
+    ...(hostApi && { host: hostApi }),
     ...(diagnostics.length > 0 && { diagnostics }),
   };
   const source = JSON.stringify(manifest, null, 2) + "\n";

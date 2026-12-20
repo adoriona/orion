@@ -8,3 +8,5 @@ pub const PRELUDE_NAME: &str = "orion:prelude";
 pub const PRELUDE: &str = include_str!("prelude.js");
 pub const HOST_COMMAND: &str = "__orionHostCommand";
 pub const HOST_DELIVER: &str = "__orionHostDeliver";
+pub const LOCKDOWN_NAME: &str = "orion:lockdown";
+pub const LOCKDOWN: &str = include_str!("lockdown.js");

@@ -7,12 +7,7 @@ pub const BAD_SIZE: &str = "--size WxH";
 pub const BAD_EXPECT: &str = "--expect CLASS=TEXT";
 pub const BAD_SCROLL: &str = "--scroll PX";
 
-pub const NO_MANIFEST: &str = "orion.json in the build folder";
-pub const BAD_MANIFEST: &str = "a valid orion.json";
-pub const NO_FONT: &str = "a font listed in orion.json";
 pub const BAD_FONT: &str = "a font the core can read";
-pub const NO_BUNDLE: &str = "the bundle listed in orion.json";
-pub const NO_RUNTIME: &str = "a JavaScript runtime";
 
 pub const NO_ADAPTER: &str = "a GPU adapter";
 pub const NO_DEVICE: &str = "a GPU device";
@@ -87,10 +82,6 @@ pub fn error_expectation_met(text: &str) -> String {
 
 pub fn error_expectation_failed(text: &str) -> String {
     format!("expected a CSS error mentioning {text:?}")
-}
-
-pub fn newer_contract(wanted: u64, supported: u32) -> String {
-    format!("the UI needs CSS contract {wanted}, this runtime supports up to {supported}")
 }
 
 pub fn no_golden(path: &Path) -> String {

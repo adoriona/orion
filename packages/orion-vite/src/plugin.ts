@@ -17,7 +17,9 @@ import {
   DEFAULT_MOCKS,
   DEFAULT_PREVIEW,
   type OrionOptions,
+  PERMISSIONS,
 } from "./options.ts";
+import { unknownPermission } from "./messages.ts";
 import { previewMiddleware } from "./preview-server.ts";
 
 import { CONTRACT_VERSION } from "./css/contract.ts";
@@ -28,6 +30,9 @@ export default function orion(options: OrionOptions = {}): Plugin {
   const entry = options.entry ?? DEFAULT_ENTRY;
   const fonts = options.fonts ?? [];
   const contract = options.contract ?? CONTRACT_VERSION;
+  const { permissions, hostApi } = options;
+  const unknown = permissions?.find((name) => !PERMISSIONS.includes(name));
+  if (unknown) throw new Error(unknownPermission(unknown, PERMISSIONS));
   const host: HostFiles = {
     schema: options.host,
     mocks: options.mocks ?? DEFAULT_MOCKS,
@@ -71,7 +76,12 @@ export default function orion(options: OrionOptions = {}): Plugin {
       server.middlewares.use(previewMiddleware(server, page, root));
     },
     generateBundle() {
-      emitBundleAssets(this, { fonts, contract }, root(), reportedDiagnostics(cssErrors));
+      emitBundleAssets(
+        this,
+        { fonts, contract, permissions, hostApi },
+        root(),
+        reportedDiagnostics(cssErrors),
+      );
     },
   };
 }

@@ -1,5 +1,8 @@
 export type PreviewMode = "wasm" | "dom";
 
+export const PERMISSIONS = ["state:read", "command:ui", "command:gameplay"] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+
 export interface OrionOptions {
   /** The UI entry module, relative to the Vite root. */
   entry?: string;
@@ -15,6 +18,10 @@ export interface OrionOptions {
   preview?: PreviewMode;
   /** The CSS contract version the UI targets; properties added in later versions are lint errors. */
   contract?: number;
+  /** What a community UI asks the host for; the host grants all or part of it. */
+  permissions?: Permission[];
+  /** The host API range the UI is built against, like `^1.2.0`; the host checks it on load. */
+  hostApi?: string;
 }
 
 export const DEFAULT_ENTRY = "src/main.tsx";

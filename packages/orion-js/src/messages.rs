@@ -3,6 +3,8 @@ use std::fmt::{Debug, Display};
 pub const JS_PREFIX: &str = "js";
 pub const CORE_PREFIX: &str = "core";
 pub const HOST_PREFIX: &str = "host";
+pub const BUNDLE_PREFIX: &str = "bundle";
+pub const LIMIT_PREFIX: &str = "limit";
 pub const NO_HOST: &str = "no host schema is set (UiRuntime::set_host)";
 
 pub fn thrown_value(value: impl Debug) -> String {
@@ -55,3 +57,46 @@ pub fn bad_args(id: u64, error: impl Display) -> String {
 pub fn unknown_reply(id: u64) -> String {
     format!("reply to command {id}, which is not pending")
 }
+
+pub fn unreadable(path: &std::path::Path, error: impl Display) -> String {
+    format!("cannot read {}: {error}", path.display())
+}
+
+pub fn bad_manifest(error: impl Display) -> String {
+    format!("orion.json is not valid JSON: {error}")
+}
+
+pub fn newer_contract(wanted: u64, supported: u32) -> String {
+    format!("the UI needs CSS contract {wanted}, this runtime supports up to {supported}")
+}
+
+pub fn bad_version(text: &str) -> String {
+    format!("{text:?} is not a MAJOR.MINOR.PATCH version")
+}
+
+pub fn host_api_mismatch(wanted: &str, found: impl Display) -> String {
+    format!("the UI needs host API {wanted}, the host provides {found}")
+}
+
+pub fn host_api_missing(wanted: &str) -> String {
+    format!("the UI needs host API {wanted}, the host schema has no \"api\" version")
+}
+
+pub fn unknown_permission(name: &str) -> String {
+    format!("unknown permission {name:?}")
+}
+
+pub fn unknown_level(command: &str, level: &str) -> String {
+    format!("{command}: unknown command level {level:?}, use \"ui\" or \"gameplay\"")
+}
+
+pub fn not_permitted(command: &str, permission: &str) -> String {
+    format!("{command} needs the {permission} permission")
+}
+
+pub fn time_limit(ms: u128) -> String {
+    format!("the UI ran longer than its {ms} ms limit and was stopped")
+}
+
+pub const OUT_OF_MEMORY: &str = "the UI ran out of its memory limit and was stopped";
+pub const ENGINE_OUT_OF_MEMORY: &str = "out of memory";

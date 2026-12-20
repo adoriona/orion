@@ -2,15 +2,11 @@ use std::path::Path;
 use std::rc::Rc;
 
 use orion_core::Ui;
-use orion_js::{LogLevel, UiRuntime};
-use serde_json::Value as Json;
+use orion_js::{Bundle as BundleFiles, LogLevel, UiRuntime};
 
 use crate::messages;
 use crate::overlay;
 use crate::sample_host::SampleHost;
-
-const MANIFEST: &str = "orion.json";
-const DEFAULT_ENTRY: &str = "app.js";
 
 pub struct Bundle {
     pub runtime: UiRuntime,
@@ -41,38 +37,18 @@ impl Bundle {
 }
 
 pub fn load(dist: &Path, width: f32, height: f32, scale: f32) -> Bundle {
-    let manifest_text = std::fs::read_to_string(dist.join(MANIFEST)).expect(messages::NO_MANIFEST);
-    let manifest: Json = serde_json::from_str(&manifest_text).expect(messages::BAD_MANIFEST);
-    let contract = manifest["contract"].as_u64().unwrap_or_default();
-    assert!(
-        contract <= u64::from(orion_core::CSS_CONTRACT),
-        "{}",
-        messages::newer_contract(contract, orion_core::CSS_CONTRACT)
-    );
-    let fonts: Vec<Vec<u8>> = manifest["fonts"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .map(|font| std::fs::read(dist.join(font.as_str().unwrap_or_default())))
-        .collect::<Result<_, _>>()
-        .expect(messages::NO_FONT);
-    let diagnostics = diagnostic_lines(&manifest);
-    let mut ui = Ui::new();
-    for bytes in &fonts {
-        ui.add_font(bytes).expect(messages::BAD_FONT);
-    }
+    let files = BundleFiles::read(dist).unwrap_or_else(|e| panic!("{e}"));
     let log =
         Rc::new(|level: LogLevel, message: &str| eprintln!("{}", messages::js_log(level, message)));
-    let mut runtime = UiRuntime::new(ui, log).expect(messages::NO_RUNTIME);
+    let mut runtime = files.runtime(log).unwrap_or_else(|e| panic!("{e}"));
     let host = SampleHost::install(&mut runtime).unwrap_or_else(|e| panic!("{e}"));
-    let entry = manifest["entry"].as_str().unwrap_or(DEFAULT_ENTRY);
-    let source = std::fs::read_to_string(dist.join(entry)).expect(messages::NO_BUNDLE);
     runtime
-        .load(entry, &source)
+        .load(&files.entry, &files.source)
         .unwrap_or_else(|e| panic!("{e}"));
+    let diagnostics = files.diagnostics;
     let overlay = (!diagnostics.is_empty()).then(|| {
         overlay::report(&diagnostics);
-        overlay::build(&fonts, &diagnostics)
+        overlay::build(&files.fonts, &diagnostics)
     });
     let mut bundle = Bundle {
         runtime,
@@ -82,15 +58,4 @@ pub fn load(dist: &Path, width: f32, height: f32, scale: f32) -> Bundle {
     };
     bundle.set_viewport(width, height, scale);
     bundle
-}
-
-fn diagnostic_lines(manifest: &Json) -> Vec<String> {
-    manifest["diagnostics"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(Json::as_str)
-        .flat_map(str::lines)
-        .map(str::to_owned)
-        .collect()
 }
