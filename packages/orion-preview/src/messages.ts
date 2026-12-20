@@ -10,6 +10,9 @@ export const batchRejected = (error: unknown): string =>
 
 export const cssLintFailed = (details: string): string => `Orion CSS lint failed:\n${details}`;
 
+export const imageFailed = (src: string, error: unknown): string =>
+  `${LOG_PREFIX} image ${JSON.stringify(src)} failed: ${errorText(error)}`;
+
 export const previewRunning = (backend: string): string =>
   `${LOG_PREFIX} preview running on ${backend}`;
 

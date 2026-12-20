@@ -2,6 +2,7 @@ mod animate;
 mod dom;
 mod error;
 mod focus;
+mod images;
 mod input;
 mod layout;
 mod messages;
@@ -14,6 +15,7 @@ mod touch;
 pub use dom::NodeId;
 pub use error::Error;
 pub use focus::Action;
+pub use images::{ImageId, ImageUpload};
 pub use input::{EventKind, UiEvent};
 pub use paint::{DisplayList, DrawItem, GlyphKey, GlyphUpload};
 pub use style::{CSS_CONTRACT, StyleSheet};
@@ -64,6 +66,7 @@ pub struct Ui {
     pending: Vec<UiEvent>,
     touch: touch::TouchState,
     motion: animate::Motion,
+    images: images::Images,
 }
 
 impl Default for Ui {
@@ -94,6 +97,7 @@ impl Ui {
             pending: Vec::new(),
             touch: touch::TouchState::default(),
             motion: animate::Motion::default(),
+            images: images::Images::default(),
         }
     }
 
@@ -219,6 +223,7 @@ impl Ui {
         if self.dirty.paint {
             paint::build(
                 &self.doc,
+                &self.images,
                 &self.layout,
                 &mut self.fonts,
                 self.viewport,
@@ -239,7 +244,7 @@ impl Ui {
         }
         if self.dirty.layout {
             self.layout
-                .compute(&mut self.doc, &mut self.fonts, self.viewport);
+                .compute(&mut self.doc, &mut self.fonts, &self.images, self.viewport);
             self.dirty.layout = false;
             self.dirty.paint = true;
         }

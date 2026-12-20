@@ -23,7 +23,7 @@
 
 #define ORION_ACTION_CANCEL 7
 
-#define ORION_ABI_VERSION 1
+#define ORION_ABI_VERSION 2
 
 #define ORION_PERMISSION_STATE_READ (1 << 0)
 
@@ -49,6 +49,7 @@ typedef enum {
 typedef enum {
   ORION_DRAW_KIND_RECT = 0,
   ORION_DRAW_KIND_GLYPH = 1,
+  ORION_DRAW_KIND_IMAGE = 2,
 } OrionDrawKind;
 
 typedef struct OrionRuntime OrionRuntime;
@@ -93,6 +94,7 @@ typedef struct {
   float border_width;
   float border_color[4];
   OrionGlyphKey glyph;
+  uint32_t image;
 } OrionDrawItem;
 
 typedef struct {
@@ -101,6 +103,13 @@ typedef struct {
   uint32_t height;
   const uint8_t *alpha;
 } OrionGlyphUpload;
+
+typedef struct {
+  uint32_t id;
+  uint32_t width;
+  uint32_t height;
+  const uint8_t *rgba;
+} OrionImageUpload;
 
 #ifdef __cplusplus
 extern "C" {
@@ -231,6 +240,20 @@ bool orion_animating(const OrionRuntime *runtime);
 // `runtime` must be a live runtime.
 OrionStatus orion_set_reduced_motion(OrionRuntime *runtime, bool reduced);
 
+// The picture behind `<img src="src">`: `rgba` holds `width * height * 4` bytes, rows top to
+// bottom, straight alpha. A null `rgba` registers only the size, for a texture the host draws
+// itself (`host:` names); its draw items carry the id written to `id` (when `id` is not null).
+//
+// # Safety
+// `runtime` must be a live runtime; `src` NUL-terminated UTF-8; `rgba` null or readable for
+// `width * height * 4` bytes; `id` null or writable.
+OrionStatus orion_set_image(OrionRuntime *runtime,
+                            const char *src,
+                            uint32_t width,
+                            uint32_t height,
+                            const uint8_t *rgba,
+                            uint32_t *id);
+
 // The current display list, valid until the next call to this function or `orion_update`.
 //
 // # Safety
@@ -246,6 +269,14 @@ const OrionDrawItem *orion_display_list(OrionRuntime *runtime,
 // # Safety
 // `runtime` must be a live runtime; `count` writable.
 const OrionGlyphUpload *orion_take_glyph_uploads(OrionRuntime *runtime, size_t *count);
+
+// Pictures for `ORION_DRAW_KIND_IMAGE` items (RGBA8, premultiplied alpha, `width * height * 4`
+// bytes) the host has not seen yet; valid until the next call to this function. Items whose image
+// never shows up here are host textures registered with `orion_set_image` and no pixels.
+//
+// # Safety
+// `runtime` must be a live runtime; `count` writable.
+const OrionImageUpload *orion_take_image_uploads(OrionRuntime *runtime, size_t *count);
 
 // Text of the first element with `class`, for tests and tools; valid until the next call.
 //

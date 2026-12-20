@@ -9,7 +9,37 @@ export type CoreValue =
   | { kind: "px" | "pct" | "em" | "number"; amount: number }
   | { kind: "auto" }
   | { kind: "keyword"; keyword: string }
-  | { kind: "color"; rgba: number[] };
+  | { kind: "color"; rgba: number[] }
+  | { kind: "text"; text: string };
+
+const LIST_SEPARATOR = ", ";
+const UNIT_SUFFIX = { px: "px", pct: "%", em: "em", number: "" } as const;
+
+/** CSS text of a list, time, easing or translate value; the browser animates it in DOM mode. */
+function motionText(value: CoreValue): string {
+  if (value.kind === "text") return value.text;
+  if (value.kind in UNIT_SUFFIX && "amount" in value)
+    return `${value.amount}${UNIT_SUFFIX[value.kind]}`;
+  return keywordOf(value);
+}
+
+const text = (items: unknown[], property: string): string[] =>
+  items.map((item) => motionText(parseCoreValue(item, property)));
+
+function parseMotion(map: Record<string, unknown>, property: string): CoreValue | undefined {
+  if (Array.isArray(map.list))
+    return { kind: "text", text: text(map.list, property).join(LIST_SEPARATOR) };
+  if (typeof map.ms === "number") return { kind: "text", text: `${map.ms}ms` };
+  if (Array.isArray(map.bezier))
+    return { kind: "text", text: `cubic-bezier(${map.bezier.join(LIST_SEPARATOR)})` };
+  if (Array.isArray(map.translate)) {
+    return {
+      kind: "text",
+      text: `translate(${text(map.translate, property).join(LIST_SEPARATOR)})`,
+    };
+  }
+  return undefined;
+}
 
 function parseColor(channels: unknown[]): CoreValue {
   const rgba = OPAQUE_BLACK.map((fallback, i) => {
@@ -21,6 +51,8 @@ function parseColor(channels: unknown[]): CoreValue {
 
 function parseObject(map: Record<string, unknown>, property: string): CoreValue {
   if (Array.isArray(map.color)) return parseColor(map.color);
+  const motion = parseMotion(map, property);
+  if (motion) return motion;
   const unit = LENGTH_UNITS.find((key) => typeof map[key] === "number");
   if (!unit) throw new Error(badValue(property));
   return { kind: unit, amount: map[unit] as number };
@@ -33,6 +65,9 @@ export function parseCoreValue(json: unknown, property: string): CoreValue {
   if (isObject(json)) return parseObject(json, property);
   throw new Error(badValue(property));
 }
+
+export const textOf = (value: CoreValue): string | undefined =>
+  value.kind === "text" ? value.text : keywordOf(value) || undefined;
 
 export function keywordOf(value: CoreValue): string {
   if (value.kind === "keyword") return value.keyword;

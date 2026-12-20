@@ -26,6 +26,15 @@ test("compiled selectors turn back into CSS selectors", () => {
   assert.equal(selector([{ classes: [""] }]), ":not(*)");
 });
 
+test("focus states and motion values reach the browser as CSS", () => {
+  assert.equal(selector([{ classes: ["item"], pseudo: ["focus-visible"] }]), ".item:focus-visible");
+  assert.equal(css("motion", { list: ["border-color", "transform"] }), "border-color, transform");
+  assert.equal(css("motion", { list: [{ ms: 150 }, { ms: 0 }] }), "150ms, 0ms");
+  assert.equal(css("motion", { bezier: [0, 0, 0.58, 1] }), "cubic-bezier(0, 0, 0.58, 1)");
+  assert.equal(css("motion", { translate: [{ px: 0 }, { pct: -50 }] }), "translate(0px, -50%)");
+  assert.equal(css("motion", "none"), "none");
+});
+
 test("identifiers are escaped like CSS.escape", () => {
   assert.equal(escapeIdent("a:b"), "a\\:b");
   assert.equal(escapeIdent("1st"), "\\31 st");
@@ -113,7 +122,7 @@ test("bad tables fail with the core's messages", () => {
     /bad value for width/,
   );
   assert.throws(
-    () => parseStyleTable({ version: 0, rules: [{ selector: [{ pseudo: ["focus"] }] }] }),
-    /unsupported pseudo-class Some\("focus"\)/,
+    () => parseStyleTable({ version: 0, rules: [{ selector: [{ pseudo: ["visited"] }] }] }),
+    /unsupported pseudo-class Some\("visited"\)/,
   );
 });

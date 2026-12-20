@@ -1665,6 +1665,7 @@ name = "orion-js"
 version = "0.0.1"
 dependencies = [
  "orion-core",
+ "png",
  "rquickjs",
  "serde_json",
 ]

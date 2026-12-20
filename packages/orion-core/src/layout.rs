@@ -3,13 +3,17 @@ use taffy::prelude::*;
 
 use crate::Viewport;
 use crate::dom::{Document, NodeKey, NodeKind};
+use crate::images::{self, Images};
 use crate::text::{Fonts, TextStyle};
 
 #[derive(Clone, Copy)]
-pub(crate) struct TextLeaf(pub NodeKey);
+pub(crate) enum Leaf {
+    Text(NodeKey),
+    Image(NodeKey),
+}
 
 pub(crate) struct Layout {
-    tree: TaffyTree<TextLeaf>,
+    tree: TaffyTree<Leaf>,
     anonymous: SecondaryMap<NodeKey, taffy::NodeId>,
 }
 
@@ -56,7 +60,13 @@ impl Layout {
         }
     }
 
-    pub fn compute(&mut self, doc: &mut Document, fonts: &mut Fonts, viewport: Viewport) {
+    pub fn compute(
+        &mut self,
+        doc: &mut Document,
+        fonts: &mut Fonts,
+        images: &Images,
+        viewport: Viewport,
+    ) {
         let order = doc.preorder();
         for &key in &order {
             self.attach(doc, key);
@@ -81,8 +91,12 @@ impl Layout {
                         style,
                         |_, _| 0.0,
                         |known, available| {
-                            let Some(TextLeaf(key)) = leaf.map(|l| *l) else {
-                                return Size::ZERO;
+                            let key = match leaf.map(|l| *l) {
+                                Some(Leaf::Text(key)) => key,
+                                Some(Leaf::Image(key)) => {
+                                    return image_size(doc_ref, images, key, known, available);
+                                }
+                                None => return Size::ZERO,
                             };
                             let node = doc_ref.get(key);
                             let max_width = known.width.or(match available.width {
@@ -119,10 +133,12 @@ impl Layout {
                     .collect()
             };
             let _ = self.tree.set_children(id, &children);
-            let measured = matches!(node.kind, NodeKind::Text(_));
-            let _ = self
-                .tree
-                .set_node_context(id, measured.then_some(TextLeaf(key)));
+            let leaf = match node.kind {
+                NodeKind::Text(_) => Some(Leaf::Text(key)),
+                NodeKind::Element(_) if images::is_image(doc, key) => Some(Leaf::Image(key)),
+                NodeKind::Element(_) => None,
+            };
+            let _ = self.tree.set_node_context(id, leaf);
         }
         if flags.text || flags.layout_style {
             let _ = self.tree.mark_dirty(id);
@@ -145,13 +161,31 @@ impl Layout {
                 anon
             }
         };
-        let _ = self.tree.set_node_context(anon, Some(TextLeaf(key)));
+        let _ = self.tree.set_node_context(anon, Some(Leaf::Text(key)));
         anon
     }
 
     pub fn local_box(&self, doc: &Document, key: NodeKey) -> [f32; 4] {
         match doc.get(key).layout.and_then(|id| self.tree.layout(id).ok()) {
             Some(l) => [l.location.x, l.location.y, l.size.width, l.size.height],
+            None => [0.0; 4],
+        }
+    }
+
+    pub fn content_box(&self, doc: &Document, key: NodeKey) -> [f32; 4] {
+        match doc.get(key).layout.and_then(|id| self.tree.layout(id).ok()) {
+            Some(l) => {
+                let left = l.padding.left + l.border.left;
+                let top = l.padding.top + l.border.top;
+                let right = l.padding.right + l.border.right;
+                let bottom = l.padding.bottom + l.border.bottom;
+                [
+                    left,
+                    top,
+                    (l.size.width - left - right).max(0.0),
+                    (l.size.height - top - bottom).max(0.0),
+                ]
+            }
             None => [0.0; 4],
         }
     }
@@ -209,5 +243,40 @@ impl Layout {
                     .max(l.border.bottom)
             })
             .unwrap_or(0.0)
+    }
+}
+
+// `known` is the border box; when it is set, `available` holds the matching content size.
+fn image_size(
+    doc: &Document,
+    images: &Images,
+    key: NodeKey,
+    known: Size<Option<f32>>,
+    available: Size<AvailableSpace>,
+) -> Size<f32> {
+    let [width, height] = images::src(doc, key)
+        .and_then(|src| images.size(src))
+        .unwrap_or([0.0, 0.0]);
+    let ratio = if width > 0.0 { height / width } else { 0.0 };
+    let content = |known: Option<f32>, available: AvailableSpace| {
+        known.and(available.into_option()).or(known)
+    };
+    match (
+        content(known.width, available.width),
+        content(known.height, available.height),
+    ) {
+        (Some(w), Some(h)) => Size {
+            width: w,
+            height: h,
+        },
+        (Some(w), None) => Size {
+            width: w,
+            height: w * ratio,
+        },
+        (None, Some(h)) if ratio > 0.0 => Size {
+            width: h / ratio,
+            height: h,
+        },
+        _ => Size { width, height },
     }
 }

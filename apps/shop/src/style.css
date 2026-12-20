@@ -27,12 +27,23 @@
   font-size: 26px;
 }
 
-.coins {
+.purse {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 4px 12px;
-  color: #ffd76a;
-  font-size: 20px;
   background-color: #2b2a22;
   border-radius: 10px;
+}
+
+.coin {
+  width: 20px;
+  height: 20px;
+}
+
+.coins {
+  color: #ffd76a;
+  font-size: 20px;
 }
 
 .list {

@@ -64,3 +64,7 @@ pub fn unsupported_property(name: &str) -> String {
 pub fn bad_value(property: &str) -> String {
     format!("bad value for {property}")
 }
+
+pub fn image_size(src: &str, found: usize, expected: usize) -> String {
+    format!("image {src:?} has {found} bytes of pixels; width x height x 4 is {expected}")
+}

@@ -4,6 +4,7 @@ use serde_json::Value as Json;
 use crate::bridge;
 use crate::error::Error;
 use crate::host::{Command, HostLink, HostSchema};
+use crate::images::ImageLoader;
 use crate::js_runtime::JsRuntime;
 use crate::log::LogSink;
 use crate::messages;
@@ -16,18 +17,27 @@ pub struct UiRuntime {
     permissions: Option<Permissions>,
     stopped: Option<String>,
     last_update_ms: Option<f64>,
+    images: ImageLoader,
+    log: LogSink,
 }
 
 impl UiRuntime {
     pub fn new(ui: Ui, log: LogSink) -> Result<Self, Error> {
         Ok(Self {
             ui,
-            js: JsRuntime::new(log)?,
+            js: JsRuntime::new(log.clone())?,
             host: None,
             permissions: None,
             stopped: None,
             last_update_ms: None,
+            images: ImageLoader::default(),
+            log,
         })
+    }
+
+    /// `<img src>` paths are read from this folder (PNG only, never outside it).
+    pub fn set_image_folder(&mut self, folder: &std::path::Path) {
+        self.images.set_root(folder);
     }
 
     pub fn set_host(&mut self, schema: HostSchema) -> Result<(), Error> {
@@ -74,7 +84,7 @@ impl UiRuntime {
             if let Some(host) = &mut rt.host {
                 host.resend_all();
             }
-            rt.flush()
+            rt.apply_ops()
         })
     }
 
@@ -154,7 +164,7 @@ impl UiRuntime {
         self.guard(|rt| {
             rt.deliver()?;
             rt.js.tick(now_ms)?;
-            rt.flush()?;
+            rt.apply_ops()?;
             let events = rt.ui.take_events();
             rt.dispatch_all(&events)?;
             let dt = rt
@@ -196,10 +206,12 @@ impl UiRuntime {
         Ok(())
     }
 
-    fn flush(&mut self) -> Result<(), Error> {
-        if let Some(ops) = self.js.take_ops()? {
-            self.ui.apply_ops(&ops)?;
-        }
+    fn apply_ops(&mut self) -> Result<(), Error> {
+        let Some(ops) = self.js.take_ops()? else {
+            return Ok(());
+        };
+        self.ui.apply_ops(&ops)?;
+        self.images.load_missing(&mut self.ui, &self.log);
         Ok(())
     }
 

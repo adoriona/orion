@@ -1,5 +1,9 @@
 #include "shop_host.hpp"
 
+#include <array>
+#include <cmath>
+#include <cstdint>
+
 #include "json.hpp"
 #include "messages.hpp"
 
@@ -11,6 +15,31 @@ constexpr const char* kItems = "shop.items";
 constexpr const char* kRestocked = "shop.restocked";
 constexpr const char* kBuy = "shop.buy";
 constexpr const char* kId = "id";
+constexpr const char* kCoinTexture = "host:coin";
+constexpr std::uint32_t kCoinSize = 16;
+constexpr float kCoinRim = 6.0f;
+constexpr float kCoinShine[2] = {3.0f, 5.0f};
+constexpr std::array<std::uint8_t, 4> kRim = {168, 116, 26, 255};
+constexpr std::array<std::uint8_t, 4> kGold = {242, 193, 78, 255};
+constexpr std::array<std::uint8_t, 4> kShine = {255, 241, 176, 255};
+constexpr std::array<std::uint8_t, 4> kClear = {0, 0, 0, 0};
+
+// The game's own texture for `<img src="host:coin">`: a gold disc with a rim and a shine.
+std::vector<std::uint8_t> coin_pixels() {
+  std::vector<std::uint8_t> pixels;
+  float half = kCoinSize * 0.5f;
+  for (std::uint32_t y = 0; y < kCoinSize; ++y) {
+    for (std::uint32_t x = 0; x < kCoinSize; ++x) {
+      float dx = x + 0.5f - half;
+      float dy = y + 0.5f - half;
+      float d = std::hypot(dx, dy);
+      bool shine = dx < 0 && dy < 0 && d > kCoinShine[0] && d < kCoinShine[1];
+      const auto& color = d > half ? kClear : d > kCoinRim ? kRim : shine ? kShine : kGold;
+      pixels.insert(pixels.end(), color.begin(), color.end());
+    }
+  }
+  return pixels;
+}
 
 }  // namespace
 
@@ -22,6 +51,11 @@ ShopHost::ShopHost(orion::Runtime& runtime)
 void ShopHost::publish() {
   runtime_.set_state(kCoins, std::to_string(coins_));
   runtime_.set_state(kItems, items_json());
+}
+
+void ShopHost::register_textures() {
+  std::vector<std::uint8_t> coin = coin_pixels();
+  runtime_.set_image(kCoinTexture, kCoinSize, kCoinSize, coin.data());
 }
 
 void ShopHost::handle_commands() {

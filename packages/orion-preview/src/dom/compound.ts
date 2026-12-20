@@ -1,10 +1,25 @@
 import { unsupportedPseudo } from "../messages.ts";
 import { field, listOrEmpty, textOrNone } from "./json-fields.ts";
 
-export const PSEUDO_CLASSES = ["hover", "active", "first-child", "last-child"] as const;
+export const PSEUDO_CLASSES = [
+  "hover",
+  "active",
+  "first-child",
+  "last-child",
+  "focus",
+  "focus-visible",
+  "focus-within",
+  "disabled",
+] as const;
 export type PseudoClass = (typeof PSEUDO_CLASSES)[number];
 
-const POINTER_PSEUDO_CLASSES: ReadonlySet<PseudoClass> = new Set(["hover", "active"]);
+const POINTER_PSEUDO_CLASSES: ReadonlySet<PseudoClass> = new Set([
+  "hover",
+  "active",
+  "focus",
+  "focus-visible",
+  "focus-within",
+]);
 const CHILD_COMBINATOR = "child";
 const ID_WEIGHT = 10_000;
 const CLASS_WEIGHT = 100;

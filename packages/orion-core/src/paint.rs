@@ -2,6 +2,7 @@ use taffy::{Display, Overflow};
 
 use crate::Viewport;
 use crate::dom::{Document, NodeKey, NodeKind};
+use crate::images::{self, ImageId, Images};
 use crate::layout::{Layout, is_text_run, text_style};
 use crate::style::{ComputedStyle, TextAlign};
 use crate::text::Direction;
@@ -38,6 +39,13 @@ pub enum DrawItem {
         color: [f32; 4],
         clip: [f32; 4],
     },
+    Image {
+        rect: [f32; 4],
+        image: ImageId,
+        opacity: f32,
+        radius: f32,
+        clip: [f32; 4],
+    },
 }
 
 #[derive(Debug, Clone, Default)]
@@ -66,6 +74,7 @@ fn faded(mut c: [f32; 4], opacity: f32) -> [f32; 4] {
 
 struct Painter<'a> {
     doc: &'a Document,
+    images: &'a Images,
     layout: &'a Layout,
     fonts: &'a mut Fonts,
     scale: f32,
@@ -96,6 +105,7 @@ fn visible(rect: [f32; 4], clip: [f32; 4]) -> bool {
 
 pub(crate) fn build(
     doc: &Document,
+    images: &Images,
     layout: &Layout,
     fonts: &mut Fonts,
     viewport: Viewport,
@@ -111,6 +121,7 @@ pub(crate) fn build(
     };
     let mut painter = Painter {
         doc,
+        images,
         layout,
         fonts,
         scale: viewport.scale,
@@ -140,6 +151,7 @@ impl Painter<'_> {
         let is_text = matches!(node.kind, NodeKind::Text(_));
         if !is_text && visible(phys, frame.clip) {
             self.background(key, phys, frame);
+            self.image(key, [x, y], frame);
         }
         if is_text || is_text_run(self.doc, key) {
             self.text(key, frame);
@@ -184,6 +196,27 @@ impl Painter<'_> {
                 clip: frame.clip,
             });
         }
+    }
+
+    fn image(&mut self, key: NodeKey, origin: [f32; 2], frame: Frame) {
+        let Some(image) = images::src(self.doc, key).and_then(|src| self.images.id(src)) else {
+            return;
+        };
+        let content = self.layout.content_box(self.doc, key);
+        let scale = self.scale;
+        let rect = [
+            (origin[0] + content[0]) * scale,
+            (origin[1] + content[1]) * scale,
+            content[2] * scale,
+            content[3] * scale,
+        ];
+        self.out.items.push(DrawItem::Image {
+            rect,
+            image,
+            opacity: frame.opacity,
+            radius: self.doc.get(key).style.border_radius * scale,
+            clip: frame.clip,
+        });
     }
 
     fn text(&mut self, key: NodeKey, frame: Frame) {

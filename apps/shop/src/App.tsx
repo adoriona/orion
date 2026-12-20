@@ -4,6 +4,9 @@ import { ItemRow } from "./ItemRow";
 import { NO_ITEMS, bought, restocked } from "./messages";
 import "./style.css";
 
+/** Drawn by the game: hosts register it with set_image. */
+const COIN_TEXTURE = "host:coin";
+
 export function App() {
   const coins = useHostState("shop.coins") ?? 0;
   const items = useHostState("shop.items") ?? [];
@@ -19,7 +22,10 @@ export function App() {
     <div className="shop">
       <div className="header">
         <span className="title">Shop</span>
-        <span className="coins">{coins}</span>
+        <span className="purse">
+          <img className="coin" src={COIN_TEXTURE} />
+          <span className="coins">{coins}</span>
+        </span>
       </div>
       <div className="list">
         {items.length === 0 ? <span className="empty">{NO_ITEMS}</span> : null}

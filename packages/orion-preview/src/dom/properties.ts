@@ -8,7 +8,8 @@ export type ValueKind =
   | "opacity"
   | "color"
   | "fontSize"
-  | "lineHeight";
+  | "lineHeight"
+  | "motion";
 
 type Entry = [string, ValueKind];
 
@@ -43,6 +44,11 @@ export const PROPERTY_KINDS: ReadonlyMap<string, ValueKind> = new Map<string, Va
   ["opacity", "opacity"],
   ["row-gap", "lengthPercentage"],
   ["column-gap", "lengthPercentage"],
+  ["transition-property", "motion"],
+  ["transition-duration", "motion"],
+  ["transition-timing-function", "motion"],
+  ["transition-delay", "motion"],
+  ["transform", "motion"],
   ...each(SIDES, (side) => `margin-${side}`, "lengthPercentageAuto"),
   ...each(SIDES, (side) => `padding-${side}`, "lengthPercentage"),
   ...each(SIDES, (side) => `border-${side}-width`, "lengthPercentage"),

@@ -163,6 +163,20 @@ class Runtime {
     return {uploads, count};
   }
 
+  Span<OrionImageUpload> take_image_uploads() {
+    std::size_t count = 0;
+    const OrionImageUpload* uploads = orion_take_image_uploads(get(), &count);
+    return {uploads, count};
+  }
+
+  // rgba: width * height * 4 straight-alpha bytes, or null for a texture the host draws itself.
+  std::uint32_t set_image(std::string_view src, std::uint32_t width, std::uint32_t height,
+                          const std::uint8_t* rgba) {
+    std::uint32_t id = 0;
+    check(orion_set_image(get(), std::string(src).c_str(), width, height, rgba, &id));
+    return id;
+  }
+
   std::optional<std::string> text_by_class(std::string_view class_name) {
     const char* text = orion_text_by_class(get(), std::string(class_name).c_str());
     if (!text) return std::nullopt;

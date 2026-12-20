@@ -2,7 +2,7 @@ use std::ffi::{CStr, CString, c_char, c_void};
 use std::path::Path;
 use std::rc::Rc;
 
-use orion_core::GlyphUpload;
+use orion_core::{GlyphUpload, ImageUpload};
 use std::time::Duration;
 
 use orion_js::{Bundle, HostSchema, Limits, LogLevel, Permissions, UiRuntime};
@@ -10,8 +10,8 @@ use serde_json::Value as Json;
 
 use crate::messages;
 use crate::types::{
-    ORION_ABI_VERSION, OrionCommand, OrionConfig, OrionDrawItem, OrionGlyphUpload, OrionLogFn,
-    OrionLogLevel, OrionStatus,
+    ORION_ABI_VERSION, OrionCommand, OrionConfig, OrionDrawItem, OrionGlyphUpload,
+    OrionImageUpload, OrionLogFn, OrionLogLevel, OrionStatus,
 };
 
 pub struct OrionRuntime {
@@ -22,6 +22,8 @@ pub struct OrionRuntime {
     items: Vec<OrionDrawItem>,
     uploads: Vec<GlyphUpload>,
     upload_views: Vec<OrionGlyphUpload>,
+    images: Vec<ImageUpload>,
+    image_views: Vec<OrionImageUpload>,
     text: CString,
     pub(crate) requested: Permissions,
 }
@@ -111,6 +113,8 @@ impl OrionRuntime {
             items: Vec::new(),
             uploads: Vec::new(),
             upload_views: Vec::new(),
+            images: Vec::new(),
+            image_views: Vec::new(),
             text: CString::default(),
             requested: bundle.permissions,
         })
@@ -163,6 +167,12 @@ impl OrionRuntime {
         self.uploads = self.runtime.ui.take_glyph_uploads();
         self.upload_views = self.uploads.iter().map(OrionGlyphUpload::from).collect();
         &self.upload_views
+    }
+
+    pub(crate) fn take_image_uploads(&mut self) -> &[OrionImageUpload] {
+        self.images = self.runtime.ui.take_image_uploads();
+        self.image_views = self.images.iter().map(OrionImageUpload::from).collect();
+        &self.image_views
     }
 
     pub(crate) fn text_by_class(&mut self, class: &str) -> *const c_char {

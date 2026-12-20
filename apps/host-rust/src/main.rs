@@ -115,6 +115,7 @@ fn run(bundle_dir: &str, schema_path: &str, out: Option<&str>) -> Result<(), Str
         shop: Shop::new(),
         now: 0.0,
     };
+    Shop::register_textures(&mut session.runtime).map_err(text)?;
     session.shop.publish(&mut session.runtime).map_err(text)?;
     session.settle().map_err(text)?;
     report(

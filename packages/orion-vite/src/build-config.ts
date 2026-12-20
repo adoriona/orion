@@ -10,7 +10,6 @@ export function buildConfig(entry: string): UserConfig {
     define: { "process.env.NODE_ENV": JSON.stringify(PRODUCTION) },
     build: {
       target: TARGET,
-      copyPublicDir: false,
       lib: { entry, formats: ["iife"], name: GLOBAL_NAME, fileName: () => APP_FILE },
     },
   };

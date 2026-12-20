@@ -43,6 +43,7 @@ pub(crate) fn restyle(
                 let rules = matching_rules(doc, key, sheets, input);
                 let declarations = rules.iter().flat_map(|rule| &rule.declarations);
                 let mut style = compute(&parent, declarations, key == doc.root());
+                style.layout.item_is_replaced = crate::images::is_image(doc, key);
                 let node = doc.get(key);
                 motion.restyle(key, &node.style, &mut style, !node.styled);
                 style

@@ -37,6 +37,20 @@ pub(crate) fn bind_group_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout 
                 wgpu::ShaderStages::FRAGMENT,
                 wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
             ),
+            entry(
+                3,
+                wgpu::ShaderStages::FRAGMENT,
+                wgpu::BindingType::Texture {
+                    sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                    view_dimension: wgpu::TextureViewDimension::D2,
+                    multisampled: false,
+                },
+            ),
+            entry(
+                4,
+                wgpu::ShaderStages::FRAGMENT,
+                wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+            ),
         ],
     })
 }
@@ -46,8 +60,16 @@ pub(crate) fn bind_group(
     layout: &wgpu::BindGroupLayout,
     globals: &wgpu::Buffer,
     atlas: &wgpu::Texture,
+    images: &wgpu::Texture,
 ) -> wgpu::BindGroup {
     let atlas_view = atlas.create_view(&wgpu::TextureViewDescriptor::default());
+    let image_view = images.create_view(&wgpu::TextureViewDescriptor::default());
+    let image_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+        label: Some(labels::IMAGE_SAMPLER),
+        mag_filter: wgpu::FilterMode::Linear,
+        min_filter: wgpu::FilterMode::Linear,
+        ..Default::default()
+    });
     let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some(labels::ATLAS_SAMPLER),
         mag_filter: wgpu::FilterMode::Nearest,
@@ -69,6 +91,14 @@ pub(crate) fn bind_group(
             wgpu::BindGroupEntry {
                 binding: 2,
                 resource: wgpu::BindingResource::Sampler(&sampler),
+            },
+            wgpu::BindGroupEntry {
+                binding: 3,
+                resource: wgpu::BindingResource::TextureView(&image_view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 4,
+                resource: wgpu::BindingResource::Sampler(&image_sampler),
             },
         ],
     })

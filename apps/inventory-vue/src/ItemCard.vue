@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PropType } from "vue";
+import { ICONS } from "./icons";
 import type { Item } from "./item";
 
 defineProps({
@@ -11,6 +12,7 @@ defineEmits<{ select: [] }>();
 
 <template>
   <div :class="selected ? 'item selected' : 'item'" tabindex="0" @click="$emit('select')">
+    <img class="icon" :src="ICONS[item.kind]" />
     <span :class="`kind ${item.kind}`">{{ item.kind }}</span>
     <span class="item-name">{{ item.name }}</span>
     <span class="count">x{{ item.count }}</span>

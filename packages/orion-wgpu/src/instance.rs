@@ -6,6 +6,7 @@ pub(crate) const ATTRIBUTES: [wgpu::VertexAttribute; 6] = wgpu::vertex_attr_arra
 ];
 
 const GLYPH_FLAG: f32 = 1.0;
+const IMAGE_FLAG: f32 = 2.0;
 const NO_COLOR: [f32; 4] = [0.0; 4];
 
 #[repr(C)]
@@ -30,6 +31,7 @@ impl Instance {
     pub fn from_item(
         item: &DrawItem,
         glyph_uv: impl Fn(&orion_core::GlyphKey) -> Option<[f32; 4]>,
+        image_uv: impl Fn(&orion_core::ImageId) -> Option<[f32; 4]>,
     ) -> Option<Self> {
         match item {
             DrawItem::Rect {
@@ -58,6 +60,20 @@ impl Instance {
                 color: *color,
                 border_color: NO_COLOR,
                 params: [0.0, 0.0, GLYPH_FLAG, 0.0],
+                clip: *clip,
+            }),
+            DrawItem::Image {
+                rect,
+                image,
+                opacity,
+                radius,
+                clip,
+            } => image_uv(image).map(|uv| Instance {
+                rect: *rect,
+                uv,
+                color: [1.0, 1.0, 1.0, *opacity],
+                border_color: NO_COLOR,
+                params: [*radius, 0.0, IMAGE_FLAG, 0.0],
                 clip: *clip,
             }),
         }

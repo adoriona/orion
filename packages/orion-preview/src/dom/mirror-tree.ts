@@ -12,8 +12,13 @@ import {
 import type { TreeTarget } from "./op-handlers.ts";
 
 // Other attributes stay out of the DOM: the core keeps them inert, but the browser would act on
-// some (disabled, href, style).
-const MIRRORED_ATTRIBUTE = /^(?:class|id|(?:data|aria)-[\w.-]+)$/;
+// some (disabled, href, style). `<img src>` is kept so the browser shows the picture.
+const MIRRORED_ATTRIBUTE = /^(?:class|id|tabindex|(?:data|aria)-[\w.-]+)$/;
+const IMAGE_TAG = "IMG";
+const IMAGE_SOURCE = "src";
+
+const mirrored = (element: Element, name: string): boolean =>
+  MIRRORED_ATTRIBUTE.test(name) || (element.tagName === IMAGE_TAG && name === IMAGE_SOURCE);
 
 export class MirrorTree implements TreeTarget {
   readonly #root: HTMLElement;
@@ -67,7 +72,7 @@ export class MirrorTree implements TreeTarget {
   setAttribute(id: number, name: string, value: string | null): void {
     const node = this.#require(id);
     if (!(node instanceof Element)) throw new Error(ATTRIBUTE_ON_TEXT);
-    if (!MIRRORED_ATTRIBUTE.test(name)) return;
+    if (!mirrored(node, name)) return;
     if (value === null) node.removeAttribute(name);
     else node.setAttribute(name, value);
   }

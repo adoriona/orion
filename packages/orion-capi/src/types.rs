@@ -1,8 +1,8 @@
 use std::ffi::{c_char, c_void};
 
-use orion_core::{DrawItem, GlyphKey, GlyphUpload};
+use orion_core::{DrawItem, GlyphKey, GlyphUpload, ImageUpload};
 
-pub const ORION_ABI_VERSION: u32 = 1;
+pub const ORION_ABI_VERSION: u32 = 2;
 
 pub const ORION_PERMISSION_STATE_READ: u32 = 1 << 0;
 pub const ORION_PERMISSION_COMMAND_UI: u32 = 1 << 1;
@@ -53,6 +53,7 @@ pub struct OrionConfig {
 pub enum OrionDrawKind {
     Rect = 0,
     Glyph = 1,
+    Image = 2,
 }
 
 #[repr(C)]
@@ -74,6 +75,15 @@ pub struct OrionDrawItem {
     pub border_width: f32,
     pub border_color: [f32; 4],
     pub glyph: OrionGlyphKey,
+    pub image: u32,
+}
+
+#[repr(C)]
+pub struct OrionImageUpload {
+    pub id: u32,
+    pub width: u32,
+    pub height: u32,
+    pub rgba: *const u8,
 }
 
 #[repr(C)]
@@ -120,6 +130,7 @@ impl From<&DrawItem> for OrionDrawItem {
                 border_width,
                 border_color,
                 glyph: OrionGlyphKey::default(),
+                image: 0,
             },
             DrawItem::Glyph {
                 rect,
@@ -135,7 +146,36 @@ impl From<&DrawItem> for OrionDrawItem {
                 border_width: 0.0,
                 border_color: [0.0; 4],
                 glyph: key.into(),
+                image: 0,
             },
+            DrawItem::Image {
+                rect,
+                image,
+                opacity,
+                radius,
+                clip,
+            } => Self {
+                kind: OrionDrawKind::Image,
+                rect,
+                color: [1.0, 1.0, 1.0, opacity],
+                clip,
+                radius,
+                border_width: 0.0,
+                border_color: [0.0; 4],
+                glyph: OrionGlyphKey::default(),
+                image,
+            },
+        }
+    }
+}
+
+impl From<&ImageUpload> for OrionImageUpload {
+    fn from(upload: &ImageUpload) -> Self {
+        Self {
+            id: upload.id,
+            width: upload.width,
+            height: upload.height,
+            rgba: upload.data.as_ptr(),
         }
     }
 }

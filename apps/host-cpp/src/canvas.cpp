@@ -7,6 +7,7 @@
 namespace {
 
 constexpr int kChannels = 3;
+constexpr int kRgba = 4;
 constexpr float kMaxByte = 255.0f;
 
 Canvas::Key key_of(const OrionGlyphKey& key) { return {key.font, key.glyph, key.size}; }
@@ -32,12 +33,23 @@ void Canvas::upload(const OrionGlyphUpload& upload) {
   masks_[key_of(upload.key)] = {upload.width, upload.height, {upload.alpha, upload.alpha + size}};
 }
 
+void Canvas::upload(const OrionImageUpload& upload) {
+  std::size_t size = std::size_t(upload.width) * upload.height * kRgba;
+  pictures_[upload.id] = {upload.width, upload.height, {upload.rgba, upload.rgba + size}};
+}
+
 void Canvas::draw(const orion::DisplayList& list) {
   for (const OrionDrawItem& item : list.items) {
-    if (item.kind == ORION_DRAW_KIND_RECT) {
-      rect(item);
-    } else {
-      glyph(item);
+    switch (item.kind) {
+      case ORION_DRAW_KIND_RECT:
+        rect(item);
+        break;
+      case ORION_DRAW_KIND_GLYPH:
+        glyph(item);
+        break;
+      case ORION_DRAW_KIND_IMAGE:
+        image(item);
+        break;
     }
   }
 }
@@ -86,6 +98,31 @@ void Canvas::glyph(const OrionDrawItem& item) {
       float a = mask.alpha[std::size_t(my) * mask.width + mx] / kMaxByte * item.color[3];
       float rgb[kChannels] = {item.color[0] * a, item.color[1] * a, item.color[2] * a};
       blend(x, y, rgb, a);
+    }
+  }
+}
+
+// Nearest texel of the premultiplied picture, faded by opacity and masked by the rounded corners.
+void Canvas::image(const OrionDrawItem& item) {
+  auto found = pictures_.find(item.image);
+  if (found == pictures_.end() || item.rect[2] <= 0 || item.rect[3] <= 0) return;
+  const Picture& picture = found->second;
+  int box[4];
+  if (!bounds(item.rect, item.clip, box)) return;
+  float hx = item.rect[2] * 0.5f;
+  float hy = item.rect[3] * 0.5f;
+  float r = std::min(item.radius, std::min(hx, hy));
+  for (int y = box[1]; y < box[3]; ++y) {
+    for (int x = box[0]; x < box[2]; ++x) {
+      float px = x + 0.5f - item.rect[0];
+      float py = y + 0.5f - item.rect[1];
+      auto tx = std::min(picture.width - 1, std::uint32_t(px / item.rect[2] * picture.width));
+      auto ty = std::min(picture.height - 1, std::uint32_t(py / item.rect[3] * picture.height));
+      const std::uint8_t* texel = &picture.rgba[(std::size_t(ty) * picture.width + tx) * kRgba];
+      float fade = item.color[3] * coverage(rounded_box(px - hx, py - hy, hx, hy, r));
+      float rgb[kChannels];
+      for (int c = 0; c < kChannels; ++c) rgb[c] = texel[c] / kMaxByte * fade;
+      blend(x, y, rgb, texel[3] / kMaxByte * fade);
     }
   }
 }

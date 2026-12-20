@@ -39,6 +39,7 @@ class Session {
       runtime_.update(now_);
       host_.handle_commands();
       for (const OrionGlyphUpload& upload : runtime_.take_glyph_uploads()) canvas_.upload(upload);
+      for (const OrionImageUpload& upload : runtime_.take_image_uploads()) canvas_.upload(upload);
       now_ += kFrameMs;
     }
   }
@@ -142,6 +143,7 @@ int main(int argc, char** argv) {
     ShopHost host(runtime);
     Canvas canvas{std::uint32_t(kWidth), std::uint32_t(kHeight)};
     Session session(runtime, host, canvas);
+    host.register_textures();
     host.publish();
     session.settle();
     report_permissions(runtime);

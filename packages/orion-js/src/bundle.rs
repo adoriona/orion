@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use orion_core::{CSS_CONTRACT, Ui};
@@ -17,6 +17,7 @@ const FIELD_PERMISSIONS: &str = "permissions";
 const FIELD_HOST: &str = "host";
 
 pub struct Bundle {
+    pub dir: PathBuf,
     pub entry: String,
     pub source: String,
     pub fonts: Vec<Rc<[u8]>>,
@@ -84,6 +85,7 @@ impl Bundle {
             .to_owned();
         let source = read_text(&dist.join(&entry))?;
         Ok(Self {
+            dir: dist.to_owned(),
             entry,
             source,
             fonts,
@@ -118,6 +120,8 @@ impl Bundle {
     }
 
     pub fn runtime(&self, log: LogSink) -> Result<UiRuntime, Error> {
-        UiRuntime::new(self.ui()?, log)
+        let mut runtime = UiRuntime::new(self.ui()?, log)?;
+        runtime.set_image_folder(&self.dir);
+        Ok(runtime)
     }
 }

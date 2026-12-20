@@ -100,3 +100,18 @@ pub fn time_limit(ms: u128) -> String {
 
 pub const OUT_OF_MEMORY: &str = "the UI ran out of its memory limit and was stopped";
 pub const ENGINE_OUT_OF_MEMORY: &str = "out of memory";
+
+pub fn bad_png(error: impl Display) -> String {
+    format!("not a readable PNG: {error}")
+}
+
+pub const PNG_TOO_BIG: &str = "the picture is too large";
+pub const PNG_INDEXED: &str = "indexed colours were not expanded";
+pub const IMAGE_OUTSIDE: &str = "the path leaves the bundle folder";
+pub const IMAGE_NOT_PNG: &str = "only .png files are loaded from the bundle";
+pub const NO_IMAGE_FOLDER: &str = "this runtime has no bundle folder for pictures";
+pub const BAD_DATA_URL: &str = "the data: URL is not valid base64";
+
+pub fn image_failed(src: &str, reason: &str) -> String {
+    format!("<img src={src:?}>: {reason}")
+}

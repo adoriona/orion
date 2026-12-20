@@ -73,6 +73,11 @@
   border-color: #5a84ff;
 }
 
+.icon {
+  width: 32px;
+  height: 32px;
+}
+
 .kind {
   color: #8b97b0;
   font-size: 12px;

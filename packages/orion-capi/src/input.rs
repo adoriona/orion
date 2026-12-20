@@ -1,5 +1,8 @@
+use std::ffi::c_char;
+
 use orion_core::Action;
 
+use crate::runtime::text;
 use crate::{OrionRuntime, OrionStatus, with};
 
 pub const ORION_ACTION_UP: u32 = 0;
@@ -136,6 +139,42 @@ pub unsafe extern "C" fn orion_set_reduced_motion(
     unsafe {
         with(runtime, |r| {
             r.runtime.ui.set_reduced_motion(reduced);
+            Ok(())
+        })
+    }
+}
+
+const BYTES_PER_PIXEL: usize = 4;
+
+/// The picture behind `<img src="src">`: `rgba` holds `width * height * 4` bytes, rows top to
+/// bottom, straight alpha. A null `rgba` registers only the size, for a texture the host draws
+/// itself (`host:` names); its draw items carry the id written to `id` (when `id` is not null).
+///
+/// # Safety
+/// `runtime` must be a live runtime; `src` NUL-terminated UTF-8; `rgba` null or readable for
+/// `width * height * 4` bytes; `id` null or writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn orion_set_image(
+    runtime: *mut OrionRuntime,
+    src: *const c_char,
+    width: u32,
+    height: u32,
+    rgba: *const u8,
+    id: *mut u32,
+) -> OrionStatus {
+    unsafe {
+        with(runtime, |r| {
+            let src = text(src)?;
+            let len = width as usize * height as usize * BYTES_PER_PIXEL;
+            let pixels = (!rgba.is_null()).then(|| std::slice::from_raw_parts(rgba, len).to_vec());
+            let image = r
+                .runtime
+                .ui
+                .set_image(src, width, height, pixels)
+                .map_err(|e| e.to_string())?;
+            if let Some(id) = id.as_mut() {
+                *id = image;
+            }
             Ok(())
         })
     }

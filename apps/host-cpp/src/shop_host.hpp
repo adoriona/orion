@@ -12,6 +12,7 @@ class ShopHost {
  public:
   explicit ShopHost(orion::Runtime& runtime);
   void publish();
+  void register_textures();
   void handle_commands();
   void restock(int id, int count);
 

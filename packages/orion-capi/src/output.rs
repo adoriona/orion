@@ -2,7 +2,7 @@ use std::ffi::c_char;
 use std::ptr;
 
 use crate::runtime::text;
-use crate::{OrionDrawItem, OrionGlyphUpload, OrionRuntime};
+use crate::{OrionDrawItem, OrionGlyphUpload, OrionImageUpload, OrionRuntime};
 
 /// The current display list, valid until the next call to this function or `orion_update`.
 ///
@@ -45,6 +45,25 @@ pub unsafe extern "C" fn orion_take_glyph_uploads(
         return ptr::null();
     };
     let uploads = r.take_glyph_uploads();
+    unsafe { count.write(uploads.len()) };
+    uploads.as_ptr()
+}
+
+/// Pictures for `ORION_DRAW_KIND_IMAGE` items (RGBA8, premultiplied alpha, `width * height * 4`
+/// bytes) the host has not seen yet; valid until the next call to this function. Items whose image
+/// never shows up here are host textures registered with `orion_set_image` and no pixels.
+///
+/// # Safety
+/// `runtime` must be a live runtime; `count` writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn orion_take_image_uploads(
+    runtime: *mut OrionRuntime,
+    count: *mut usize,
+) -> *const OrionImageUpload {
+    let Some(r) = (unsafe { runtime.as_mut() }) else {
+        return ptr::null();
+    };
+    let uploads = r.take_image_uploads();
     unsafe { count.write(uploads.len()) };
     uploads.as_ptr()
 }

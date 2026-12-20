@@ -1,7 +1,7 @@
-use orion_core::{DisplayList, Ui};
+use orion_core::{DisplayList, GlyphKey, ImageId, Ui};
 use wgpu::util::DeviceExt;
 
-use crate::atlas::{ATLAS_SIZE, Atlas};
+use crate::atlas::{ATLAS_SIZE, Atlas, GLYPHS, IMAGES};
 use crate::instance::{Globals, Instance, VERTICES_PER_INSTANCE, instance_buffer};
 use crate::labels;
 use crate::pipeline::{bind_group, bind_group_layout, render_pipeline};
@@ -12,7 +12,8 @@ pub struct Renderer {
     pipeline: wgpu::RenderPipeline,
     globals: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
-    atlas: Atlas,
+    atlas: Atlas<GlyphKey>,
+    images: Atlas<ImageId>,
     instances: wgpu::Buffer,
     capacity: usize,
     count: u32,
@@ -34,12 +35,14 @@ impl Renderer {
             contents: bytemuck::bytes_of(&globals_for(1, 1)),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
-        let atlas = Atlas::new(device);
+        let atlas = Atlas::new(device, &GLYPHS);
+        let images = Atlas::new(device, &IMAGES);
         Self {
             pipeline: render_pipeline(device, &layout, format),
-            bind_group: bind_group(device, &layout, &globals, &atlas.texture),
+            bind_group: bind_group(device, &layout, &globals, &atlas.texture, &images.texture),
             globals,
             atlas,
+            images,
             instances: instance_buffer(device, INITIAL_CAPACITY),
             capacity: INITIAL_CAPACITY,
             count: 0,
@@ -49,18 +52,23 @@ impl Renderer {
 
     pub fn prepare(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, ui: &mut Ui) {
         for glyph in ui.take_glyph_uploads() {
-            self.atlas.upload(queue, &glyph);
+            self.atlas
+                .upload(queue, glyph.key, glyph.width, glyph.height, &glyph.data);
+        }
+        for image in ui.take_image_uploads() {
+            self.images
+                .upload(queue, image.id, image.width, image.height, &image.data);
         }
         self.prepare_list(device, queue, ui.display_list());
     }
 
     pub fn prepare_list(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, list: &DisplayList) {
-        let atlas = &self.atlas;
+        let (atlas, images) = (&self.atlas, &self.images);
         self.scratch.clear();
         self.scratch.extend(
-            list.items
-                .iter()
-                .filter_map(|item| Instance::from_item(item, |k| atlas.slot(k))),
+            list.items.iter().filter_map(|item| {
+                Instance::from_item(item, |k| atlas.slot(k), |id| images.slot(id))
+            }),
         );
         if self.scratch.len() > self.capacity {
             self.capacity = self.scratch.len().next_power_of_two();

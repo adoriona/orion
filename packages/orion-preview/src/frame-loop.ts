@@ -1,5 +1,6 @@
 import { bridgeGlobals, TAKE_OPS_GLOBAL } from "./bridge.ts";
 import type { ShowError } from "./error-overlay.ts";
+import { loadMissingImages, type ImageTarget } from "./images.ts";
 import { batchRejected } from "./messages.ts";
 import { dispatchAll } from "./pointer-input.ts";
 
@@ -10,11 +11,15 @@ export interface FrameTarget {
   advance?(dtMs: number): void;
 }
 
+const hasImages = (target: FrameTarget): target is FrameTarget & ImageTarget =>
+  "missing_images" in target;
+
 function applyPendingOps(preview: FrameTarget, showError: ShowError): void {
   const ops = bridgeGlobals[TAKE_OPS_GLOBAL]?.();
   if (!ops) return;
   try {
     preview.apply(ops);
+    if (hasImages(preview)) loadMissingImages(preview);
     if (preview.take_events) dispatchAll(preview.take_events());
   } catch (e) {
     showError(batchRejected(e));

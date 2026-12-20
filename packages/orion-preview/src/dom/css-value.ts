@@ -1,4 +1,4 @@
-import { AUTO, type CoreValue, keywordOf } from "./core-value.ts";
+import { AUTO, type CoreValue, keywordOf, textOf } from "./core-value.ts";
 import { AUTO_LENGTH, KEYWORDS, UNKNOWN_KEYWORD } from "./keywords.ts";
 import type { ValueKind } from "./properties.ts";
 
@@ -71,6 +71,8 @@ const lineHeight: Convert = (value, context) => {
 const keyword: Convert = (value, { property }) =>
   KEYWORDS.get(property)?.get(keywordOf(value)) ?? UNKNOWN_KEYWORD.get(property);
 
+const motion: Convert = (value) => textOf(value);
+
 const CONVERTERS: Record<ValueKind, Convert> = {
   keyword,
   dimension: lengthPercentageAuto,
@@ -82,6 +84,7 @@ const CONVERTERS: Record<ValueKind, Convert> = {
   color,
   fontSize,
   lineHeight,
+  motion,
 };
 
 export const cssValue = (kind: ValueKind, value: CoreValue, context: ValueContext) =>

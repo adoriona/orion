@@ -36,7 +36,7 @@ fn glyphs(ui: &Ui) -> Vec<([f32; 4], GlyphKey)> {
         .iter()
         .filter_map(|item| match item {
             DrawItem::Glyph { rect, key, .. } => Some((*rect, *key)),
-            DrawItem::Rect { .. } => None,
+            _ => None,
         })
         .collect()
 }

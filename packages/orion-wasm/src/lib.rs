@@ -156,6 +156,20 @@ mod web {
             self.ui.set_reduced_motion(reduced);
         }
 
+        pub fn set_image(
+            &mut self,
+            src: &str,
+            width: u32,
+            height: u32,
+            rgba: Option<Vec<u8>>,
+        ) -> Result<u32, JsValue> {
+            self.ui.set_image(src, width, height, rgba).map_err(js_err)
+        }
+
+        pub fn missing_images(&self) -> Vec<String> {
+            self.ui.missing_images()
+        }
+
         pub fn take_events(&mut self) -> String {
             events_json(self.ui.take_events())
         }

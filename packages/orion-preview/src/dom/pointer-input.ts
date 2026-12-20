@@ -6,7 +6,14 @@ export interface PointerTarget {
 }
 
 const DISPATCHED_EVENTS = ["pointerdown", "pointerup", "click"] as const;
-const POINTER_STATE_EVENTS = ["pointerover", "pointerout", "pointerdown", "pointerup"] as const;
+const POINTER_STATE_EVENTS = [
+  "pointerover",
+  "pointerout",
+  "pointerdown",
+  "pointerup",
+  "focusin",
+  "focusout",
+] as const;
 
 export function forwardDomPointerInput(root: HTMLElement, target: PointerTarget): void {
   for (const type of DISPATCHED_EVENTS) {

@@ -9,6 +9,33 @@ const ITEMS: &str = "shop.items";
 const RESTOCKED: &str = "shop.restocked";
 const BUY: &str = "shop.buy";
 const ID: &str = "id";
+const COIN_TEXTURE: &str = "host:coin";
+const COIN_SIZE: u32 = 16;
+const COIN_RIM: f32 = 6.0;
+const COIN_SHINE: [f32; 2] = [3.0, 5.0];
+const RIM: [u8; 4] = [168, 116, 26, 255];
+const GOLD: [u8; 4] = [242, 193, 78, 255];
+const SHINE: [u8; 4] = [255, 241, 176, 255];
+const CLEAR: [u8; 4] = [0; 4];
+
+/// The game's own texture for `<img src="host:coin">`: a gold disc with a rim and a shine.
+fn coin_pixels() -> Vec<u8> {
+    let half = COIN_SIZE as f32 * 0.5;
+    (0..COIN_SIZE * COIN_SIZE)
+        .flat_map(|i| {
+            let dx = (i % COIN_SIZE) as f32 + 0.5 - half;
+            let dy = (i / COIN_SIZE) as f32 + 0.5 - half;
+            let d = dx.hypot(dy);
+            let shine = dx < 0.0 && dy < 0.0 && d > COIN_SHINE[0] && d < COIN_SHINE[1];
+            match () {
+                _ if d > half => CLEAR,
+                _ if d > COIN_RIM => RIM,
+                _ if shine => SHINE,
+                _ => GOLD,
+            }
+        })
+        .collect()
+}
 
 struct Item {
     id: i64,
@@ -49,6 +76,13 @@ impl Shop {
             coins: START_COINS,
             items: STOCK.into(),
         }
+    }
+
+    pub fn register_textures(runtime: &mut UiRuntime) -> Result<(), Error> {
+        runtime
+            .ui
+            .set_image(COIN_TEXTURE, COIN_SIZE, COIN_SIZE, Some(coin_pixels()))?;
+        Ok(())
     }
 
     pub fn publish(&self, runtime: &mut UiRuntime) -> Result<(), Error> {
