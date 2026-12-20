@@ -1,0 +1,18 @@
+{
+  "version": 0,
+  "api": "1.0.0",
+  "modules": {
+    "shop": {
+      "state": {
+        "coins": "number",
+        "items": [{ "id": "number", "name": "string", "price": "number", "stock": "number" }]
+      },
+      "events": {
+        "restocked": { "name": "string", "count": "number" }
+      },
+      "commands": {
+        "buy": { "args": { "id": "number" }, "result": "number", "level": "gameplay" }
+      }
+    }
+  }
+}

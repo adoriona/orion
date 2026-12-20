@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "apps/demo",
+    "apps/host-rust",
     "packages/orion-capi",
     "packages/orion-core",
     "packages/orion-js",

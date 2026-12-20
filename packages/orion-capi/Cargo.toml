@@ -1,6 +1,6 @@
 [package]
 name = "orion-capi"
-description = "Orion C API (stub until O3)"
+description = "Orion C API"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,10 +8,15 @@ repository.workspace = true
 rust-version.workspace = true
 
 [lib]
-crate-type = ["rlib", "staticlib"]
+crate-type = ["rlib", "staticlib", "cdylib"]
 
 [dependencies]
 orion-core.workspace = true
+orion-js.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+cbindgen = "0.29"

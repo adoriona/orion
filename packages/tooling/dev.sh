@@ -9,6 +9,11 @@ limits="packages/tooling/ci/limits.py"
 host_types="apps/*/src/host.d.ts"
 smoke_frames=120
 golden_dir="apps/demo/tests/golden"
+shop_dist="apps/shop/dist"
+shop_schema="apps/shop/host.schema.json"
+host_cpp_dir="target/host-cpp"
+host_cpp_flags=(-std=c++17 -O2 -Wall -Wextra -Werror -I packages/orion-capi/include)
+host_cpp_libs=(target/debug/liborion_capi.a -lpthread -ldl -lm)
 smoke_runs=(
   "counter|10|count=11"
   "counter-solid|10|count=11"
@@ -31,8 +36,10 @@ Usage: packages/tooling/dev.sh <command> [args]
   format [--check]    rustfmt and Prettier
   lint                format check, clippy (native and wasm), oxlint, tsc, repository limits
   test                Rust and Node tests
+  header              regenerate the C header (packages/orion-capi/include/orion.h)
   demo [example] [args]  run an example (or a build folder) natively in orion-demo
   preview [example]   live preview of an example (default $default_example)
+  hosts               build the C++ and Rust example hosts and run their shop scenario
   smoke               headless demos: text expectations and golden images
   golden              rewrite the golden images ($golden_dir) from the headless demos
   docs                build the documentation site
@@ -84,6 +91,10 @@ test_all() {
   pnpm run test
 }
 
+header() {
+  ORION_UPDATE_HEADER=1 cargo test -q -p orion-capi --test header
+}
+
 example_name() {
   if [[ "${1:-}" == "" || "${1:-}" == -* ]]; then echo "$default_example"; else echo "$1"; fi
 }
@@ -113,12 +124,21 @@ smoke() {
   done
 }
 
+hosts() {
+  cargo build -q -p orion-capi -p orion-host-rust
+  mkdir -p "$host_cpp_dir"
+  g++ "${host_cpp_flags[@]}" apps/host-cpp/src/*.cpp "${host_cpp_libs[@]}" -o "$host_cpp_dir/orion-host-cpp"
+  "$host_cpp_dir/orion-host-cpp" "$shop_dist" "$shop_schema" --out "$host_cpp_dir"
+  target/debug/orion-host-rust "$shop_dist" "$shop_schema"
+}
+
 check() {
   lint
   build
   check_host_types
   test_all
   smoke
+  hosts
   pnpm run docs
 }
 
@@ -133,9 +153,11 @@ main() {
     format) format "$@" ;;
     lint) lint ;;
     test) test_all ;;
+    header) header ;;
     demo) demo "$@" ;;
     preview) preview "$@" ;;
     smoke) smoke ;;
+    hosts) hosts ;;
     golden) smoke update ;;
     docs) pnpm run docs ;;
     docs-dev) pnpm run docs:dev ;;

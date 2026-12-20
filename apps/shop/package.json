@@ -1,0 +1,21 @@
+{
+  "name": "@adoriona/orion-example-shop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@adoriona/orion-host": "workspace:*",
+    "@adoriona/orion-react": "workspace:*",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@adoriona/orion-preview": "workspace:*",
+    "@adoriona/orion-vite": "workspace:*",
+    "@types/react": "^19.3.4",
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.4"
+  }
+}

@@ -273,6 +273,34 @@ importers:
         specifier: ^8.4.4
         version: 8.4.4(@types/node@24.19.5)
 
+  apps/shop:
+    dependencies:
+      '@adoriona/orion-host':
+        specifier: workspace:*
+        version: link:../../packages/orion-host
+      '@adoriona/orion-react':
+        specifier: workspace:*
+        version: link:../../packages/orion-react
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+    devDependencies:
+      '@adoriona/orion-preview':
+        specifier: workspace:*
+        version: link:../../packages/orion-preview
+      '@adoriona/orion-vite':
+        specifier: workspace:*
+        version: link:../../packages/orion-vite
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@vitejs/plugin-react':
+        specifier: ^6.3.1
+        version: 6.3.1(vite@8.4.4(@types/node@24.19.5))
+      vite:
+        specifier: ^8.4.4
+        version: 8.4.4(@types/node@24.19.5)
+
   packages/orion-dom: {}
 
   packages/orion-host: {}

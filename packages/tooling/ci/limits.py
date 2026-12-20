@@ -16,18 +16,21 @@ CODE_PACKAGE_GLOBS = (
     "apps/counter",
     "apps/counter-preact",
     "apps/counter-solid",
+    "apps/host-cpp",
+    "apps/host-rust",
     "apps/hud",
     "apps/inventory",
     "apps/inventory-vue",
     "apps/list",
     "apps/menu",
     "apps/settings",
+    "apps/shop",
     "packages/orion-*",
 )
 README_SECTIONS = ("## Public files",)
 CODE_README_SECTIONS = ("## Public files", "## Diagram")
 
-CODE_SUFFIXES = {".rs", ".ts", ".tsx", ".js", ".mjs", ".py", ".sh"}
+CODE_SUFFIXES = {".rs", ".ts", ".tsx", ".js", ".mjs", ".py", ".sh", ".cpp", ".hpp"}
 FILE_WARN_LINES = 300
 FILE_ERROR_LINES = 500
 

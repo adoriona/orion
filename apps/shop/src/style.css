@@ -1,0 +1,101 @@
+:root {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #12161f;
+}
+
+.shop {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 460px;
+  padding: 24px 28px;
+  background-color: #1d2330;
+  border: 2px solid #394560;
+  border-radius: 14px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  color: #ffffff;
+  font-size: 26px;
+}
+
+.coins {
+  padding: 4px 12px;
+  color: #ffd76a;
+  font-size: 20px;
+  background-color: #2b2a22;
+  border-radius: 10px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 12px;
+  background-color: #252c3c;
+  border-radius: 10px;
+}
+
+.name {
+  flex-grow: 1;
+  color: #e6ebf5;
+  font-size: 18px;
+}
+
+.stock {
+  color: #8f9ab3;
+  font-size: 15px;
+}
+
+.price {
+  width: 56px;
+  color: #ffd76a;
+  font-size: 16px;
+  text-align: end;
+}
+
+.buy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 32px;
+  color: #10151f;
+  font-size: 15px;
+  background-color: #6ad29a;
+  border-radius: 8px;
+}
+
+.buy:hover {
+  background-color: #8be3b3;
+}
+
+.buy.off {
+  color: #8f9ab3;
+  background-color: #323a4c;
+}
+
+.empty,
+.message {
+  color: #b5bfd4;
+  font-size: 15px;
+}
+
+.message {
+  height: 20px;
+}

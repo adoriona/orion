@@ -1,0 +1,20 @@
+[package]
+name = "orion-host-rust"
+description = "Minimal headless Rust host for the shop example"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+orion-js.workspace = true
+orion-wgpu.workspace = true
+png.workspace = true
+pollster.workspace = true
+serde_json.workspace = true
+wgpu.workspace = true
+
+[lints]
+workspace = true

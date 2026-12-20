@@ -1,0 +1,152 @@
+use std::ffi::{c_char, c_void};
+
+use orion_core::{DrawItem, GlyphKey, GlyphUpload};
+
+pub const ORION_ABI_VERSION: u32 = 1;
+
+pub const ORION_PERMISSION_STATE_READ: u32 = 1 << 0;
+pub const ORION_PERMISSION_COMMAND_UI: u32 = 1 << 1;
+pub const ORION_PERMISSION_COMMAND_GAMEPLAY: u32 = 1 << 2;
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OrionStatus {
+    Ok = 0,
+    Error = 1,
+    InvalidArgument = 2,
+    /// The UI hit its memory or time limit and was stopped: free the runtime and fall back.
+    LimitExceeded = 3,
+}
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OrionLogLevel {
+    Debug = 0,
+    Info = 1,
+    Warn = 2,
+    Error = 3,
+}
+
+pub type OrionLogFn =
+    Option<unsafe extern "C" fn(user: *mut c_void, level: OrionLogLevel, message: *const c_char)>;
+
+#[repr(C)]
+pub struct OrionConfig {
+    pub abi_version: u32,
+    pub bundle_dir: *const c_char,
+    pub host_schema_json: *const c_char,
+    pub width: f32,
+    pub height: f32,
+    pub scale: f32,
+    pub log: OrionLogFn,
+    pub log_user: *mut c_void,
+    /// Run the bundle as an untrusted community UI: limits on, only the silent permissions.
+    pub community: bool,
+    /// Community memory limit in bytes; 0 picks the default.
+    pub memory_limit: usize,
+    /// Community time limit per call into the UI, in milliseconds; 0 picks the default.
+    pub time_limit_ms: u32,
+}
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OrionDrawKind {
+    Rect = 0,
+    Glyph = 1,
+}
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct OrionGlyphKey {
+    pub font: u16,
+    pub glyph: u16,
+    pub size: u16,
+}
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct OrionDrawItem {
+    pub kind: OrionDrawKind,
+    pub rect: [f32; 4],
+    pub color: [f32; 4],
+    pub clip: [f32; 4],
+    pub radius: f32,
+    pub border_width: f32,
+    pub border_color: [f32; 4],
+    pub glyph: OrionGlyphKey,
+}
+
+#[repr(C)]
+pub struct OrionGlyphUpload {
+    pub key: OrionGlyphKey,
+    pub width: u32,
+    pub height: u32,
+    pub alpha: *const u8,
+}
+
+#[repr(C)]
+pub struct OrionCommand {
+    pub id: u64,
+    pub name: *const c_char,
+    pub args_json: *const c_char,
+}
+
+impl From<GlyphKey> for OrionGlyphKey {
+    fn from(key: GlyphKey) -> Self {
+        Self {
+            font: key.font,
+            glyph: key.glyph,
+            size: key.size,
+        }
+    }
+}
+
+impl From<&DrawItem> for OrionDrawItem {
+    fn from(item: &DrawItem) -> Self {
+        match *item {
+            DrawItem::Rect {
+                rect,
+                color,
+                radius,
+                border_width,
+                border_color,
+                clip,
+            } => Self {
+                kind: OrionDrawKind::Rect,
+                rect,
+                color,
+                clip,
+                radius,
+                border_width,
+                border_color,
+                glyph: OrionGlyphKey::default(),
+            },
+            DrawItem::Glyph {
+                rect,
+                key,
+                color,
+                clip,
+            } => Self {
+                kind: OrionDrawKind::Glyph,
+                rect,
+                color,
+                clip,
+                radius: 0.0,
+                border_width: 0.0,
+                border_color: [0.0; 4],
+                glyph: key.into(),
+            },
+        }
+    }
+}
+
+impl From<&GlyphUpload> for OrionGlyphUpload {
+    fn from(upload: &GlyphUpload) -> Self {
+        Self {
+            key: upload.key.into(),
+            width: upload.width,
+            height: upload.height,
+            alpha: upload.data.as_ptr(),
+        }
+    }
+}
