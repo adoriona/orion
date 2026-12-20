@@ -9,6 +9,9 @@ apps/demo          bin de Rust `orion-demo`: visor nativo de un build de UI (ven
 apps/counter       ejemplo del contador en React; `vite build` → dist/, `vite` = vista previa en canvas
 apps/hud, apps/inventory, apps/settings
                    ejemplos en React sobre el host de ejemplo
+apps/shop          tienda en React con su propio esquema de host; la cargan los hosts de ejemplo
+apps/host-cpp, apps/host-rust
+                   hosts de ejemplo: C++17 sobre la API de C, Rust sobre orion-js
 apps/docs          este sitio
 packages/orion-*   Rust crates (orion-core, orion-js, orion-wgpu, orion-wasm, orion-capi)
                    and npm packages (orion-dom, orion-react, orion-host, orion-vite, orion-preview)
@@ -64,7 +67,12 @@ flowchart LR
   demo --> wgpu["orion-wgpu"] --> core
   wasm["orion-wasm"] --> core
   wasm --> wgpu
-  capi["orion-capi"]
+  capi["orion-capi"] --> js
+  hostcpp["apps/host-cpp"] --> capi
+  hostrust["apps/host-rust"] --> js
+  hostrust --> wgpu
+  hostcpp -.->|loads| shop["apps/shop"]
+  hostrust -.->|loads| shop
   react["orion-react"] --> dom["orion-dom"]
   preview["orion-preview"] --> dom
   preview --> wasm

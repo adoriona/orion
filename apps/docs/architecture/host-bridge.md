@@ -111,3 +111,62 @@ export default defineMock("player", {
 `get`, `set` and `emit`. The preview checks mocks against the schema with the same rules as the
 native host. The examples re-export the sample host's mocks from `apps/demo/mocks`, which mirror
 the Rust simulation in `apps/demo/src/sample_host`.
+
+## Community UIs
+
+A host that lets players install UIs made by others runs each one as untrusted code
+([ADR 0007](../adr/0007-community-ui-permissions)).
+
+The schema says what each command may do and which API version the host offers:
+
+```json
+{
+  "version": 0,
+  "api": "1.0.0",
+  "modules": {
+    "shop": {
+      "state": { "coins": "number" },
+      "commands": {
+        "buy": { "args": { "id": "number" }, "result": "number", "level": "gameplay" },
+        "sort": { "args": {}, "result": "boolean", "level": "ui" }
+      }
+    }
+  }
+}
+```
+
+A command without `level` counts as `gameplay`. The UI declares what it needs in its Vite config,
+and the plugin writes it to `orion.json`:
+
+```ts
+orion({
+  host: "host.schema.json",
+  hostApi: "^1.0.0",
+  permissions: ["state:read", "command:gameplay"],
+});
+```
+
+| Permission         | Allows                            | Default for a community UI    |
+| ------------------ | --------------------------------- | ----------------------------- |
+| `state:read`       | receive state and events          | granted                       |
+| `command:ui`       | send `level: "ui"` commands       | granted                       |
+| `command:gameplay` | send `level: "gameplay"` commands | only after the player accepts |
+
+On the host side:
+
+```rust
+let bundle = Bundle::read(dist)?;
+bundle.check_host(&schema)?;                      // "^1.0.0" against the schema's "api"
+let mut runtime = bundle.runtime(log)?;
+runtime.set_limits(Limits::COMMUNITY);            // 64 MiB, 100 ms per call into the UI
+runtime.set_permissions(Permissions::SILENT.intersect(bundle.permissions));
+runtime.set_host(schema)?;
+// later, if the player accepts what bundle.permissions asks for:
+runtime.set_permissions(bundle.permissions);
+```
+
+A command without its permission gets an error reply and never reaches the host. Without
+`state:read` the UI receives no state or events. A UI that runs past its time limit or out of
+memory is stopped: that call and every later one return `Error::Limit`, and the host drops the
+runtime and shows its own screen. The host API version follows semver: `^1.2.0` accepts any 1.x
+from 1.2.0 on, and for 0.x versions the minor must match too.

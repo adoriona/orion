@@ -1,0 +1,107 @@
+# C API
+
+`packages/orion-capi` lets a host written in C, C++ or anything with a C FFI run an Orion UI. The
+host keeps its own window, renderer and input: Orion takes input and host state, runs the UI, and
+returns a display list the host draws. Nothing in the core changes per host
+([ADR 0001](../adr/0001-rust-core-with-c-api)).
+
+- `include/orion.h`: the C header, generated from the Rust code by cbindgen and checked in.
+  `dev.sh header` regenerates it; a test fails when it is stale.
+- `include/orion.hpp`: a header-only C++17 wrapper (`orion::Runtime`, exceptions, RAII).
+- The crate builds `liborion_capi.a` and a shared library. A static link on Linux also needs
+  `-lpthread -ldl -lm`.
+
+## Lifecycle
+
+```c
+OrionConfig config = {0};
+config.abi_version = ORION_ABI_VERSION;
+config.bundle_dir = "ui/dist";             /* what the Vite plugin wrote */
+config.host_schema_json = schema_text;     /* optional: the host API */
+config.width = 1280; config.height = 720; config.scale = 1;
+char error[512];
+OrionRuntime *ui = orion_runtime_new(&config, error, sizeof error);
+if (!ui) { fprintf(stderr, "%s\n", error); return 1; }
+/* ... frames ... */
+orion_runtime_free(ui);
+```
+
+`abi_version` must match the header the host was built with. A bundle that needs a newer CSS
+contract or another host API version is refused here, with the reason in `error`.
+
+## One frame
+
+```c
+orion_pointer_move(ui, x, y);              /* input since the last frame */
+orion_set_state(ui, "shop.coins", "28");   /* host state, as JSON */
+bool changed;
+orion_update(ui, now_ms, &changed);        /* timers, the bridge batch, layout */
+size_t n;
+const OrionCommand *cmds = orion_take_commands(ui, &n);
+for (size_t i = 0; i < n; i++) orion_reply(ui, cmds[i].id, handle(&cmds[i]), NULL);
+const OrionGlyphUpload *glyphs = orion_take_glyph_uploads(ui, &n);  /* new glyph masks */
+uint32_t w, h;
+const OrionDrawItem *items = orion_display_list(ui, &n, &w, &h);
+```
+
+Functions return `OrionStatus`. On `ORION_STATUS_ERROR`, `orion_last_error` has the message.
+Pointers returned by the API stay valid until the next call to the same function (or
+`orion_update` for the display list); copy what must live longer.
+
+## Drawing the display list
+
+Items come in paint order. Coordinates are physical pixels, colors are RGBA in 0..1 as written in
+the CSS, and blending is premultiplied (`dst = src + dst * (1 - src.a)`).
+
+| Kind                    | Fields                                                    | Draw                                                                                                                                           |
+| ----------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ORION_DRAW_KIND_RECT`  | `rect`, `color`, `radius`, `border_width`, `border_color` | rounded box; coverage from its signed distance at the pixel center, the border is the ring between the outer edge and `border_width` inside it |
+| `ORION_DRAW_KIND_GLYPH` | `rect`, `color`, `glyph`                                  | the 8-bit mask uploaded for `glyph`, placed at `rect` one to one, times `color`                                                                |
+
+Every item has a `clip` rect; pixels outside it are skipped. The GPU renderer in `orion-wgpu` and
+the small software rasterizer in `apps/host-cpp` follow these rules and agree to within 1/255
+per channel.
+
+Glyph masks arrive once each through `orion_take_glyph_uploads`: keep them in an atlas keyed by
+`(font, glyph, size)`.
+
+## Host bridge
+
+The same bridge as in Rust ([Host bridge](./host-bridge)): `orion_set_state` and `orion_emit` take
+JSON, commands arrive with JSON arguments and are answered with `orion_reply` (a JSON result, or an
+error string). Values are checked against the schema.
+
+## Community UIs
+
+`config.community = true` runs the bundle as untrusted code: memory and per-call time limits
+(`memory_limit`, `time_limit_ms`, 0 for the defaults) and only the permissions that need no
+consent. `orion_requested_permissions` tells the host what the bundle asks for, so it can show
+the player the ones that need a yes (`ORION_PERMISSION_COMMAND_GAMEPLAY`) and then call
+`orion_grant_permissions`. A UI that hits a limit is stopped: every call then returns
+`ORION_STATUS_LIMIT_EXCEEDED`, and the host frees the runtime and shows its own screen. See
+[Host bridge](./host-bridge#community-uis).
+
+## C++
+
+```cpp
+orion::Config config;
+config.bundle_dir = "ui/dist";
+config.host_schema_json = schema;
+orion::Runtime ui(config);                 // throws orion::Error with the reason
+ui.set_state("shop.coins", "40");
+ui.update(now_ms);
+for (const OrionCommand& c : ui.take_commands()) ui.reply(c.id, handle(c));
+for (const OrionDrawItem& item : ui.display_list().items) draw(item);
+```
+
+`orion::LimitExceeded` (a subclass of `orion::Error`) is thrown when a community UI is stopped.
+
+## Example hosts
+
+- `apps/host-cpp`: C++17 on `orion.hpp`, a shop with its state on the C++ side, a software
+  rasterizer to PPM. Built with plain g++ by `dev.sh hosts`; a `CMakeLists.txt` is included.
+- `apps/host-rust`: the same session in Rust on `orion-js`, rendered with `orion-wgpu`.
+
+Both load `apps/shop`, a UI with its own schema, and run the same scripted session in
+`dev.sh check`: a gameplay command refused without consent, then bought after it, then an event
+from the host.

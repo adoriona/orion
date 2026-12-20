@@ -111,3 +111,62 @@ export default defineMock("player", {
 y un `host` con `get`, `set` y `emit`. La vista previa valida los mocks contra el esquema con las
 mismas reglas que el host nativo. Los ejemplos reexportan los mocks del host de ejemplo desde
 `apps/demo/mocks`, que replican la simulación en Rust de `apps/demo/src/sample_host`.
+
+## UIs de la comunidad
+
+Un host que deja a los jugadores instalar UIs hechas por otros ejecuta cada una como código no
+confiable ([ADR 0007](../adr/0007-community-ui-permissions)).
+
+El esquema dice qué puede hacer cada comando y qué versión de API ofrece el host:
+
+```json
+{
+  "version": 0,
+  "api": "1.0.0",
+  "modules": {
+    "shop": {
+      "state": { "coins": "number" },
+      "commands": {
+        "buy": { "args": { "id": "number" }, "result": "number", "level": "gameplay" },
+        "sort": { "args": {}, "result": "boolean", "level": "ui" }
+      }
+    }
+  }
+}
+```
+
+Un comando sin `level` cuenta como `gameplay`. La UI declara lo que necesita en su configuración
+de Vite, y el plugin lo escribe en `orion.json`:
+
+```ts
+orion({
+  host: "host.schema.json",
+  hostApi: "^1.0.0",
+  permissions: ["state:read", "command:gameplay"],
+});
+```
+
+| Permiso            | Permite                             | Por defecto en una UI de la comunidad |
+| ------------------ | ----------------------------------- | ------------------------------------- |
+| `state:read`       | recibir estado y eventos            | concedido                             |
+| `command:ui`       | enviar comandos `level: "ui"`       | concedido                             |
+| `command:gameplay` | enviar comandos `level: "gameplay"` | solo cuando el jugador acepta         |
+
+En el lado del host:
+
+```rust
+let bundle = Bundle::read(dist)?;
+bundle.check_host(&schema)?;                      // "^1.0.0" contra el "api" del esquema
+let mut runtime = bundle.runtime(log)?;
+runtime.set_limits(Limits::COMMUNITY);            // 64 MiB, 100 ms por llamada a la UI
+runtime.set_permissions(Permissions::SILENT.intersect(bundle.permissions));
+runtime.set_host(schema)?;
+// más tarde, si el jugador acepta lo que pide bundle.permissions:
+runtime.set_permissions(bundle.permissions);
+```
+
+Un comando sin su permiso recibe una respuesta de error y nunca llega al host. Sin `state:read`
+la UI no recibe estado ni eventos. Una UI que se pasa de su tiempo o se queda sin memoria se
+detiene: esa llamada y todas las siguientes devuelven `Error::Limit`, y el host descarta el
+runtime y muestra su propia pantalla. La versión de la API del host sigue semver: `^1.2.0` acepta
+cualquier 1.x desde la 1.2.0, y en las versiones 0.x también tiene que coincidir el minor.

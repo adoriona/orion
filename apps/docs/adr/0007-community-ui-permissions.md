@@ -1,6 +1,6 @@
 # 0007. Three permission levels for community UIs
 
-- **Status:** Accepted (decided, not built yet)
+- **Status:** Accepted, built in O3 (see [Host bridge](../architecture/host-bridge#community-uis))
 - **Date:** 2026-12-16
 
 ## Context

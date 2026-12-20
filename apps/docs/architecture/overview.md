@@ -37,7 +37,7 @@ flowchart TB
 | `orion-js`      | Rust       | QuickJS-ng runtime through rquickjs: timers, `requestAnimationFrame`, `console`, and the bridge that carries DOM batches into the core. |
 | `orion-wgpu`    | Rust       | Reference renderer: instanced rectangles drawn with signed distance fields, and a glyph atlas.                                          |
 | `orion-wasm`    | Rust       | The preview build: core and renderer drawing on a `<canvas>` with WebGPU, or WebGL2 where WebGPU is missing.                            |
-| `orion-capi`    | Rust       | C API for hosts. A stub until phase O3.                                                                                                 |
+| `orion-capi`    | Rust       | C API for hosts (`orion.h`, `orion.hpp`), see [C API](./c-api).                                                                         |
 | `orion-dom`     | TypeScript | The minimal DOM that frameworks see. Queues every mutation.                                                                             |
 | `orion-react`   | TypeScript | React 19 renderer on `react-reconciler` 0.34.                                                                                           |
 | `orion-vite`    | TypeScript | Vite plugin: CSS compiler and lint, preview server, `dist/` bundle.                                                                     |

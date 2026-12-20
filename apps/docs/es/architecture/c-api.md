@@ -1,0 +1,112 @@
+# API de C
+
+`packages/orion-capi` permite que un host escrito en C, C++ o cualquier lenguaje con FFI de C
+ejecute una UI de Orion. El host conserva su ventana, su renderer y su entrada: Orion recibe la
+entrada y el estado del host, ejecuta la UI y devuelve una lista de dibujo que el host pinta. El
+núcleo no cambia según el host ([ADR 0001](../adr/0001-rust-core-with-c-api)).
+
+- `include/orion.h`: la cabecera de C, generada desde el código Rust con cbindgen y versionada.
+  `dev.sh header` la regenera; un test falla si está desactualizada.
+- `include/orion.hpp`: un envoltorio de C++17 solo de cabecera (`orion::Runtime`, excepciones,
+  RAII).
+- El crate genera `liborion_capi.a` y una biblioteca compartida. En Linux, el enlace estático
+  necesita además `-lpthread -ldl -lm`.
+
+## Ciclo de vida
+
+```c
+OrionConfig config = {0};
+config.abi_version = ORION_ABI_VERSION;
+config.bundle_dir = "ui/dist";             /* lo que escribió el plugin de Vite */
+config.host_schema_json = schema_text;     /* opcional: la API del host */
+config.width = 1280; config.height = 720; config.scale = 1;
+char error[512];
+OrionRuntime *ui = orion_runtime_new(&config, error, sizeof error);
+if (!ui) { fprintf(stderr, "%s\n", error); return 1; }
+/* ... frames ... */
+orion_runtime_free(ui);
+```
+
+`abi_version` debe coincidir con la cabecera con la que se compiló el host. Un bundle que pide un
+contrato CSS más nuevo u otra versión de la API del host se rechaza aquí, con el motivo en
+`error`.
+
+## Un frame
+
+```c
+orion_pointer_move(ui, x, y);              /* entrada desde el último frame */
+orion_set_state(ui, "shop.coins", "28");   /* estado del host, en JSON */
+bool changed;
+orion_update(ui, now_ms, &changed);        /* timers, el lote del puente, layout */
+size_t n;
+const OrionCommand *cmds = orion_take_commands(ui, &n);
+for (size_t i = 0; i < n; i++) orion_reply(ui, cmds[i].id, handle(&cmds[i]), NULL);
+const OrionGlyphUpload *glyphs = orion_take_glyph_uploads(ui, &n);  /* máscaras nuevas */
+uint32_t w, h;
+const OrionDrawItem *items = orion_display_list(ui, &n, &w, &h);
+```
+
+Las funciones devuelven `OrionStatus`. Con `ORION_STATUS_ERROR`, `orion_last_error` trae el
+mensaje. Los punteros que devuelve la API valen hasta la siguiente llamada a la misma función (o a
+`orion_update`, para la lista de dibujo); copia lo que deba vivir más.
+
+## Pintar la lista de dibujo
+
+Los elementos llegan en orden de pintado. Las coordenadas son píxeles físicos, los colores RGBA
+entre 0 y 1 tal como están en el CSS, y la mezcla es premultiplicada
+(`dst = src + dst * (1 - src.a)`).
+
+| Tipo                    | Campos                                                    | Cómo se pinta                                                                                                                                                |
+| ----------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ORION_DRAW_KIND_RECT`  | `rect`, `color`, `radius`, `border_width`, `border_color` | caja redondeada; la cobertura sale de su distancia con signo en el centro del píxel, y el borde es el anillo entre el contorno y `border_width` hacia dentro |
+| `ORION_DRAW_KIND_GLYPH` | `rect`, `color`, `glyph`                                  | la máscara de 8 bits subida para `glyph`, colocada en `rect` uno a uno, por `color`                                                                          |
+
+Cada elemento tiene un rectángulo `clip`; los píxeles fuera de él se saltan. El renderer de GPU de
+`orion-wgpu` y el pequeño rasterizador por software de `apps/host-cpp` siguen estas reglas y
+coinciden con un margen de 1/255 por canal.
+
+Cada máscara de glifo llega una sola vez por `orion_take_glyph_uploads`: guárdalas en un atlas con
+la clave `(font, glyph, size)`.
+
+## Puente con el host
+
+Es el mismo puente que en Rust ([Puente con el host](./host-bridge)): `orion_set_state` y
+`orion_emit` reciben JSON, los comandos llegan con argumentos en JSON y se responden con
+`orion_reply` (un resultado en JSON o un texto de error). Los valores se validan contra el esquema.
+
+## UIs de la comunidad
+
+`config.community = true` ejecuta el bundle como código no confiable: límites de memoria y de
+tiempo por llamada (`memory_limit`, `time_limit_ms`, 0 para los valores por defecto) y solo los
+permisos que no piden consentimiento. `orion_requested_permissions` dice al host qué pide el
+bundle, para que muestre al jugador los que necesitan un sí (`ORION_PERMISSION_COMMAND_GAMEPLAY`) y
+luego llame a `orion_grant_permissions`. Una UI que supera un límite se detiene: desde entonces
+cada llamada devuelve `ORION_STATUS_LIMIT_EXCEEDED`, y el host libera el runtime y muestra su
+propia pantalla. Más en [Puente con el host](./host-bridge#uis-de-la-comunidad).
+
+## C++
+
+```cpp
+orion::Config config;
+config.bundle_dir = "ui/dist";
+config.host_schema_json = schema;
+orion::Runtime ui(config);                 // lanza orion::Error con el motivo
+ui.set_state("shop.coins", "40");
+ui.update(now_ms);
+for (const OrionCommand& c : ui.take_commands()) ui.reply(c.id, handle(c));
+for (const OrionDrawItem& item : ui.display_list().items) draw(item);
+```
+
+`orion::LimitExceeded` (subclase de `orion::Error`) se lanza cuando se detiene una UI de la
+comunidad.
+
+## Hosts de ejemplo
+
+- `apps/host-cpp`: C++17 sobre `orion.hpp`, una tienda con su estado en el lado de C++ y un
+  rasterizador por software que escribe PPM. Lo compila `dev.sh hosts` con g++ a secas; incluye un
+  `CMakeLists.txt`.
+- `apps/host-rust`: la misma sesión en Rust sobre `orion-js`, pintada con `orion-wgpu`.
+
+Los dos cargan `apps/shop`, una UI con su propio esquema, y ejecutan la misma sesión guionada en
+`dev.sh check`: un comando de juego rechazado sin consentimiento, comprado después de darlo y
+luego un evento del host.

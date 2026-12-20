@@ -1,6 +1,6 @@
 # 0007. Tres niveles de permiso para UIs de la comunidad
 
-- **Estado:** Aceptada (decidida, todavía sin construir)
+- **Estado:** Aceptada, construida en O3 (ver [Puente con el host](../architecture/host-bridge#uis-de-la-comunidad))
 - **Fecha:** 2026-12-16
 
 ## Contexto

@@ -48,7 +48,7 @@ pixel for pixel.
 that needs an OK) and the Hermes and quickjs-oxide engines in the
 [engine measurement](./architecture/js-engines). Moved to O3.
 
-## O3. C API and example hosts
+## O3. C API and example hosts (done)
 
 - C API 0.x with a C++ header (cbindgen plus a thin wrapper, [ADR 0001](./adr/0001-rust-core-with-c-api)).
 - An example host in C++ and another in Rust, Android included.
@@ -56,7 +56,13 @@ that needs an OK) and the Hermes and quickjs-oxide engines in the
   ([ADR 0007](./adr/0007-community-ui-permissions)), and a host API version.
 
 Test: two different hosts without touching the core. From here an outside project can adopt
-Orion.
+Orion. Passed on Linux: `apps/host-cpp` (C++17 on the [C API](./architecture/c-api), software
+rasterizer) and `apps/host-rust` (Rust, GPU renderer) run the same shop as a community UI in
+`dev.sh check`, and their frames match within 1/255. See [Embedding Orion](./getting-started/embedding).
+
+**Pending: Android** (the C API needs the NDK build noted in O0), **the standalone React
+DevTools, Hermes and quickjs-oxide** (downloads that need an OK), and precompiled QuickJS bytecode
+in bundles. Moved to O4.
 
 ## O4. Game quality
 

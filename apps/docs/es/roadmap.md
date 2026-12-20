@@ -50,7 +50,7 @@ píxel con el inventario en React.
 aparte que necesita un OK) y los motores Hermes y quickjs-oxide en la
 [medición de motores](./architecture/js-engines). Pasan a O3.
 
-## O3. API en C y hosts de ejemplo
+## O3. API en C y hosts de ejemplo (hecha)
 
 - API en C 0.x con header de C++ (cbindgen más un wrapper fino,
   [ADR 0001](./adr/0001-rust-core-with-c-api)).
@@ -59,7 +59,14 @@ aparte que necesita un OK) y los motores Hermes y quickjs-oxide en la
   ([ADR 0007](./adr/0007-community-ui-permissions)) y versión de la API del host.
 
 Prueba: dos hosts distintos sin tocar el núcleo. Desde aquí un proyecto externo puede adoptar
-Orion.
+Orion. Superada en Linux: `apps/host-cpp` (C++17 sobre la [API de C](./architecture/c-api), con
+rasterizador por software) y `apps/host-rust` (Rust, renderer de GPU) ejecutan la misma tienda como
+UI de la comunidad en `dev.sh check`, y sus frames coinciden con un margen de 1/255. Ver
+[Integrar Orion](./getting-started/embedding).
+
+**Pendiente: Android** (la API en C necesita la compilación con el NDK anotada en O0), **las
+React DevTools standalone, Hermes y quickjs-oxide** (descargas que necesitan un OK) y el bytecode
+de QuickJS precompilado en los bundles. Pasan a O4.
 
 ## O4. Calidad de juego
 
