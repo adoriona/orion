@@ -24,6 +24,7 @@ export const NOT_CHILD = "node is not a child of parent";
 export const OP_NOT_ARRAY = "each op must be an array";
 export const BATCH_NOT_ARRAY = "a batch must be an array of ops";
 export const ATTRIBUTE_ON_TEXT = "attributes only exist on elements";
+export const STYLE_ON_TEXT = "inline style only exists on elements";
 export const SET_TEXT_ON_ELEMENT = "op s targets text nodes";
 
 export const STYLE_MISSING_RULES = "style table: missing rules";

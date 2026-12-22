@@ -6,9 +6,11 @@ import {
   nodeExists,
   REFERENCE_NOT_CHILD,
   SET_TEXT_ON_ELEMENT,
+  STYLE_ON_TEXT,
   TEXT_NODE_CHILDREN,
   unknownNode,
 } from "../messages.ts";
+import type { CoreDeclaration } from "./inline-style.ts";
 import type { TreeTarget } from "./op-handlers.ts";
 
 // Other attributes stay out of the DOM: the core keeps them inert, but the browser would act on
@@ -27,6 +29,7 @@ export class MirrorTree implements TreeTarget {
   readonly #root: HTMLElement;
   readonly #nodes = new Map<number, Node>();
   readonly #ids = new WeakMap<Node, number>();
+  readonly #styles = new WeakMap<Element, Map<string, CoreDeclaration>>();
 
   constructor(root: HTMLElement) {
     this.#root = root;
@@ -79,6 +82,19 @@ export class MirrorTree implements TreeTarget {
     if (value === null) node.removeAttribute(name);
     else node.setAttribute(name, value);
     if (name === VALUE && node instanceof HTMLInputElement) node.value = value ?? "";
+  }
+
+  setStyle(id: number, property: string, declaration: CoreDeclaration | null): void {
+    const node = this.#require(id);
+    if (!(node instanceof Element)) throw new Error(STYLE_ON_TEXT);
+    const styles = this.#styles.get(node) ?? new Map<string, CoreDeclaration>();
+    this.#styles.set(node, styles);
+    if (declaration) styles.set(property, declaration);
+    else styles.delete(property);
+  }
+
+  inlineDeclarations(element: Element): CoreDeclaration[] {
+    return [...(this.#styles.get(element)?.values() ?? [])];
   }
 
   setText(id: number, text: string): void {

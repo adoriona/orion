@@ -99,13 +99,16 @@ El coste de un valor del host que cambia, en la CPU y sin la GPU: desde `set_sta
 del último `update`, de 560 a 2.400 cambios por caso, en la misma máquina. _En caliente_ cambia un
 valor en cada frame; _en frío_ deja entre dos cambios 8 ms de otro trabajo que vacía las cachés,
 que es lo que hace un juego. El HUD grande tiene 122 nodos de React y pide sus valores con un
-comando, así que cada cambio necesita dos updates.
+comando, así que cada cambio necesita dos updates. Las filas de estilo en línea mueven o ensanchan
+una de 125 cajas con la prop `style` en React.
 
 | Caso                 | En caliente: mediana / p99 (ms) | En frío: mediana / p99 (ms) | En frío, antes (ms) |
 | -------------------- | ------------------------------: | --------------------------: | ------------------: |
 | HUD, un texto        |                     0,17 / 0,23 |                 0,40 / 0,45 |         0,46 / 0,55 |
 | HUD, una barra       |                     0,50 / 0,92 |                 0,76 / 0,93 |         0,81 / 1,37 |
 | HUD grande, un texto |                     0,39 / 1,18 |                 0,74 / 0,96 |         2,19 / 3,33 |
+| `transform` en línea |                     0,16 / 0,18 |                 0,42 / 0,47 |                   - |
+| `width` en línea     |                     0,18 / 0,20 |                 0,48 / 0,52 |                   - |
 
 En qué se va el tiempo del HUD grande, en frío:
 

@@ -52,10 +52,11 @@ archivos TypeScript de un ejemplo que no es React, una línea `/** @jsxImportSou
 
 Los adaptadores solo usan: `createElement`, `createElementNS` y `createTextNode` en `document`;
 `insertBefore`, `appendChild`, `removeChild`, `remove`; `setAttribute`, `removeAttribute`;
-`addEventListener`, `removeEventListener` (los listeners reciben el elemento como `this`);
+`style`; `addEventListener`, `removeEventListener` (los listeners reciben el elemento como `this`);
 `textContent`, `data`/`nodeValue`; `parentNode`, `firstChild`, `nextSibling`; y `ownerDocument`,
-que Preact usa para crear nodos. Las props que no son `class`, atributos o los eventos de puntero
-(`click`, `pointerdown`, `pointerup`) avisan una vez; el `style` en línea no está soportado.
+que Preact usa para crear nodos. Las props de eventos que no se soportan avisan una vez. La prop
+`style` acepta los valores que cambian mientras la pantalla corre:
+[estilos en línea](./css#estilos-en-linea).
 
 Vue y Solid insertan nodos de texto vacíos como anclas y marcadores (los comentarios de Vue
 también se vuelven texto vacío). Un nodo de texto creado vacío queda fuera del núcleo hasta que

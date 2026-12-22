@@ -4,7 +4,7 @@ use crate::Ui;
 use crate::dom::{Element, NodeKind};
 use crate::error::Error;
 use crate::messages;
-use crate::style::StyleSheet;
+use crate::style::{Declaration, StyleSheet};
 
 type OpResult = Result<(), Error>;
 type Handler = fn(&mut Ui, &[Json]) -> OpResult;
@@ -17,11 +17,14 @@ const HANDLERS: &[(&str, Handler)] = &[
     ("a", set_attribute),
     ("x", remove_attribute),
     ("s", set_text),
+    ("y", set_style),
     ("S", set_style_sheet),
     ("f", set_focus),
 ];
 
-pub(crate) fn apply(ui: &mut Ui, json: &str) -> Result<bool, Error> {
+/// The restyle finds out if a new class or style reaches the layout; the ops that change the tree
+/// or its contents ask for it themselves.
+pub(crate) fn apply(ui: &mut Ui, json: &str) -> OpResult {
     let batch: Vec<Json> =
         serde_json::from_str(json).map_err(|e| Error::new(messages::bad_ops(e)))?;
     for op in &batch {
@@ -35,8 +38,9 @@ pub(crate) fn apply(ui: &mut Ui, json: &str) -> Result<bool, Error> {
             .map(|&(_, handler)| handler)
             .ok_or_else(|| Error::new(messages::unknown_op(name)))?;
         handler(ui, op)?;
+        ui.dirty.style = true;
     }
-    Ok(!batch.is_empty())
+    Ok(())
 }
 
 fn op_name(op: &[Json]) -> Option<&str> {
@@ -81,12 +85,14 @@ fn insert_before(ui: &mut Ui, op: &[Json]) -> OpResult {
         Some(Json::Null) | None => None,
         Some(_) => Some(ui.doc.require(id(op, 3)?)?),
     };
+    ui.dirty.layout = true;
     ui.doc.insert_before(parent, child, before)
 }
 
 fn remove_child(ui: &mut Ui, op: &[Json]) -> OpResult {
     let parent = ui.doc.require(id(op, 1)?)?;
     let child = ui.doc.require(id(op, 2)?)?;
+    ui.dirty.layout = true;
     for (key, node) in ui.doc.remove_child(parent, child)? {
         ui.input.forget(key);
         ui.touch.forget(key);
@@ -125,11 +131,24 @@ fn write_attribute(ui: &mut Ui, op: &[Json], value: Option<String>) -> OpResult 
     }
     if name == crate::images::SRC {
         ui.doc.get_mut(key).flags.layout_style = true;
+        ui.dirty.layout = true;
     }
     if [crate::text_input::VALUE, crate::text_input::PLACEHOLDER].contains(&name) {
         ui.doc.get_mut(key).flags.text = true;
+        ui.dirty.layout = true;
     }
     ui.doc.mark_subtree(key);
+    Ok(())
+}
+
+fn set_style(ui: &mut Ui, op: &[Json]) -> OpResult {
+    let key = ui.doc.require(id(op, 1)?)?;
+    let name = string(op, 2)?;
+    let NodeKind::Element(element) = &mut ui.doc.get_mut(key).kind else {
+        return Err(Error::new(messages::STYLE_ON_TEXT));
+    };
+    Declaration::write(&mut element.inline, name, op.get(3).unwrap_or(&Json::Null))?;
+    ui.doc.mark_restyle(key);
     Ok(())
 }
 
@@ -141,6 +160,7 @@ fn set_text(ui: &mut Ui, op: &[Json]) -> OpResult {
         NodeKind::Element(_) => return Err(Error::new(messages::SET_TEXT_ON_ELEMENT)),
     }
     ui.doc.mark_text(key);
+    ui.dirty.layout = true;
     Ok(())
 }
 

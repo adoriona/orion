@@ -106,6 +106,6 @@ import { App } from "./App";
 createRoot().render(<App />);
 ```
 
-Los componentes importan su CSS como siempre (`import "./style.css"`) y usan `className`. Las
-props `style` en línea no están soportadas; los estilos van en un archivo CSS. `vite build`
+Los componentes importan su CSS como siempre (`import "./style.css"`) y usan `className`. La
+prop `style` es para [valores que cambian mientras corre](../architecture/css#estilos-en-linea). `vite build`
 escribe `dist/` y `vite` arranca la [vista previa](../architecture/preview).

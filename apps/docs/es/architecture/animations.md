@@ -33,6 +33,12 @@ código.
 propio elemento) o `em`. El elemento se mueve al dibujarse y al calcular los toques, y su espacio
 en el layout queda donde estaba, como en CSS. La escala y la rotación todavía no se soportan.
 
+## Valores desde el código
+
+`style` pone una posición, un tamaño, una opacidad o un transform desde el código, con la
+`transition` del propio elemento o frame a frame con `requestAnimationFrame`; mira
+[estilos en línea](./css#estilos-en-linea). La opacidad y el transform nunca corren el layout.
+
 ## Tiempo y frames
 
 El host avanza el tiempo con `Ui::advance(dt_ms)` (parte de `orion_update` en C), y

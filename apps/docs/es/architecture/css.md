@@ -105,5 +105,32 @@ Los errores se tratan de una de tres formas:
 Las dos últimas permiten comparar una hoja rota en el navegador y en el host: los dos dibujan las
 mismas reglas y muestran las mismas líneas.
 
-Las props `style` en línea tampoco están soportadas; el adaptador de React avisa una vez y las
-ignora. Usa clases.
+## Estilos en línea
+
+Un valor que la pantalla calcula mientras corre, como cuánto se llena una barra o dónde va una
+marca, va en el estilo propio del elemento. En los cuatro adaptadores es la prop `style`:
+
+```tsx
+<div className="fill" style={{ width: `${percent}%` }} />
+<div className="marker" style={{ transform: `translate(${x}px, ${y}px)`, opacity: 0.8 }} />
+```
+
+El código que tiene el elemento, por ejemplo con un `ref`, puede escribir ese mismo estilo sin
+renderizar. Es la forma más barata de mover algo en cada frame:
+
+```tsx
+marker.current.style.transform = `translate(${x}px, ${y}px)`;
+```
+
+- **Posición**: `top`, `right`, `bottom`, `left`.
+- **Tamaño**: `width`, `height` y sus formas `min-` y `max-`.
+- **`opacity`** y **`transform`**.
+- Los nombres van en `camelCase` o con guiones. Un número es una longitud en píxeles (o la
+  opacidad); el texto acepta `px`, `%`, `em` y `rem`, y `auto` donde CSS lo acepta.
+- `null`, `undefined`, `false` y `""` quitan el valor, y vuelven a decidir las hojas de estilo.
+- El estilo propio gana a todas las reglas, y `transition` también se le aplica.
+
+Lo demás va en una clase, donde el lint lo ve. Otra propiedad, o un valor que no se entiende, avisa
+una vez en el log y deja el estilo como estaba. Un cambio solo de `opacity` y `transform`
+[se salta el layout](./benchmarks#un-frame-con-un-cambio). Los estilos en línea llegaron con el
+contrato 3.

@@ -92,13 +92,16 @@ The cost of one host value that changes, on the CPU and without the GPU: from `s
 end of the last `update`, 560 to 2,400 changes per case, on the same machine. _Warm_ changes a
 value every frame; _cold_ leaves 8 ms of other work that empties the caches between two changes,
 which is what a game does. The large HUD has 122 React nodes and asks for its values with a
-command, so each change takes two updates.
+command, so each change takes two updates. The inline style rows move or widen one of 125 boxes from
+a `style` prop in React.
 
 | Case                | Warm: median / p99 (ms) | Cold: median / p99 (ms) | Cold, before (ms) |
 | ------------------- | ----------------------: | ----------------------: | ----------------: |
 | HUD, one text       |             0.17 / 0.23 |             0.40 / 0.45 |       0.46 / 0.55 |
 | HUD, one bar        |             0.50 / 0.92 |             0.76 / 0.93 |       0.81 / 1.37 |
 | Large HUD, one text |             0.39 / 1.18 |             0.74 / 0.96 |       2.19 / 3.33 |
+| Inline `transform`  |             0.16 / 0.18 |             0.42 / 0.47 |                 - |
+| Inline `width`      |             0.18 / 0.20 |             0.48 / 0.52 |                 - |
 
 Where the time of the large HUD goes, cold:
 

@@ -74,6 +74,7 @@ pub struct Ui {
     images: images::Images,
     caret: text_input::Caret,
     text_scale: f32,
+    layout_passes: u64,
 }
 
 impl Default for Ui {
@@ -107,6 +108,7 @@ impl Ui {
             images: images::Images::default(),
             caret: text_input::Caret::default(),
             text_scale: 1.0,
+            layout_passes: 0,
         }
     }
 
@@ -142,11 +144,7 @@ impl Ui {
     }
 
     pub fn apply_ops(&mut self, json: &str) -> Result<(), Error> {
-        let changed = ops::apply(self, json)?;
-        if changed {
-            self.dirty = Dirty::all();
-        }
-        Ok(())
+        ops::apply(self, json)
     }
 
     pub fn set_style_sheet(&mut self, key: &str, sheet: StyleSheet) {
@@ -262,6 +260,7 @@ impl Ui {
             self.layout
                 .compute(&mut self.doc, &mut self.fonts, &self.images, self.viewport);
             self.dirty.layout = false;
+            self.layout_passes += 1;
             self.dirty.paint = true;
         }
     }

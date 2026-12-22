@@ -21,9 +21,9 @@ pub(super) struct Rule {
 }
 
 #[derive(Debug, Clone)]
-pub(super) struct Declaration {
-    pub property: Property,
-    pub value: Value,
+pub(crate) struct Declaration {
+    pub(super) property: Property,
+    pub(super) value: Value,
 }
 
 fn array<'a>(json: &'a Json, key: &str, missing: &str) -> Result<&'a Vec<Json>, Error> {
@@ -96,16 +96,35 @@ impl Rule {
     }
 }
 
+fn property(name: &str) -> Result<Property, Error> {
+    Property::from_name(name).ok_or_else(|| Error::new(messages::unsupported_property(name)))
+}
+
 impl Declaration {
     fn from_json(json: &Json) -> Result<Self, Error> {
         let pair = json
             .as_array()
             .filter(|a| a.len() == 2)
             .ok_or_else(|| Error::new(messages::STYLE_DECLARATION_SHAPE))?;
-        let name = pair[0].as_str().unwrap_or_default();
-        let property = Property::from_name(name)
-            .ok_or_else(|| Error::new(messages::unsupported_property(name)))?;
-        let value = Value::from_json(&pair[1], name)?;
-        Ok(Declaration { property, value })
+        Self::parse(pair[0].as_str().unwrap_or_default(), &pair[1])
+    }
+
+    fn parse(name: &str, value: &Json) -> Result<Self, Error> {
+        Ok(Self {
+            property: property(name)?,
+            value: Value::from_json(value, name)?,
+        })
+    }
+
+    /// Puts one value in an element's own style, or takes it out when it is null.
+    pub fn write(list: &mut Vec<Self>, name: &str, value: &Json) -> Result<(), Error> {
+        let property = property(name)?;
+        let declaration = match value {
+            Json::Null => None,
+            value => Some(Self::parse(name, value)?),
+        };
+        list.retain(|d| d.property != property);
+        list.extend(declaration);
+        Ok(())
     }
 }

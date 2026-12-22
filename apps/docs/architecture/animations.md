@@ -30,6 +30,12 @@ a game screen needs, and they run in the core, so every host gets them without c
 own size) or `em`. The element moves when drawn and when hit-tested, and its layout space stays
 where it was, as in CSS. Scale and rotation are not supported yet.
 
+## Values from code
+
+`style` sets a position, a size, an opacity or a transform from code, with the element's own
+`transition` or frame by frame from `requestAnimationFrame`; see
+[inline styles](./css#inline-styles). Opacity and transform never run the layout.
+
 ## Time and frames
 
 The host moves time forward with `Ui::advance(dt_ms)` (part of `orion_update` in C), and

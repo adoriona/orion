@@ -23,5 +23,7 @@ carga las tablas con la op `S`. Todo lo que queda fuera del
 - El lint y el compilador son el mismo código, así que no pueden contradecirse.
 - El subconjunto soportado es público y se hace cumplir; cada función nueva de CSS necesita un
   cambio en el compilador y otro en el núcleo.
-- Los estilos no se pueden armar con strings en tiempo de ejecución. Las props `style` en línea
-  no están soportadas.
+- Las hojas de estilo no se pueden armar con strings en tiempo de ejecución. Desde el contrato 3
+  la prop `style` acepta una lista corta de valores que cambian mientras la pantalla corre
+  (posición, tamaño, `opacity`, `transform`); el paquete del DOM los convierte en valores con tipo,
+  así que el núcleo sigue sin parsear CSS.

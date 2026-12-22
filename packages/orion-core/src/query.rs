@@ -14,6 +14,11 @@ impl Ui {
         self.doc.len()
     }
 
+    /// How many times the layout ran. A change of only opacity, transform or colours adds none.
+    pub fn layout_passes(&self) -> u64 {
+        self.layout_passes
+    }
+
     pub fn node_box(&self, id: NodeId) -> Option<[f32; 4]> {
         let key = self.doc.key(id)?;
         Some(self.layout.absolute_box(&self.doc, key))

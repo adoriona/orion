@@ -4,7 +4,7 @@ use slotmap::{SlotMap, new_key_type};
 
 use crate::error::Error;
 use crate::messages;
-use crate::style::ComputedStyle;
+use crate::style::{ComputedStyle, Declaration};
 
 pub type NodeId = u32;
 
@@ -23,6 +23,7 @@ pub(crate) struct Element {
     pub id: Option<String>,
     pub classes: Vec<String>,
     pub attributes: Vec<(String, String)>,
+    pub inline: Vec<Declaration>,
 }
 
 #[derive(Debug, Clone, Copy)]

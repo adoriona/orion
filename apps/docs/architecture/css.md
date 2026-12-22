@@ -104,5 +104,31 @@ Errors are handled in one of three ways:
 The last two let you compare a broken stylesheet in the browser and in the host: both draw the
 same rules and show the same lines.
 
-Inline `style` props in components are not supported either; the React adapter warns once and
-ignores them. Use classes.
+## Inline styles
+
+A value that a screen works out while it runs, such as how full a bar is or where a marker sits,
+goes in the element's own style. In the four adapters that is the `style` prop:
+
+```tsx
+<div className="fill" style={{ width: `${percent}%` }} />
+<div className="marker" style={{ transform: `translate(${x}px, ${y}px)`, opacity: 0.8 }} />
+```
+
+Code that holds the element, through a `ref` for example, can write the same style without a
+render. That is the cheapest way to move something on every frame:
+
+```tsx
+marker.current.style.transform = `translate(${x}px, ${y}px)`;
+```
+
+- **Position**: `top`, `right`, `bottom`, `left`.
+- **Size**: `width`, `height`, and their `min-` and `max-` forms.
+- **`opacity`** and **`transform`**.
+- Names in `camelCase` or with dashes. A number is a length in pixels (or the opacity); text takes
+  `px`, `%`, `em` and `rem`, and `auto` where CSS does.
+- `null`, `undefined`, `false` and `""` take the value out, and the style sheets decide again.
+- The element's own style wins over every rule, and `transition` applies to it.
+
+Everything else belongs in a class, where the lint sees it. Another property, or a value that does
+not parse, warns once in the log and leaves the style as it was. A change of only `opacity` and
+`transform` [skips the layout](./benchmarks#a-changed-frame). Inline styles came with contract 3.

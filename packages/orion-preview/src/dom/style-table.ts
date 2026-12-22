@@ -30,14 +30,20 @@ function requireList(json: unknown, key: string, missing: string): unknown[] {
   return value;
 }
 
+function declarationOf(property: string, value: unknown): CoreDeclaration {
+  const kind = PROPERTY_KINDS.get(property);
+  if (!kind) throw new Error(unsupportedProperty(property));
+  return { property, kind, value: parseCoreValue(value, property) };
+}
+
+export const parseInlineValue = (property: string, value: unknown): CoreDeclaration | null =>
+  value === null ? null : declarationOf(property, value);
+
 function parseDeclaration(json: unknown): CoreDeclaration {
   if (!Array.isArray(json) || json.length !== DECLARATION_LENGTH) {
     throw new Error(STYLE_DECLARATION_SHAPE);
   }
-  const property = typeof json[0] === "string" ? json[0] : "";
-  const kind = PROPERTY_KINDS.get(property);
-  if (!kind) throw new Error(unsupportedProperty(property));
-  return { property, kind, value: parseCoreValue(json[1], property) };
+  return declarationOf(typeof json[0] === "string" ? json[0] : "", json[1]);
 }
 
 function parseRule(json: unknown): SheetRule {

@@ -11,6 +11,7 @@ mod value;
 pub(crate) use cascade::{pointer_state_reaches_descendants, restyle, sheets_use_pointer_state};
 pub(crate) use computed::{ComputedStyle, TextAlign};
 pub(crate) use motion::{AnimValue, Animatable, Easing, Timing};
+pub(crate) use sheet::Declaration;
 pub use sheet::StyleSheet;
 
 pub const CSS_CONTRACT: u32 = 3;

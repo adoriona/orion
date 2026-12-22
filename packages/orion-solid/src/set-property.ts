@@ -1,6 +1,6 @@
-import type { OrionElement } from "@adoriona/orion-dom";
+import type { OrionElement, StyleProps } from "@adoriona/orion-dom";
 import { setEventHandler } from "./event-handlers.ts";
-import { INLINE_STYLE_UNSUPPORTED, unsupportedEventProp } from "./messages.ts";
+import { unsupportedEventProp } from "./messages.ts";
 import {
   ATTRIBUTE_NAMES,
   EVENT_PROP,
@@ -21,10 +21,7 @@ export function setProperty(el: OrionElement, key: string, value: unknown, previ
   const event = EVENT_PROPS[key];
   if (event) return setEventHandler(el, event, value, previous);
   if (EVENT_PROP.test(key)) return warnOnce(unsupportedEventProp(key));
-  if (key === STYLE_PROP) {
-    if (!isUnset(value)) warnOnce(INLINE_STYLE_UNSUPPORTED);
-    return;
-  }
+  if (key === STYLE_PROP) return el.style.update(value as StyleProps, previous as StyleProps);
   const name = ATTRIBUTE_NAMES[key] ?? key;
   if (name.startsWith(ARIA_PREFIX) && typeof value === "boolean")
     el.setAttribute(name, String(value));

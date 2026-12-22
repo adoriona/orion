@@ -1,6 +1,7 @@
 import { BATCH_NOT_ARRAY, badOps, OP_NOT_ARRAY, unknownOp } from "../messages.ts";
+import type { CoreDeclaration } from "./inline-style.ts";
 import { idArg, type Op, optionalIdArg, stringArg } from "./op-args.ts";
-import { parseStyleTable, type SheetRule } from "./style-table.ts";
+import { parseInlineValue, parseStyleTable, type SheetRule } from "./style-table.ts";
 
 export interface TreeTarget {
   createElement(id: number, tag: string): void;
@@ -9,6 +10,7 @@ export interface TreeTarget {
   remove(parent: number, child: number): void;
   setAttribute(id: number, name: string, value: string | null): void;
   setText(id: number, text: string): void;
+  setStyle(id: number, property: string, value: CoreDeclaration | null): void;
 }
 
 export interface OpTarget {
@@ -25,6 +27,7 @@ const OP_REMOVE = "r";
 const OP_SET_ATTRIBUTE = "a";
 const OP_REMOVE_ATTRIBUTE = "x";
 const OP_SET_TEXT = "s";
+const OP_SET_STYLE = "y";
 const OP_STYLE_SHEET = "S";
 
 const HANDLERS = new Map<string, Handler>([
@@ -47,6 +50,13 @@ const HANDLERS = new Map<string, Handler>([
   ],
   [OP_REMOVE_ATTRIBUTE, ({ tree }, op) => tree.setAttribute(idArg(op, 1), stringArg(op, 2), null)],
   [OP_SET_TEXT, ({ tree }, op) => tree.setText(idArg(op, 1), stringArg(op, 2))],
+  [
+    OP_SET_STYLE,
+    ({ tree }, op) => {
+      const property = stringArg(op, 2);
+      tree.setStyle(idArg(op, 1), property, parseInlineValue(property, op[3] ?? null));
+    },
+  ],
   [
     OP_STYLE_SHEET,
     (target, op) => {

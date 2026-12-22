@@ -1,6 +1,7 @@
 import type { Listener } from "./event-types.ts";
+import { type ElementStyle, elementStyle } from "./inline-style.ts";
 import { NODE_NOT_A_CHILD, REFERENCE_NOT_A_CHILD } from "./messages.ts";
-import { allocateNodeId, unregisterNode } from "./node-registry.ts";
+import { allocateNodeId, findNode, unregisterNode } from "./node-registry.ts";
 import { OrionNode } from "./node.ts";
 import { ELEMENT_NODE } from "./node-types.ts";
 import {
@@ -10,6 +11,7 @@ import {
   OP_REMOVE,
   OP_REMOVE_ATTRIBUTE,
   OP_SET_ATTRIBUTE,
+  OP_SET_STYLE,
 } from "./op-codes.ts";
 import { queueOp } from "./op-queue.ts";
 import { OrionText } from "./text.ts";
@@ -22,6 +24,7 @@ export class OrionElement extends OrionNode {
   firstChild: OrionNode | null = null;
   lastChild: OrionNode | null = null;
   readonly #attributes = new Map<string, string>();
+  #style: ElementStyle | null = null;
   readonly #listeners = new Map<string, Set<Listener>>();
 
   constructor(id: number, tag: string, created = true) {
@@ -108,6 +111,13 @@ export class OrionElement extends OrionNode {
   removeAttribute(name: string): void {
     if (!this.#attributes.delete(name)) return;
     queueOp([OP_REMOVE_ATTRIBUTE, this.id, name]);
+  }
+
+  /** Position, size, opacity and transform, for values that change from code. */
+  get style(): ElementStyle {
+    return (this.#style ??= elementStyle((name, value) => {
+      if (findNode(this.id) === this) queueOp([OP_SET_STYLE, this.id, name, value]);
+    }));
   }
 
   focus(): void {

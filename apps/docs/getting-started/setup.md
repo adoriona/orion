@@ -105,6 +105,6 @@ import { App } from "./App";
 createRoot().render(<App />);
 ```
 
-Components import their CSS as usual (`import "./style.css"`) and use `className`. Inline
-`style` props are not supported; put styles in a CSS file. `vite build` writes `dist/`, and `vite`
+Components import their CSS as usual (`import "./style.css"`) and use `className`. The
+`style` prop is for [values that change while it runs](../architecture/css#inline-styles). `vite build` writes `dist/`, and `vite`
 starts the [live preview](../architecture/preview).

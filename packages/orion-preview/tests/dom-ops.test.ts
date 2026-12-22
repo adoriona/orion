@@ -16,6 +16,7 @@ function recorder(): { target: OpTarget; calls: unknown[][] } {
       remove: record("remove"),
       setAttribute: record("setAttribute"),
       setText: record("setText"),
+      setStyle: record("setStyle"),
     },
     setStyleSheet: (key, rules) => calls.push(["setStyleSheet", key, rules.length]),
   };
@@ -35,6 +36,8 @@ test("ops route to the tree with the core's argument shapes", () => {
       ["i", 1, 2],
       ["a", 1, "class", "box"],
       ["x", 1, "class"],
+      ["y", 1, "width", { pct: 50 }],
+      ["y", 1, "width", null],
       ["s", 2, "ho"],
       ["r", 0, 1],
     ]),
@@ -47,6 +50,13 @@ test("ops route to the tree with the core's argument shapes", () => {
     ["insert", 1, 2, null],
     ["setAttribute", 1, "class", "box"],
     ["setAttribute", 1, "class", null],
+    [
+      "setStyle",
+      1,
+      "width",
+      { property: "width", kind: "dimension", value: { kind: "pct", amount: 50 } },
+    ],
+    ["setStyle", 1, "width", null],
     ["setText", 2, "ho"],
     ["remove", 0, 1],
   ]);

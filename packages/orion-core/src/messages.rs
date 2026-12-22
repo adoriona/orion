@@ -7,6 +7,7 @@ pub const NOT_CHILD: &str = "node is not a child of parent";
 
 pub const OP_NOT_ARRAY: &str = "each op must be an array";
 pub const ATTRIBUTE_ON_TEXT: &str = "attributes only exist on elements";
+pub const STYLE_ON_TEXT: &str = "inline style only exists on elements";
 pub const SET_TEXT_ON_ELEMENT: &str = "op s targets text nodes";
 
 pub const STYLE_MISSING_RULES: &str = "style table: missing rules";

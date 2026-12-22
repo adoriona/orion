@@ -20,6 +20,11 @@ export abstract class OrionNode {
     registerNode(this);
   }
 
+  /** Vue's `ref()` wraps plain objects in a proxy; the tag says a node is not one. */
+  get [Symbol.toStringTag](): string {
+    return "OrionNode";
+  }
+
   get ownerDocument(): OrionDocument | null {
     return owner;
   }

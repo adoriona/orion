@@ -22,4 +22,6 @@ with its line and column.
 - The lint and the compiler are the same code, so they cannot disagree.
 - The supported subset is public and enforced; new CSS features need both a compiler change and a
   core change.
-- Styles cannot be built from strings at run time. Inline `style` props are not supported.
+- Style sheets cannot be built from strings at run time. Since contract 3 the `style` prop takes a
+  short list of values that change while a screen runs (position, size, `opacity`, `transform`);
+  the DOM package turns them into typed values, so the core still parses no CSS.

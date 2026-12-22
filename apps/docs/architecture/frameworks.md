@@ -52,10 +52,10 @@ types, because the repository's `tsconfig.json` defaults to React's.
 
 Adapters only use: `createElement`, `createElementNS` and `createTextNode` on `document`;
 `insertBefore`, `appendChild`, `removeChild`, `remove`; `setAttribute`, `removeAttribute`;
-`addEventListener`, `removeEventListener` (listeners get the element as `this`); `textContent`,
+`style`; `addEventListener`, `removeEventListener` (listeners get the element as `this`); `textContent`,
 `data`/`nodeValue`; `parentNode`, `firstChild`, `nextSibling`; and `ownerDocument`, which Preact
-uses to create nodes. Props other than `class`, attributes and the pointer events (`click`,
-`pointerdown`, `pointerup`) warn once; inline `style` is not supported.
+uses to create nodes. Event props other than the supported ones warn once. The `style` prop takes
+the values that change while a screen runs: [inline styles](./css#inline-styles).
 
 Vue and Solid insert empty text nodes as anchors and placeholders (Vue's comments become empty
 text nodes too). A text node created empty stays out of the core until it gets text, so these

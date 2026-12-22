@@ -40,9 +40,12 @@ pub(crate) fn restyle(
             .unwrap_or_else(|| ComputedStyle::scaled_default(text_scale));
         let style = match &doc.get(key).kind {
             NodeKind::Text(_) => ComputedStyle::inherit(&parent),
-            NodeKind::Element(_) => {
+            NodeKind::Element(element) => {
                 let rules = matching_rules(doc, key, sheets, input);
-                let declarations = rules.iter().flat_map(|rule| &rule.declarations);
+                let declarations = rules
+                    .iter()
+                    .flat_map(|rule| &rule.declarations)
+                    .chain(&element.inline);
                 let mut style = compute(&parent, declarations, key == doc.root(), text_scale);
                 style.layout.item_is_replaced =
                     crate::images::is_image(doc, key) || crate::text_input::is_input(doc, key);

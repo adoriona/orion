@@ -43,6 +43,7 @@ export class DomPreview implements FrameTarget, PointerTarget, PreviewProbes {
       root: this.#root,
       rules: [...this.#sheets.values()].flat(),
       fontFamilies: this.#fontFamilies,
+      inline: (element) => this.#tree.inlineDeclarations(element),
       written: this.#written,
     });
     return true;
