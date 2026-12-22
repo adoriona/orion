@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use taffy::{Display, Style};
+use taffy::{Display, Position, Style};
 
 use super::motion::{TransitionSpec, Translate};
 use crate::text::{Direction, NORMAL_WEIGHT};
@@ -43,6 +43,7 @@ impl Default for ComputedStyle {
         Self {
             layout: Style {
                 display: Display::Block,
+                position: Position::Relative,
                 ..Style::default()
             },
             background: TRANSPARENT,

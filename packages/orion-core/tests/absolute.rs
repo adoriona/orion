@@ -72,6 +72,15 @@ fn a_box_forgets_an_absolute_child_that_moves_out_and_hides() {
     assert!(ui.update());
 }
 
+#[test]
+fn a_box_without_a_position_holds_its_absolute_children() {
+    let ui = ui(r#"[["c",1,"div"],["a",1,"class","frame"],["i",0,1,null],
+                    ["c",2,"section"],["i",1,2,null],
+                    ["c",3,"div"],["a",3,"class","pin"],["i",2,3,null]]"#);
+    let (section, pin) = (ui.node_box(2).unwrap(), ui.node_box(3).unwrap());
+    assert_eq!(pin[0] + pin[2], section[0] + section[2] - 5.0);
+}
+
 struct Random(u64);
 
 impl Random {
