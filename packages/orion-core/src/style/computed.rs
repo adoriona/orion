@@ -1,7 +1,9 @@
+use std::rc::Rc;
+
 use taffy::{Display, Style};
 
 use super::motion::{TransitionSpec, Translate};
-use crate::text::Direction;
+use crate::text::{Direction, NORMAL_WEIGHT};
 
 const DEFAULT_FONT_SIZE: f32 = 16.0;
 const DEFAULT_LINE_HEIGHT: f32 = 1.25;
@@ -26,6 +28,8 @@ pub(crate) struct ComputedStyle {
     pub border_color: [f32; 4],
     pub border_radius: f32,
     pub font_size: f32,
+    pub font_families: Rc<str>,
+    pub font_weight: u16,
     pub line_height: f32,
     pub text_align: TextAlign,
     pub direction: Direction,
@@ -46,6 +50,8 @@ impl Default for ComputedStyle {
             border_color: OPAQUE_BLACK,
             border_radius: 0.0,
             font_size: DEFAULT_FONT_SIZE,
+            font_families: Rc::default(),
+            font_weight: NORMAL_WEIGHT,
             line_height: DEFAULT_LINE_HEIGHT,
             text_align: TextAlign::Start,
             direction: Direction::Ltr,
@@ -61,25 +67,30 @@ impl ComputedStyle {
         self.translate.offset(size)
     }
 
+    fn same_font(&self, other: &Self) -> bool {
+        self.font_size == other.font_size
+            && self.line_height == other.line_height
+            && self.font_weight == other.font_weight
+            && self.font_families == other.font_families
+    }
+
     pub fn same_inherited(&self, other: &Self) -> bool {
         self.color == other.color
-            && self.font_size == other.font_size
-            && self.line_height == other.line_height
+            && self.same_font(other)
             && self.text_align == other.text_align
             && self.direction == other.direction
     }
 
     pub fn same_layout(&self, other: &Self) -> bool {
-        self.layout == other.layout
-            && self.font_size == other.font_size
-            && self.line_height == other.line_height
-            && self.direction == other.direction
+        self.layout == other.layout && self.same_font(other) && self.direction == other.direction
     }
 
     pub fn inherit(parent: &ComputedStyle) -> Self {
         Self {
             color: parent.color,
             font_size: parent.font_size,
+            font_families: Rc::clone(&parent.font_families),
+            font_weight: parent.font_weight,
             line_height: parent.line_height,
             text_align: parent.text_align,
             direction: parent.direction,

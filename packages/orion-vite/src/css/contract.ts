@@ -1,6 +1,6 @@
 export const TABLE_VERSION = 0;
 
-export const CONTRACT_VERSION = 2;
+export const CONTRACT_VERSION = 3;
 
 export const PROPERTY_SINCE = new Map([
   ["direction", 1],
@@ -13,11 +13,11 @@ export const PROPERTY_SINCE = new Map([
   ["transition-timing-function", 2],
   ["transition-delay", 2],
   ["transform", 2],
+  ["font-family", 3],
+  ["font-weight", 3],
 ]);
 
 export const CONTRACT_LATER = new Set([
-  "font-family",
-  "font-weight",
   "font-style",
   "letter-spacing",
   "text-transform",

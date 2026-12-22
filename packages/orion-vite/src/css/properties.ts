@@ -1,3 +1,4 @@
+import { fontFamily, fontWeight } from "./fonts.ts";
 import { KEYWORD_PROPERTIES } from "./keywords.ts";
 import {
   borderRadius,
@@ -75,6 +76,8 @@ export const PROPERTIES = new Map<string, Expander>([
   ...every(NUMBER, number),
   ["display", display],
   ["position", position],
+  ["font-family", fontFamily],
+  ["font-weight", fontWeight],
   ["line-height", lineHeight],
   ["margin", margin],
   ["padding", padding],

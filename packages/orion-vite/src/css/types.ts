@@ -36,6 +36,19 @@ export interface CssError {
   column: number;
 }
 
+/** A font of the bundle, as the lint needs it. */
+export interface LintFont {
+  family: string;
+  weight: number;
+}
+
+export interface CompileTarget {
+  /** The contract version the UI pins; the newest by default. */
+  contract?: number;
+  /** The bundle's fonts; without them, family names and weights are not checked. */
+  fonts?: readonly LintFont[];
+}
+
 export interface CompileResult {
   table: StyleTable;
   errors: CssError[];

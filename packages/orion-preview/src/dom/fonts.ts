@@ -1,11 +1,27 @@
-const FONT_FAMILY = "orion-preview-font";
+import type { PreviewFont } from "../start-options.ts";
 
-export async function loadDomFonts(urls: string[]): Promise<string | null> {
-  if (urls.length === 0) return null;
+const PREFIX = "orion ";
+const SEPARATOR = ", ";
+
+/** Named apart from the fonts installed in the computer, which must never stand in for one. */
+const browserName = (family: string): string => PREFIX + family.toLowerCase();
+
+/** The `font-family` text for a list of names: those of the bundle, then its other families. */
+export function fontFamilyText(wanted: readonly string[], declared: readonly string[]): string {
+  const known = new Set(declared.map(browserName));
+  const order = new Set([...wanted.map(browserName).filter((name) => known.has(name)), ...known]);
+  return [...order].map((name) => JSON.stringify(name)).join(SEPARATOR);
+}
+
+/** Loads the fonts and returns the names of their families, in order. */
+export async function loadDomFonts(fonts: readonly PreviewFont[]): Promise<string[]> {
   const faces = await Promise.all(
-    urls.map((url) => new FontFace(FONT_FAMILY, `url(${JSON.stringify(url)})`).load()),
+    fonts.map(({ url, family, weight }) => {
+      const source = `url(${JSON.stringify(url)})`;
+      return new FontFace(browserName(family), source, { weight: String(weight) }).load();
+    }),
   );
-  // Faces of one family are tried from the last added, so the first font must be added last.
+  // Faces of one family and weight are tried from the last added, so the first goes last.
   for (let i = faces.length - 1; i >= 0; i--) document.fonts.add(faces[i]);
-  return JSON.stringify(FONT_FAMILY);
+  return [...new Set(fonts.map(({ family }) => family))];
 }

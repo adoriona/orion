@@ -86,7 +86,7 @@ fn text_size(
     known: Known,
     max_width: Option<f32>,
 ) -> Size<f32> {
-    let layout = fonts.layout(text, text_style(&doc.get(key).style), max_width);
+    let layout = fonts.layout(text, &text_style(&doc.get(key).style), max_width);
     Size {
         width: known.width.unwrap_or(layout.width.ceil()),
         height: known.height.unwrap_or(layout.height()),

@@ -103,7 +103,7 @@ pub(crate) fn input_size(
     available: Size<AvailableSpace>,
 ) -> Size<f32> {
     let style = &doc.get(key).style;
-    let line = fonts.layout("", field_style(style), None).line_height;
+    let line = fonts.layout("", &field_style(style), None).line_height;
     let width = known
         .width
         .and(available.width.into_option())
@@ -115,7 +115,7 @@ pub(crate) fn input_size(
 }
 
 /// Width of the value up to byte `index`.
-pub(crate) fn prefix_width(fonts: &mut Fonts, style: TextStyle, text: &str, index: usize) -> f32 {
+pub(crate) fn prefix_width(fonts: &mut Fonts, style: &TextStyle, text: &str, index: usize) -> f32 {
     fonts.layout(&text[..index], style, None).width
 }
 
@@ -190,15 +190,15 @@ pub(crate) fn place_caret(ui: &mut Ui, key: NodeKey, x: f32) {
     let text = value(&ui.doc, key).to_owned();
     let current = ui.caret.index(&ui.doc, key);
     let shift = scroll(
-        prefix_width(&mut ui.fonts, style, &text, current),
+        prefix_width(&mut ui.fonts, &style, &text, current),
         content[2],
     );
     let local = x - origin[0] - content[0] + shift;
     let boundaries = text.char_indices().map(|(i, _)| i).chain([text.len()]);
     let index = boundaries
         .min_by(|&a, &b| {
-            let da = (prefix_width(&mut ui.fonts, style, &text, a) - local).abs();
-            let db = (prefix_width(&mut ui.fonts, style, &text, b) - local).abs();
+            let da = (prefix_width(&mut ui.fonts, &style, &text, a) - local).abs();
+            let db = (prefix_width(&mut ui.fonts, &style, &text, b) - local).abs();
             da.total_cmp(&db)
         })
         .unwrap_or_default();

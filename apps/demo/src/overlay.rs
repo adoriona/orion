@@ -16,11 +16,8 @@ pub fn report(diagnostics: &[String]) {
     }
 }
 
-pub fn build(fonts: &[std::rc::Rc<[u8]>], diagnostics: &[String]) -> Ui {
-    let mut ui = Ui::new();
-    for bytes in fonts {
-        ui.add_font(bytes).expect(messages::BAD_FONT);
-    }
+/// `ui` is an empty one with the bundle's fonts.
+pub fn build(mut ui: Ui, diagnostics: &[String]) -> Ui {
     let style: Json = serde_json::from_str(STYLE).expect(messages::BAD_OVERLAY);
     let mut ops = vec![
         json!(["S", STYLE_KEY, style]),

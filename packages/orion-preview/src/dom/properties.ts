@@ -8,6 +8,7 @@ export type ValueKind =
   | "opacity"
   | "color"
   | "fontSize"
+  | "fontFamily"
   | "lineHeight"
   | "motion";
 
@@ -36,6 +37,8 @@ export const PROPERTY_KINDS: ReadonlyMap<string, ValueKind> = new Map<string, Va
   ["border-color", "color"],
   ["border-radius", "radius"],
   ["font-size", "fontSize"],
+  ["font-family", "fontFamily"],
+  ["font-weight", "factor"],
   ["line-height", "lineHeight"],
   ["text-align", "keyword"],
   ["direction", "keyword"],

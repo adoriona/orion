@@ -226,7 +226,7 @@ impl Painter<'_> {
         let text = self.doc.text_content(key);
         let text_layout = self
             .fonts
-            .layout(&text, text_style(style), Some(content_w + 0.5));
+            .layout(&text, &text_style(style), Some(content_w + 0.5));
         let size = (style.font_size * scale).round().max(1.0) as u16;
         let color = faded(style.color, frame.opacity);
         for (i, line) in text_layout.lines.iter().enumerate() {

@@ -6,9 +6,16 @@ const CANVAS_ID = "orion-canvas";
 const ROOT_ID = "orion-root";
 const ERRORS_ID = "orion-errors";
 
+/** As `@adoriona/orion-preview` takes it. */
+export interface PreviewFont {
+  url: string;
+  family: string;
+  weight: number;
+}
+
 export interface PreviewPage {
   entry: string;
-  fonts: string[];
+  fonts: PreviewFont[];
   host: boolean;
   mode: PreviewMode;
 }

@@ -13,17 +13,17 @@ const TEXT_SEPARATOR = "\n";
 
 export class DomPreview implements FrameTarget, PointerTarget, PreviewProbes {
   readonly #root: HTMLElement;
-  readonly #fontFamily: string | null;
+  readonly #fontFamilies: readonly string[];
   readonly #tree: MirrorTree;
   readonly #sheets = new Map<string, SheetRule[]>();
   readonly #written = new WeakMap<Element, string>();
   readonly #target: OpTarget;
   #dirty = true;
 
-  constructor(root: HTMLElement, fontFamily: string | null) {
+  constructor(root: HTMLElement, fontFamilies: readonly string[]) {
     root.setAttribute(ROOT_ATTRIBUTE, "");
     this.#root = root;
-    this.#fontFamily = fontFamily;
+    this.#fontFamilies = fontFamilies;
     this.#tree = new MirrorTree(root);
     this.#target = {
       tree: this.#tree,
@@ -42,7 +42,7 @@ export class DomPreview implements FrameTarget, PointerTarget, PreviewProbes {
     restyle({
       root: this.#root,
       rules: [...this.#sheets.values()].flat(),
-      fontFamily: this.#fontFamily,
+      fontFamilies: this.#fontFamilies,
       written: this.#written,
     });
     return true;

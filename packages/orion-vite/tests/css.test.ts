@@ -110,7 +110,7 @@ test("names inherited from Object are not properties or colors", () => {
 test("a pinned contract rejects properties added after it", () => {
   const css = ".a { overflow-y: auto; direction: rtl; color: red; }";
   assert.deepEqual(compileCss(css).errors, []);
-  const { errors } = compileCss(css, 0);
+  const { errors } = compileCss(css, { contract: 0 });
   assert.deepEqual(
     errors.map((e) => e.message),
     [
@@ -153,4 +153,40 @@ test("transitions reject what the core cannot animate", () => {
   assert.throws(() => expandDeclaration("transition-duration", "-1s"), /negative/);
   assert.throws(() => expandDeclaration("transition-timing-function", "steps(4)"), /not an easing/);
   assert.throws(() => expandDeclaration("transition", "opacity 1s", 1), /needs CSS contract 2/);
+});
+
+const FONTS = [
+  { family: "Body", weight: 400 },
+  { family: "Body", weight: 700 },
+  { family: "Big Signs", weight: 900 },
+];
+const fontLint = (body: string) => compileCss(`.a { ${body} }`, { fonts: FONTS });
+const fontMessages = (body: string) => fontLint(body).errors.map((error) => error.message);
+
+test("fonts are named and weighed as the bundle declares them", () => {
+  const { table, errors } = fontLint(`font-family: "Big Signs", body; font-weight: 900;`);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(table.rules[0].declarations, [
+    ["font-family", { list: ["Big Signs", "body"] }],
+    ["font-weight", 900],
+  ]);
+  assert.deepEqual(fontLint("font-weight: bold").table.rules[0].declarations, [
+    ["font-weight", 700],
+  ]);
+});
+
+test("a family or a weight without a file is an error", () => {
+  assert.deepEqual(fontMessages("font-weight: 600"), [
+    "font-weight: 600 has no font file; the bundle has 400, 700, 900",
+  ]);
+  assert.deepEqual(fontMessages("font-weight: bold; font-family: Big Signs"), [
+    'font-weight: 700 has no font file; "Big Signs" has 900',
+  ]);
+  assert.deepEqual(fontMessages("font-family: Body, sans-serif"), [
+    'font-family: "sans-serif" is not a font of this bundle (Body, Big Signs)',
+  ]);
+  assert.match(fontMessages("font-weight: bolder")[0], /bolder and lighter are not supported/);
+  assert.match(fontMessages("font-weight: 0")[0], /out of range/);
+  assert.match(fontMessages("font-family: Body,")[0], /cannot read/);
+  assert.deepEqual(compileCss(".a { font-weight: 600 }").errors, []);
 });

@@ -31,7 +31,7 @@ pero todavía no. Mira [Entrada y foco](./input) para saber cuándo se aplica `:
 | Modelo de caja     | `width`, `height`, `min-*` y `max-*`, `margin` y sus lados, `padding` y sus lados                                                                                                |
 | Bordes             | `border`, `border-width` (de 1 a 4 valores), `border-color`, `border-style` (`solid`, `none`), `border-radius` (un valor)                                                        |
 | Color y efectos    | `color`, `background-color`, `background` (un solo color), `opacity`                                                                                                             |
-| Texto              | `font-size`, `line-height`, `text-align` (`start`, `end`, `left`, `center`, `right`), `direction` (`ltr`, `rtl`)                                                                 |
+| Texto              | `font-size`, `font-family`, `font-weight`, `line-height`, `text-align` (`start`, `end`, `left`, `center`, `right`), `direction` (`ltr`, `rtl`)                                   |
 | Desbordamiento     | `overflow`, `overflow-x`, `overflow-y` (`visible`, `hidden`, `clip`, `scroll`, `auto`); `scroll` y `auto` recortan y se desplazan con la rueda, sin barras                       |
 | Movimiento         | `transition` y sus longhands, `transform` (`translate()`, `translateX()`, `translateY()`); ver [Animaciones](./animations)                                                       |
 
@@ -47,10 +47,12 @@ orion({ contract: 0 });
 // overflow-y needs CSS contract 1; this UI pins contract 0
 ```
 
-| Versión | Fase | Agrega                                                                                         |
-| ------- | ---- | ---------------------------------------------------------------------------------------------- |
-| 0       | O0   | Selectores, flexbox, modelo de caja, bordes, colores, `font-size`, `line-height`, `text-align` |
-| 1       | O2   | `direction`, `text-align: start` y `end`, `overflow`, `overflow-x`, `overflow-y`               |
+| Versión | Fase | Agrega                                                                                                        |
+| ------- | ---- | ------------------------------------------------------------------------------------------------------------- |
+| 0       | O0   | Selectores, flexbox, modelo de caja, bordes, colores, `font-size`, `line-height`, `text-align`                |
+| 1       | O2   | `direction`, `text-align: start` y `end`, `overflow`, `overflow-x`, `overflow-y`                              |
+| 2       | O4   | `transition` y sus propiedades sueltas, `transform`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled` |
+| 3       | O5   | `font-family`, `font-weight`                                                                                  |
 
 ## Valores
 
@@ -68,7 +70,7 @@ Hay tres tipos:
   `border-image`, `filter` y `backdrop-filter`, unidades físicas como `cm` o `pt`, bordes
   punteados o discontinuos, `!important`.
 - **Previsto, todavía no implementado**: por ejemplo `display: grid`, `z-index`,
-  `animation`, `box-shadow`, `font-family`, `font-weight`, `vw` y
+  `animation`, `box-shadow`, `vw` y
   `vh`, `var()` y `calc()`, at-rules como `@media`, bordes por lado y radio por esquina.
 - Propiedades **desconocidas** y valores mal escritos.
 

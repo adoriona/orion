@@ -31,7 +31,7 @@ yet. See [Input and focus](./input) for when `:focus-visible` applies.
 | Box model            | `width`, `height`, `min-*` and `max-*`, `margin` and its sides, `padding` and its sides                                                                                          |
 | Borders              | `border`, `border-width` (1 to 4 values), `border-color`, `border-style` (`solid`, `none`), `border-radius` (one value)                                                          |
 | Color and effects    | `color`, `background-color`, `background` (a single color), `opacity`                                                                                                            |
-| Text                 | `font-size`, `line-height`, `text-align` (`start`, `end`, `left`, `center`, `right`), `direction` (`ltr`, `rtl`)                                                                 |
+| Text                 | `font-size`, `font-family`, `font-weight`, `line-height`, `text-align` (`start`, `end`, `left`, `center`, `right`), `direction` (`ltr`, `rtl`)                                   |
 | Overflow             | `overflow`, `overflow-x`, `overflow-y` (`visible`, `hidden`, `clip`, `scroll`, `auto`); `scroll` and `auto` clip and scroll with the wheel, without scrollbars                   |
 | Motion               | `transition` and its longhands, `transform` (`translate()`, `translateX()`, `translateY()`); see [Animations](./animations)                                                      |
 
@@ -47,10 +47,12 @@ orion({ contract: 0 });
 // overflow-y needs CSS contract 1; this UI pins contract 0
 ```
 
-| Version | Phase | Adds                                                                                     |
-| ------- | ----- | ---------------------------------------------------------------------------------------- |
-| 0       | O0    | Selectors, flexbox, box model, borders, colors, `font-size`, `line-height`, `text-align` |
-| 1       | O2    | `direction`, `text-align: start` and `end`, `overflow`, `overflow-x`, `overflow-y`       |
+| Version | Phase | Adds                                                                                                  |
+| ------- | ----- | ----------------------------------------------------------------------------------------------------- |
+| 0       | O0    | Selectors, flexbox, box model, borders, colors, `font-size`, `line-height`, `text-align`              |
+| 1       | O2    | `direction`, `text-align: start` and `end`, `overflow`, `overflow-x`, `overflow-y`                    |
+| 2       | O4    | `transition` and its longhands, `transform`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled` |
+| 3       | O5    | `font-family`, `font-weight`                                                                          |
 
 ## Values
 
@@ -68,7 +70,7 @@ There are three kinds:
   `border-image`, `filter` and `backdrop-filter`, physical units such as `cm` or `pt`, dashed or
   dotted borders, `!important`.
 - **Planned, not implemented yet**: for example `display: grid`, `z-index`,
-  `animation`, `box-shadow`, `font-family`, `font-weight`, `vw` and
+  `animation`, `box-shadow`, `vw` and
   `vh`, `var()` and `calc()`, at-rules such as `@media`, per-side borders and per-corner radius.
 - **Unknown** properties and malformed values.
 

@@ -19,8 +19,6 @@ pub fn nothing_to_touch(class: &str) -> String {
     format!("--script: no visible .{class} to touch")
 }
 
-pub const BAD_FONT: &str = "a font the core can read";
-
 pub const NO_ADAPTER: &str = "a GPU adapter";
 pub const NO_DEVICE: &str = "a GPU device";
 pub const NO_SURFACE: &str = "a window surface";

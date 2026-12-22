@@ -13,4 +13,4 @@ pub(crate) use computed::{ComputedStyle, TextAlign};
 pub(crate) use motion::{AnimValue, Animatable, Easing, Timing};
 pub use sheet::StyleSheet;
 
-pub const CSS_CONTRACT: u32 = 2;
+pub const CSS_CONTRACT: u32 = 3;

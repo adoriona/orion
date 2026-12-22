@@ -1,3 +1,5 @@
+import type { FontOptions } from "./fonts.ts";
+
 export type PreviewMode = "wasm" | "dom";
 
 export const PERMISSIONS = ["state:read", "command:ui", "command:gameplay"] as const;
@@ -6,8 +8,12 @@ export type Permission = (typeof PERMISSIONS)[number];
 export interface OrionOptions {
   /** The UI entry module, relative to the Vite root. */
   entry?: string;
-  /** Font files bundled with the UI, relative to the Vite root. The first one is the default. */
-  fonts?: string[];
+  /**
+   * Font files bundled with the UI, relative to the Vite root. The first family is the default and
+   * the others are its fallbacks. An object names what CSS calls a file; a plain path takes the
+   * family and the weight written in the file.
+   */
+  fonts?: (string | FontOptions)[];
   /** The host schema (JSON) the UI talks to, relative to the Vite root. */
   host?: string;
   /** Folder with `*.mock.ts` files that stand in for the host in the preview. */

@@ -1,5 +1,4 @@
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
 
 use orion_core::{CSS_CONTRACT, Ui};
 use serde_json::Value as Json;
@@ -16,11 +15,20 @@ const DEFAULT_ENTRY: &str = "app.js";
 const FIELD_PERMISSIONS: &str = "permissions";
 const FIELD_HOST: &str = "host";
 
+const DEFAULT_WEIGHT: u16 = 400;
+
+/// A font file of the bundle and what the CSS calls it.
+pub struct BundleFont {
+    pub bytes: Vec<u8>,
+    pub family: String,
+    pub weight: u16,
+}
+
 pub struct Bundle {
     pub dir: PathBuf,
     pub entry: String,
     pub source: String,
-    pub fonts: Vec<Rc<[u8]>>,
+    pub fonts: Vec<BundleFont>,
     pub diagnostics: Vec<String>,
     pub contract: u64,
     /// What the UI asks for in `orion.json`; the host decides what to grant.
@@ -42,6 +50,18 @@ fn diagnostic_lines(manifest: &Json) -> Vec<String> {
         .flat_map(str::lines)
         .map(str::to_owned)
         .collect()
+}
+
+/// An entry is a file name, or an object that also names its family and weight (contract 3).
+fn read_font(dist: &Path, entry: &Json) -> Result<BundleFont, Error> {
+    let file = entry.as_str().or(entry["file"].as_str());
+    let path = dist.join(file.unwrap_or_default());
+    let weight = entry["weight"].as_u64().and_then(|w| w.try_into().ok());
+    Ok(BundleFont {
+        bytes: std::fs::read(&path).map_err(|e| Error::Bundle(messages::unreadable(&path, e)))?,
+        family: entry["family"].as_str().unwrap_or_default().to_owned(),
+        weight: weight.unwrap_or(DEFAULT_WEIGHT),
+    })
 }
 
 fn requested_permissions(manifest: &Json) -> Result<Permissions, Error> {
@@ -72,12 +92,7 @@ impl Bundle {
             .as_array()
             .into_iter()
             .flatten()
-            .map(|font| {
-                let path = dist.join(font.as_str().unwrap_or_default());
-                std::fs::read(&path)
-                    .map(Rc::from)
-                    .map_err(|e| Error::Bundle(messages::unreadable(&path, e)))
-            })
+            .map(|entry| read_font(dist, entry))
             .collect::<Result<_, _>>()?;
         let entry = manifest["entry"]
             .as_str()
@@ -113,8 +128,8 @@ impl Bundle {
 
     pub fn ui(&self) -> Result<Ui, Error> {
         let mut ui = Ui::new();
-        for bytes in &self.fonts {
-            ui.add_font(bytes)?;
+        for font in &self.fonts {
+            ui.add_font_face(&font.bytes, &font.family, font.weight)?;
         }
         Ok(ui)
     }

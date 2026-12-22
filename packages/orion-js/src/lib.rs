@@ -11,7 +11,7 @@ mod messages;
 mod sandbox;
 mod ui_runtime;
 
-pub use bundle::Bundle;
+pub use bundle::{Bundle, BundleFont};
 pub use error::{Error, JsError};
 pub use host::{Command, CommandType, HostSchema, SCHEMA_VERSION, ValueType};
 pub use host_api::ApiVersion;

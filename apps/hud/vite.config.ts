@@ -7,7 +7,10 @@ export default defineConfig({
     react(),
     orion({
       entry: "src/main.tsx",
-      fonts: ["../../packages/fonts/NotoSans-Regular.ttf"],
+      fonts: [
+        "../../packages/fonts/NotoSans-Regular.ttf",
+        "../../packages/fonts/NotoSans-Bold.ttf",
+      ],
       host: "../demo/host.schema.json",
     }),
   ],

@@ -9,6 +9,7 @@ mod layout;
 mod messages;
 mod ops;
 mod paint;
+mod query;
 mod style;
 mod text;
 mod text_input;
@@ -109,8 +110,15 @@ impl Ui {
         }
     }
 
+    /// A font without a family name, at weight 400; see `add_font_face`.
     pub fn add_font(&mut self, bytes: &[u8]) -> Result<(), Error> {
-        self.fonts.add(bytes)?;
+        self.add_font_face(bytes, "", text::NORMAL_WEIGHT)
+    }
+
+    /// The first family added is the default one. A character that the fonts a style asks for do
+    /// not cover comes from the others, in the order they were added.
+    pub fn add_font_face(&mut self, bytes: &[u8], family: &str, weight: u16) -> Result<(), Error> {
+        self.fonts.add(bytes, family, weight)?;
         self.doc.mark_all();
         self.dirty = Dirty::all();
         Ok(())
@@ -212,13 +220,6 @@ impl Ui {
         input::hit(self, x, y).map(|k| self.doc.get(k).js_id)
     }
 
-    pub fn is_inside(&self, ancestor: NodeId, node: NodeId) -> bool {
-        match (self.doc.key(ancestor), self.doc.key(node)) {
-            (Some(a), Some(n)) => self.doc.is_ancestor(a, n),
-            _ => false,
-        }
-    }
-
     pub fn scroll_by(&mut self, x: f32, y: f32, dx: f32, dy: f32) -> bool {
         input::scroll_by(self, x, y, dx, dy)
     }
@@ -271,30 +272,5 @@ impl Ui {
 
     pub fn take_glyph_uploads(&mut self) -> Vec<GlyphUpload> {
         self.fonts.take_uploads()
-    }
-
-    pub fn node_count(&self) -> usize {
-        self.doc.len()
-    }
-
-    pub fn node_box(&self, id: NodeId) -> Option<[f32; 4]> {
-        let key = self.doc.key(id)?;
-        Some(self.layout.absolute_box(&self.doc, key))
-    }
-
-    pub fn elements_by_class(&self, class: &str) -> Vec<NodeId> {
-        self.doc
-            .preorder()
-            .into_iter()
-            .filter(
-                |&k| matches!(&self.doc.get(k).kind, dom::NodeKind::Element(e) if e.classes.iter().any(|c| c == class)),
-            )
-            .map(|k| self.doc.get(k).js_id)
-            .collect()
-    }
-
-    pub fn text_content(&self, id: NodeId) -> Option<String> {
-        let key = self.doc.key(id)?;
-        Some(self.doc.text_content(key))
     }
 }

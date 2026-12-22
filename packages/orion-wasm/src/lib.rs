@@ -93,8 +93,8 @@ mod web {
             self.backend.clone()
         }
 
-        pub fn add_font(&mut self, bytes: &[u8]) -> Result<(), JsValue> {
-            self.ui.add_font(bytes).map_err(js_err)
+        pub fn add_font(&mut self, bytes: &[u8], family: &str, weight: u16) -> Result<(), JsValue> {
+            self.ui.add_font_face(bytes, family, weight).map_err(js_err)
         }
 
         pub fn resize(&mut self, width: u32, height: u32, scale: f32) {

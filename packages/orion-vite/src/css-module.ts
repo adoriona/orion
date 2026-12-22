@@ -5,7 +5,7 @@ import { CSS_ERRORS_GLOBAL, STYLES_DIRTY_GLOBAL, STYLES_GLOBAL } from "./bridge.
 import type { CssErrorSink } from "./css-errors.ts";
 import { compileCss } from "./css/compile-css.ts";
 import { formatErrors } from "./css/format-errors.ts";
-import type { StyleTable } from "./css/types.ts";
+import type { CompileTarget, StyleTable } from "./css/types.ts";
 import { cssLintFailed } from "./messages.ts";
 
 // The virtual id must not end in .css, or Vite's own CSS plugins would take it.
@@ -56,12 +56,12 @@ export function loadCssModule(
   id: string,
   root: string,
   sink: CssErrorSink,
-  contract: number,
+  target: CompileTarget,
 ) {
   if (!id.startsWith(PREFIX)) return;
   const file = cssFileOf(id);
   context.addWatchFile(file);
-  const { table, errors } = compileCss(readFileSync(file, "utf8"), contract);
+  const { table, errors } = compileCss(readFileSync(file, "utf8"), target);
   const key = relative(root, file);
   const text = errors.length > 0 ? formatErrors(key, errors) : null;
   sink.diagnostics.delete(key);

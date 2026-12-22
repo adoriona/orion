@@ -1,10 +1,13 @@
 import { AUTO, type CoreValue, keywordOf, textOf } from "./core-value.ts";
+import { fontFamilyText } from "./fonts.ts";
 import { AUTO_LENGTH, KEYWORDS, UNKNOWN_KEYWORD } from "./keywords.ts";
 import type { ValueKind } from "./properties.ts";
 
 export interface ValueContext {
   property: string;
   fontSize: number;
+  /** The families of the bundle, in order. */
+  fontFamilies: readonly string[];
 }
 
 type Convert = (value: CoreValue, context: ValueContext) => string | undefined;
@@ -63,6 +66,9 @@ const fontSize: Convert = (value) => {
   return value.kind === "pct" ? percent(value.amount) : absolute(value);
 };
 
+const fontFamily: Convert = (value, { fontFamilies }) =>
+  value.kind === "list" ? fontFamilyText(value.items.map(keywordOf), fontFamilies) : undefined;
+
 const lineHeight: Convert = (value, context) => {
   if (value.kind === "number" || value.kind === "em") return String(value.amount);
   return value.kind === "px" ? String(value.amount / context.fontSize) : undefined;
@@ -83,6 +89,7 @@ const CONVERTERS: Record<ValueKind, Convert> = {
   opacity,
   color,
   fontSize,
+  fontFamily,
   lineHeight,
   motion,
 };

@@ -1,3 +1,4 @@
+mod chain;
 mod itemize;
 mod lines;
 mod shape;
@@ -9,6 +10,7 @@ use crate::error::Error;
 use crate::messages;
 use crate::paint::{GlyphKey, GlyphUpload};
 
+pub(crate) use chain::{NORMAL_WEIGHT, families};
 pub(crate) use lines::Direction;
 use shape::ShapePlans;
 
@@ -52,8 +54,10 @@ impl TextLayout {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub(crate) struct TextStyle {
+    pub families: Rc<str>,
+    pub weight: u16,
     pub size: f32,
     pub line_height: f32,
     pub direction: Direction,
@@ -64,6 +68,8 @@ pub(crate) struct TextStyle {
 #[derive(PartialEq, Eq, Hash)]
 struct LayoutKey {
     text: String,
+    families: Rc<str>,
+    weight: u16,
     size: u32,
     line_height: u32,
     max_width: Option<u32>,
@@ -72,6 +78,8 @@ struct LayoutKey {
 }
 
 pub(crate) struct FontFace {
+    pub family: Rc<str>,
+    pub weight: u16,
     pub raster: fontdue::Font,
     pub shaping: harfrust::Font,
 }
@@ -82,16 +90,23 @@ pub(crate) struct Fonts {
     glyphs: HashMap<GlyphKey, GlyphInfo>,
     uploads: Vec<GlyphUpload>,
     layouts: HashMap<LayoutKey, Rc<TextLayout>>,
+    chains: HashMap<(Rc<str>, u16), Rc<[u16]>>,
     plans: ShapePlans,
 }
 
 impl Fonts {
-    pub fn add(&mut self, bytes: &[u8]) -> Result<(), Error> {
+    pub fn add(&mut self, bytes: &[u8], family: &str, weight: u16) -> Result<(), Error> {
         let raster = fontdue::Font::from_bytes(bytes, fontdue::FontSettings::default())
             .map_err(|e| Error::new(messages::bad_font(e)))?;
         let shaping = harfrust::Font::new(bytes.to_vec(), 0)
             .ok_or_else(|| Error::new(messages::bad_font(messages::NO_SFNT)))?;
-        self.faces.push(FontFace { raster, shaping });
+        self.faces.push(FontFace {
+            family: families(std::iter::once(family)),
+            weight,
+            raster,
+            shaping,
+        });
+        self.chains.clear();
         self.layouts.clear();
         self.plans.clear();
         Ok(())
@@ -100,11 +115,13 @@ impl Fonts {
     pub fn layout(
         &mut self,
         text: &str,
-        style: TextStyle,
+        style: &TextStyle,
         max_width: Option<f32>,
     ) -> Rc<TextLayout> {
         let key = LayoutKey {
             text: text.to_owned(),
+            families: Rc::clone(&style.families),
+            weight: style.weight,
             size: style.size.to_bits(),
             line_height: style.line_height.to_bits(),
             max_width: max_width.map(f32::to_bits),
@@ -121,8 +138,10 @@ impl Fonts {
             self.layouts.insert(key, Rc::clone(&line));
             return line;
         }
+        let chain = self.chain(style);
         let layout = Rc::new(lines::layout(
             &self.faces,
+            &chain,
             &mut self.plans,
             text,
             style,
@@ -132,8 +151,17 @@ impl Fonts {
         layout
     }
 
+    fn chain(&mut self, style: &TextStyle) -> Rc<[u16]> {
+        let faces = &self.faces;
+        let chain = self
+            .chains
+            .entry((Rc::clone(&style.families), style.weight))
+            .or_insert_with(|| chain::chain(faces, &style.families, style.weight));
+        Rc::clone(chain)
+    }
+
     /// The unwrapped text when it is what `max_width` gives too, so most texts are shaped once.
-    fn one_line(&mut self, text: &str, style: TextStyle, width: f32) -> Option<Rc<TextLayout>> {
+    fn one_line(&mut self, text: &str, style: &TextStyle, width: f32) -> Option<Rc<TextLayout>> {
         let whole = self.layout(text, style, None);
         (!whole.breakable || whole.width <= width).then_some(whole)
     }

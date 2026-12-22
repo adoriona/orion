@@ -10,7 +10,19 @@ import { parseStyleTable } from "../src/dom/style-table.ts";
 
 const selector = (compounds: unknown[]): string => selectorText(compounds.map(parseCompound));
 const css = (kind: Parameters<typeof cssValue>[0], json: unknown, property = "width") =>
-  cssValue(kind, parseCoreValue(json, property), { property, fontSize: 20 });
+  cssValue(kind, parseCoreValue(json, property), {
+    property,
+    fontSize: 20,
+    fontFamilies: ["Body", "Signs"],
+  });
+
+const element = { parentFontSize: DEFAULT_FONT_SIZE, fontFamilies: [], isRoot: false };
+
+test("a family list asks for the bundle's fonts only, and then for the rest of them", () => {
+  assert.equal(css("fontFamily", { list: ["Signs"] }), '"orion signs", "orion body"');
+  assert.equal(css("fontFamily", { list: ["Arial", "BODY"] }), '"orion body", "orion signs"');
+  assert.equal(css("factor", 700, "font-weight"), "700");
+});
 
 test("compiled selectors turn back into CSS selectors", () => {
   assert.equal(selector([{ tag: "root" }]), "[data-orion-root]");
@@ -94,13 +106,13 @@ test("inline style starts from the reset and resolves font size like the core", 
       },
     ],
   });
-  const style = inlineStyle(rule.declarations, DEFAULT_FONT_SIZE, null);
+  const style = inlineStyle(rule.declarations, element);
   assert.equal(style.fontSize, 24);
   assert.match(style.cssText, /^all: unset; box-sizing: border-box; display: flex;/);
   assert.match(style.cssText, /font-size: 150%; line-height: 1\.5;$/);
-  const root = inlineStyle([], DEFAULT_FONT_SIZE, { fontFamily: '"f"' });
+  const root = inlineStyle([], { ...element, fontFamilies: ["F"], isRoot: true });
   assert.match(root.cssText, /^all: initial;/);
-  assert.match(root.cssText, /font-family: "f"; width: 100%; height: 100%;$/);
+  assert.match(root.cssText, /font-family: "orion f"; width: 100%; height: 100%;$/);
 });
 
 const rule = (extra: object) => ({ version: 0, rules: [{ selector: [{}], ...extra }] });

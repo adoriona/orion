@@ -1,8 +1,9 @@
 import { expandDeclaration } from "./expand-declaration.ts";
+import { lintFonts, type PlacedDeclaration } from "./fonts.ts";
 import { catchLintError } from "./lint-error.ts";
 import { expectedDeclaration } from "./messages.ts";
 import { parseSelector } from "./parse-selector.ts";
-import type { Compound, Declaration, Reporter } from "./types.ts";
+import type { CompileTarget, Compound, Declaration, Reporter } from "./types.ts";
 
 const leadingSpace = (text: string): number => text.length - text.trimStart().length;
 
@@ -10,7 +11,7 @@ export function parseSelectorList(
   text: string,
   offset: number,
   report: Reporter,
-  contract: number,
+  contract?: number,
 ): Compound[][] {
   const selectors: Compound[][] = [];
   let at = offset;
@@ -29,7 +30,7 @@ function parseDeclaration(
   chunk: string,
   at: number,
   report: Reporter,
-  contract: number,
+  contract?: number,
 ): Declaration[] {
   const colon = chunk.indexOf(":");
   if (colon < 0) {
@@ -49,14 +50,17 @@ export function parseDeclarationList(
   text: string,
   offset: number,
   report: Reporter,
-  contract: number,
+  { contract, fonts }: CompileTarget,
 ): Declaration[] {
-  const declarations: Declaration[] = [];
+  const placed: PlacedDeclaration[] = [];
   let at = offset;
   for (const chunk of text.split(";")) {
     const start = at + leadingSpace(chunk);
     at += chunk.length + 1;
-    if (chunk.trim()) declarations.push(...parseDeclaration(chunk, start, report, contract));
+    if (!chunk.trim()) continue;
+    for (const declaration of parseDeclaration(chunk, start, report, contract))
+      placed.push({ declaration, at: start });
   }
-  return declarations;
+  if (fonts) lintFonts(placed, fonts, report);
+  return placed.map(({ declaration }) => declaration);
 }

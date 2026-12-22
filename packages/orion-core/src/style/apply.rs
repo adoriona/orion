@@ -107,6 +107,10 @@ fn apply_paint(style: &mut ComputedStyle, property: Property, value: &Value, em:
         Property::Color => set(&mut style.color, value.color()),
         Property::BorderColor => set(&mut style.border_color, value.color()),
         Property::BorderRadius => set(&mut style.border_radius, value.px(em)),
+        Property::FontFamily => {
+            style.font_families = crate::text::families(value.items().iter().map(Value::keyword));
+        }
+        Property::FontWeight => set(&mut style.font_weight, value.px(em).map(|w| w as u16)),
         Property::LineHeight => set(&mut style.line_height, line_height(value, style.font_size)),
         Property::TextAlign => set(
             &mut style.text_align,

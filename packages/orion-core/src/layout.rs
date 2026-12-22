@@ -1,6 +1,8 @@
 mod boxes;
 mod measure;
 
+use std::rc::Rc;
+
 use slotmap::SecondaryMap;
 use taffy::prelude::*;
 use taffy::tree::OofPositioningArea;
@@ -50,6 +52,8 @@ pub(crate) fn is_text_run(doc: &Document, key: NodeKey) -> bool {
 
 pub(crate) fn text_style(style: &crate::style::ComputedStyle) -> TextStyle {
     TextStyle {
+        families: Rc::clone(&style.font_families),
+        weight: style.font_weight,
         size: style.font_size,
         line_height: style.line_height,
         direction: style.direction,

@@ -13,7 +13,8 @@ and never touches a GPU.
   styles
 - `src/layout.rs`, `src/layout/`: the Taffy tree that mirrors the DOM, the sizes of texts and images,
   and the boxes that come out
-- `src/text.rs`: fonts and glyph rasterising
+- `src/text.rs`, `src/text/`: fonts and their fallback chain, shaping, lines and glyph rasterising
+- `src/query.rs`: what a host can ask about the document
 - `src/input.rs`: pointer state, hit testing and the events it raises
 - `src/paint.rs`: the display list (`DisplayList`, `DrawItem`) and glyph uploads
 - `src/messages.rs`, `src/error.rs`: error texts and `Error`

@@ -41,7 +41,7 @@ errors report them to the panel and keep their valid rules.
     the way the core applies them.
   - `restyle.ts`: writes the inline style of every element.
   - `pointer-input.ts`: forwards pointer events and marks hover/active changes.
-  - `fonts.ts`: loads the fonts under one family name.
+  - `fonts.ts`: loads the fonts, and the family list that keeps to them.
 
 ## Diagram
 

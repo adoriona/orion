@@ -7,15 +7,18 @@ const STYLE_ATTRIBUTE = "style";
 export interface RestyleInput {
   root: HTMLElement;
   rules: readonly SheetRule[];
-  fontFamily: string | null;
+  fontFamilies: readonly string[];
   written: WeakMap<Element, string>;
 }
 
 function styleElement(input: RestyleInput, element: Element, parentFontSize: number): number {
   const rules = matchingRules(input.rules, (selector) => element.matches(selector));
   const declarations = rules.flatMap((rule) => rule.declarations);
-  const root = element === input.root ? { fontFamily: input.fontFamily } : null;
-  const { cssText, fontSize } = inlineStyle(declarations, parentFontSize, root);
+  const { cssText, fontSize } = inlineStyle(declarations, {
+    parentFontSize,
+    fontFamilies: input.fontFamilies,
+    isRoot: element === input.root,
+  });
   if (input.written.get(element) !== cssText) {
     element.setAttribute(STYLE_ATTRIBUTE, cssText);
     input.written.set(element, cssText);

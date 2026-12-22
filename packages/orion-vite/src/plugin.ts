@@ -4,6 +4,7 @@ import { adapterDeps } from "./adapter-deps.ts";
 import { buildConfig } from "./build-config.ts";
 import { emitBundleAssets } from "./bundle-assets.ts";
 import { cssErrorSink, reportedDiagnostics } from "./css-errors.ts";
+import { type BundleFont, readFonts } from "./fonts.ts";
 import { cssHotUpdate, loadCssModule, resolveCssImport } from "./css-module.ts";
 import {
   type HostFiles,
@@ -28,7 +29,7 @@ const PLUGIN_NAME = "orion";
 
 export default function orion(options: OrionOptions = {}): Plugin {
   const entry = options.entry ?? DEFAULT_ENTRY;
-  const fonts = options.fonts ?? [];
+  let fonts: BundleFont[] = [];
   const contract = options.contract ?? CONTRACT_VERSION;
   const { permissions, hostApi } = options;
   const unknown = permissions?.find((name) => !PERMISSIONS.includes(name));
@@ -40,7 +41,7 @@ export default function orion(options: OrionOptions = {}): Plugin {
   };
   const page = {
     entry,
-    fonts,
+    fonts: () => fonts,
     host: Boolean(options.host),
     mode: options.preview ?? DEFAULT_PREVIEW,
   };
@@ -57,6 +58,7 @@ export default function orion(options: OrionOptions = {}): Plugin {
     },
     configResolved(resolved) {
       config = resolved;
+      fonts = readFonts(options.fonts ?? [], root());
       cssErrors = cssErrorSink(resolved.command);
       writeHostTypes(root(), host);
     },
@@ -64,7 +66,8 @@ export default function orion(options: OrionOptions = {}): Plugin {
       resolveHostModule(source) ?? resolveCssImport(source, importer),
     load(id) {
       return (
-        loadHostModule(id, root(), host) ?? loadCssModule(this, id, root(), cssErrors, contract)
+        loadHostModule(id, root(), host) ??
+        loadCssModule(this, id, root(), cssErrors, { contract, fonts })
       );
     },
     hotUpdate({ file }) {

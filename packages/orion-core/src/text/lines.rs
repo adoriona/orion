@@ -34,12 +34,13 @@ struct Shaped<'a> {
 
 pub(super) fn layout(
     faces: &[FontFace],
+    chain: &[u16],
     plans: &mut ShapePlans,
     text: &str,
-    style: TextStyle,
+    style: &TextStyle,
     max_width: Option<f32>,
 ) -> TextLayout {
-    let Some(primary) = faces.first() else {
+    let Some(primary) = chain.first().and_then(|&first| faces.get(first as usize)) else {
         return TextLayout::default();
     };
     let line_box = style.size * style.line_height;
@@ -64,7 +65,7 @@ pub(super) fn layout(
         Direction::Rtl => Level::rtl(),
     };
     let bidi = BidiInfo::new(&text, Some(base));
-    let runs = itemize::runs(faces, &text, &bidi.levels);
+    let runs = itemize::runs(faces, chain, &text, &bidi.levels);
     let glyphs = runs
         .iter()
         .map(|run| shape_run(faces, plans, &text, run, style.size))

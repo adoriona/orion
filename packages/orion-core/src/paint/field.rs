@@ -32,11 +32,11 @@ impl Painter<'_> {
         let (text, placeholder) = text_input::shown(self.doc, key);
         let caret = self.field.filter(|f| f.key == key).map(|f| f.caret);
         let caret_x = caret.map_or(0.0, |i| {
-            text_input::prefix_width(self.fonts, style, text_input::value(self.doc, key), i)
+            text_input::prefix_width(self.fonts, &style, text_input::value(self.doc, key), i)
         });
         let left = origin[0] + content[0] - text_input::scroll(caret_x, content[2]);
         let top = origin[1] + content[1];
-        let layout = self.fonts.layout(text, style, None);
+        let layout = self.fonts.layout(text, &style, None);
         let line_top = top + (content[3] - layout.line_height) * 0.5;
         let scale = self.scale;
         let clip = intersect(

@@ -9,6 +9,7 @@ export default defineConfig({
       entry: "src/main.tsx",
       fonts: [
         "../../packages/fonts/NotoSans-Regular.ttf",
+        "../../packages/fonts/NotoSans-Bold.ttf",
         "../../packages/fonts/NotoSansArabic-Regular.ttf",
         "../../packages/fonts/NotoSansThai-Regular.ttf",
       ],

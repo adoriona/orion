@@ -48,6 +48,17 @@ export const PER_SIDE_BORDER_LATER = later("per-side border");
 export const unknownProperty = (prop: string): string =>
   `unknown or unsupported property "${prop}"`;
 
+export const RELATIVE_WEIGHT =
+  "font-weight: bolder and lighter are not supported; use normal, bold or a number";
+export const fontWeightRange = (token: string): string =>
+  `font-weight: ${token} is out of range (1 to 1000)`;
+export const badFamilyList = (value: string): string =>
+  `font-family: cannot read "${value}" (names separated by commas; quote a name with symbols)`;
+export const unknownFamily = (name: string, known: string[]): string =>
+  `font-family: "${name}" is not a font of this bundle (${known.join(", ") || "it has none"})`;
+export const weightWithoutFile = (weight: string, known: number[], family?: string): string =>
+  `font-weight: ${weight} has no font file; ${family ? `"${family}"` : "the bundle"} has ${known.join(", ") || "none"}`;
+
 export const notATime = (token: string): string => `"${token}" is not a time (use ms or s)`;
 export const NEGATIVE_DURATION = "a transition duration cannot be negative";
 export const unsupportedTransition = (prop: string): string =>

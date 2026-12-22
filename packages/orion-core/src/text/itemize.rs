@@ -30,14 +30,15 @@ fn inherits_font(c: char) -> bool {
     c.is_whitespace() || INHERITING.iter().any(|&(lo, hi)| (lo..=hi).contains(&c))
 }
 
-fn covering_font(faces: &[FontFace], c: char) -> Option<u16> {
-    faces
-        .iter()
-        .position(|face| face.shaping.charmap().map_unicode(c).is_some())
-        .map(|i| i as u16)
+fn covering_font(faces: &[FontFace], chain: &[u16], c: char) -> Option<u16> {
+    let covers = |font: &u16| {
+        let charmap = faces[*font as usize].shaping.charmap();
+        charmap.map_unicode(c).is_some()
+    };
+    chain.iter().copied().find(covers)
 }
 
-pub(super) fn runs(faces: &[FontFace], text: &str, levels: &[Level]) -> Vec<Run> {
+pub(super) fn runs(faces: &[FontFace], chain: &[u16], text: &str, levels: &[Level]) -> Vec<Run> {
     let mut runs: Vec<Run> = Vec::new();
     for (start, c) in text.char_indices() {
         let end = start + c.len_utf8();
@@ -45,7 +46,9 @@ pub(super) fn runs(faces: &[FontFace], text: &str, levels: &[Level]) -> Vec<Run>
         let current = runs.last().filter(|run| run.rtl == rtl).map(|run| run.font);
         let font = match current {
             Some(font) if inherits_font(c) => font,
-            _ => covering_font(faces, c).or(current).unwrap_or(0),
+            _ => covering_font(faces, chain, c)
+                .or(current)
+                .unwrap_or(chain[0]),
         };
         match runs.last_mut() {
             Some(run) if run.font == font && run.rtl == rtl => run.range.end = end,

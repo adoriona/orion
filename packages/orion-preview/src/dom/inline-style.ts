@@ -1,5 +1,6 @@
 import type { CoreValue } from "./core-value.ts";
 import { cssValue, fontSizePixels } from "./css-value.ts";
+import { fontFamilyText } from "./fonts.ts";
 import type { ValueKind } from "./properties.ts";
 
 export interface CoreDeclaration {
@@ -8,8 +9,10 @@ export interface CoreDeclaration {
   value: CoreValue;
 }
 
-export interface RootFont {
-  fontFamily: string | null;
+export interface ElementContext {
+  parentFontSize: number;
+  fontFamilies: readonly string[];
+  isRoot: boolean;
 }
 
 export interface InlineStyle {
@@ -41,6 +44,8 @@ const ROOT_RESET: Entry[] = [
   ["color", BLACK],
   ["text-align", "start"],
   ["direction", "ltr"],
+  ["font-weight", "400"],
+  ["font-synthesis", "none"],
 ];
 
 const ROOT_SIZE: Entry[] = [
@@ -56,23 +61,21 @@ export function computedFontSize(declarations: CoreDeclaration[], parentSize: nu
   return size;
 }
 
-function resetFor(root: RootFont | null): Entry[] {
-  if (!root) return ELEMENT_RESET;
-  return root.fontFamily ? [...ROOT_RESET, ["font-family", root.fontFamily]] : ROOT_RESET;
+function resetFor({ isRoot, fontFamilies }: ElementContext): Entry[] {
+  if (!isRoot) return ELEMENT_RESET;
+  if (fontFamilies.length === 0) return ROOT_RESET;
+  return [...ROOT_RESET, ["font-family", fontFamilyText([], fontFamilies)]];
 }
 
-export function inlineStyle(
-  declarations: CoreDeclaration[],
-  parentFontSize: number,
-  root: RootFont | null,
-): InlineStyle {
-  const fontSize = computedFontSize(declarations, parentFontSize);
-  const entries = new Map(resetFor(root));
+export function inlineStyle(declarations: CoreDeclaration[], context: ElementContext): InlineStyle {
+  const fontSize = computedFontSize(declarations, context.parentFontSize);
+  const { fontFamilies, isRoot } = context;
+  const entries = new Map(resetFor(context));
   for (const { property, kind, value } of declarations) {
-    const text = cssValue(kind, value, { property, fontSize });
+    const text = cssValue(kind, value, { property, fontSize, fontFamilies });
     if (text !== undefined) entries.set(property, text);
   }
-  if (root) for (const [property, text] of ROOT_SIZE) entries.set(property, text);
+  if (isRoot) for (const [property, text] of ROOT_SIZE) entries.set(property, text);
   const cssText = [...entries].map(([property, text]) => `${property}: ${text};`).join(" ");
   return { cssText, fontSize };
 }

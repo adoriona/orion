@@ -16,6 +16,8 @@ imports at `@adoriona/orion-vue`. It depends on Vite 8.
   `hostTypes` and types.
 - `src/plugin.ts`: `orion()`, wires the hooks below into one plugin.
 - `src/options.ts`: `OrionOptions` (`entry`, `fonts`, `host`, `mocks`, `hostTypes`, `preview`).
+- `src/fonts.ts`, `src/font-file.ts`: the fonts of the bundle, their families and weights.
+- `src/css/fonts.ts`: `font-family` and `font-weight`, checked against those fonts.
 - `src/css/compile-css.ts`: `compileCss`, CSS source to style table plus lint errors.
 - `src/css/format-errors.ts`: `formatErrors`, `file:line:column: message` lines.
 - `src/css/types.ts`: `StyleTable`, `CssError` and the rest of the table types.

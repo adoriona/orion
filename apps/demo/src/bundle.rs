@@ -46,10 +46,11 @@ pub fn load(options: &Options, width: f32, height: f32, scale: f32) -> Bundle {
     runtime
         .load(&files.entry, &files.source)
         .unwrap_or_else(|e| panic!("{e}"));
-    let diagnostics = files.diagnostics;
+    let diagnostics = files.diagnostics.clone();
     let overlay = (!diagnostics.is_empty()).then(|| {
         overlay::report(&diagnostics);
-        overlay::build(&files.fonts, &diagnostics)
+        let ui = files.ui().unwrap_or_else(|e| panic!("{e}"));
+        overlay::build(ui, &diagnostics)
     });
     let mut bundle = Bundle {
         runtime,
