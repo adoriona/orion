@@ -17,9 +17,11 @@ use crate::types::{
 pub struct OrionRuntime {
     pub(crate) runtime: UiRuntime,
     error: CString,
+    crashed: bool,
     command_names: Vec<(u64, CString, CString)>,
     commands: Vec<OrionCommand>,
     items: Vec<OrionDrawItem>,
+    frame_size: [u32; 2],
     uploads: Vec<GlyphUpload>,
     upload_views: Vec<OrionGlyphUpload>,
     images: Vec<ImageUpload>,
@@ -108,9 +110,11 @@ impl OrionRuntime {
         Ok(Self {
             runtime,
             error: CString::default(),
+            crashed: false,
             command_names: Vec::new(),
             commands: Vec::new(),
             items: Vec::new(),
+            frame_size: [0, 0],
             uploads: Vec::new(),
             upload_views: Vec::new(),
             images: Vec::new(),
@@ -132,6 +136,15 @@ impl OrionRuntime {
                 }
             }
         }
+    }
+
+    pub(crate) fn crashed(&self) -> bool {
+        self.crashed
+    }
+
+    pub(crate) fn crash(&mut self, message: String) {
+        self.error = c_string(message);
+        self.crashed = true;
     }
 
     pub(crate) fn error(&self) -> *const c_char {
@@ -157,10 +170,14 @@ impl OrionRuntime {
         &self.commands
     }
 
-    pub(crate) fn display_list(&mut self) -> (&[OrionDrawItem], u32, u32) {
+    pub(crate) fn refresh_display_list(&mut self) {
         let list = self.runtime.ui.display_list();
         self.items = list.items.iter().map(OrionDrawItem::from).collect();
-        (&self.items, list.width, list.height)
+        self.frame_size = [list.width, list.height];
+    }
+
+    pub(crate) fn display_list(&self) -> (&[OrionDrawItem], u32, u32) {
+        (&self.items, self.frame_size[0], self.frame_size[1])
     }
 
     pub(crate) fn take_glyph_uploads(&mut self) -> &[OrionGlyphUpload] {

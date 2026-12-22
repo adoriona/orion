@@ -1,5 +1,6 @@
 mod access;
 mod bridge;
+mod guard;
 mod input;
 mod messages;
 mod output;
@@ -19,6 +20,8 @@ pub use runtime::OrionRuntime;
 pub use sandbox::*;
 pub use text_input::*;
 pub use types::*;
+
+pub(crate) use guard::{guarded, with};
 
 #[unsafe(no_mangle)]
 pub extern "C" fn orion_version() -> *const c_char {
@@ -51,7 +54,8 @@ pub unsafe extern "C" fn orion_runtime_new(
         copy_error(messages::NULL_CONFIG, error, error_len);
         return ptr::null_mut();
     };
-    match unsafe { OrionRuntime::create(config) } {
+    let created = guard::caught(|| unsafe { OrionRuntime::create(config) });
+    match created.and_then(|runtime| runtime) {
         Ok(runtime) => Box::into_raw(Box::new(runtime)),
         Err(e) => {
             copy_error(&e, error, error_len);
@@ -65,21 +69,12 @@ pub unsafe extern "C" fn orion_runtime_new(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn orion_runtime_free(runtime: *mut OrionRuntime) {
     if !runtime.is_null() {
-        drop(unsafe { Box::from_raw(runtime) });
+        let runtime = unsafe { Box::from_raw(runtime) };
+        let _ = guard::caught(|| drop(runtime));
     }
 }
 
-pub(crate) unsafe fn with(
-    runtime: *mut OrionRuntime,
-    f: impl FnOnce(&mut OrionRuntime) -> Result<(), String>,
-) -> OrionStatus {
-    match unsafe { runtime.as_mut() } {
-        Some(runtime) => runtime.run(f),
-        None => OrionStatus::InvalidArgument,
-    }
-}
-
-/// The message of the last call that returned `ORION_STATUS_ERROR`, valid until the next call.
+/// The message of the last call that did not return `ORION_STATUS_OK`, valid until the next call.
 ///
 /// # Safety
 /// `runtime` must be a live runtime.
@@ -193,5 +188,5 @@ pub unsafe extern "C" fn orion_scroll(
     dx: f32,
     dy: f32,
 ) -> bool {
-    unsafe { runtime.as_mut() }.is_some_and(|r| r.runtime.ui.scroll_by(x, y, dx, dy))
+    unsafe { guarded(runtime, false, |r| r.runtime.ui.scroll_by(x, y, dx, dy)) }
 }

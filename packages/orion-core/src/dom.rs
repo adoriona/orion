@@ -164,9 +164,7 @@ impl Document {
         if self.nodes[child].parent != Some(parent) {
             return Err(Error::new(messages::NOT_CHILD));
         }
-        let index = self.nodes[parent].children.iter().position(|&k| k == child);
         self.detach(child);
-        self.children_changed(parent, index);
         let mut freed = Vec::new();
         let mut stack = vec![child];
         while let Some(key) = stack.pop() {
@@ -224,7 +222,10 @@ impl Document {
 
     fn detach(&mut self, child: NodeKey) {
         if let Some(old) = self.nodes[child].parent.take() {
-            self.nodes[old].children.retain(|&k| k != child);
+            let siblings = &mut self.nodes[old].children;
+            let index = siblings.iter().position(|&k| k == child);
+            siblings.retain(|&k| k != child);
+            self.children_changed(old, index);
         }
     }
 

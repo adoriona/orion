@@ -27,6 +27,12 @@ class LimitExceeded : public Error {
   using Error::Error;
 };
 
+// Orion failed inside this runtime: drop it and create a new one.
+class Crashed : public Error {
+ public:
+  using Error::Error;
+};
+
 template <typename T>
 class Span {
  public:
@@ -232,6 +238,7 @@ class Runtime {
 
   void check(OrionStatus status) {
     if (status == ORION_STATUS_LIMIT_EXCEEDED) throw LimitExceeded(orion_last_error(get()));
+    if (status == ORION_STATUS_CRASHED) throw Crashed(orion_last_error(get()));
     if (status != ORION_STATUS_OK) throw Error(orion_last_error(get()));
   }
 

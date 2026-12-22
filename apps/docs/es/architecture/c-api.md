@@ -50,6 +50,31 @@ Las funciones devuelven `OrionStatus`. Con `ORION_STATUS_ERROR`, `orion_last_err
 mensaje. Los punteros que devuelve la API valen hasta la siguiente llamada a la misma función (o a
 `orion_update`, para la lista de dibujo); copia lo que deba vivir más.
 
+## Cuando algo sale mal
+
+| Estado                          | Significado                                                     | El runtime después         |
+| ------------------------------- | --------------------------------------------------------------- | -------------------------- |
+| `ORION_STATUS_ERROR`            | falló esta llamada: JSON inválido, un error del código de la UI | sigue funcionando          |
+| `ORION_STATUS_INVALID_ARGUMENT` | un runtime nulo, o una acción o tecla desconocida               | sigue funcionando          |
+| `ORION_STATUS_LIMIT_EXCEEDED`   | una UI de la comunidad superó su memoria o su tiempo            | detenido: libéralo         |
+| `ORION_STATUS_CRASHED`          | un fallo dentro del propio Orion                                | no hace nada más: libéralo |
+
+Un fallo interno nunca se propaga al host ni afecta a otros runtimes. Después de uno:
+
+- toda función que devuelve un estado responde `ORION_STATUS_CRASHED` sin ejecutar nada; las que
+  devuelven un puntero o un bool responden nulo, una cuenta de 0 o false;
+- `orion_last_error` conserva el mensaje, que conviene registrar;
+- `orion_display_list` sigue devolviendo la última lista que entregó, así el host puede dejar el
+  último frame en pantalla mientras prepara el siguiente;
+- `orion_runtime_free` funciona, y `orion_runtime_new` vuelve a arrancar el mismo bundle. El
+  runtime nuevo empieza de cero: envía otra vez el estado del host y sube otra vez sus glifos e
+  imágenes.
+
+Si el fallo ocurre en `orion_runtime_new`, devuelve nulo con el mensaje en `error`. Todo esto
+necesita una biblioteca compilada con panics que se desenrollan, lo normal en todos los perfiles de
+este repositorio; con `panic = "abort"`, un fallo termina el proceso. Un panic de Rust también
+escribe una línea en la salida de errores.
+
 ## Pintar la lista de dibujo
 
 Los elementos llegan en orden de pintado. Las coordenadas son píxeles físicos, los colores RGBA
@@ -115,7 +140,7 @@ for (const OrionDrawItem& item : ui.display_list().items) draw(item);
 ```
 
 `orion::LimitExceeded` (subclase de `orion::Error`) se lanza cuando se detiene una UI de la
-comunidad.
+comunidad, y `orion::Crashed` tras un fallo dentro de Orion.
 
 ## Hosts de ejemplo
 

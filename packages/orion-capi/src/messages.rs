@@ -8,6 +8,12 @@ pub const NOT_UTF8: &str = "a string argument is not UTF-8";
 pub const NULL_RUNTIME: &CStr = c"the runtime pointer is null";
 pub const NULL_CONFIG: &str = "the config pointer is null";
 
+pub const UNKNOWN_PANIC: &str = "no message";
+
+pub fn panicked(reason: &str) -> String {
+    format!("the UI crashed: {reason}; free this runtime and create a new one")
+}
+
 pub fn bad_json(error: impl Display) -> String {
     format!("not valid JSON: {error}")
 }

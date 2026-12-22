@@ -16,6 +16,8 @@ pub enum OrionStatus {
     InvalidArgument = 2,
     /// The UI hit its memory or time limit and was stopped: free the runtime and fall back.
     LimitExceeded = 3,
+    /// Orion failed inside this runtime. It does nothing more: free it and create a new one.
+    Crashed = 4,
 }
 
 #[repr(C)]

@@ -1,7 +1,7 @@
 use std::ffi::c_char;
 use std::ptr;
 
-use crate::{OrionRuntime, OrionStatus, with};
+use crate::{OrionRuntime, OrionStatus, guarded, with};
 
 /// The accessibility tree as JSON: an array of `{id, parent, role, name, value?, range?, level?,
 /// bounds, focusable, focused, disabled, states?}` in document order, bounds in logical pixels.
@@ -11,11 +11,12 @@ use crate::{OrionRuntime, OrionStatus, with};
 /// `runtime` must be a live runtime.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn orion_accessibility_json(runtime: *mut OrionRuntime) -> *const c_char {
-    let Some(r) = (unsafe { runtime.as_mut() }) else {
-        return ptr::null();
-    };
-    let json = r.runtime.ui.accessibility_json();
-    r.hold_text(json)
+    unsafe {
+        guarded(runtime, ptr::null(), |r| {
+            let json = r.runtime.ui.accessibility_json();
+            r.hold_text(json)
+        })
+    }
 }
 
 /// Text size multiplier (clamped to 0.5..3) from the system or the game's options.

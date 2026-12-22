@@ -58,6 +58,8 @@ typedef enum {
   ORION_STATUS_INVALID_ARGUMENT = 2,
   // The UI hit its memory or time limit and was stopped: free the runtime and fall back.
   ORION_STATUS_LIMIT_EXCEEDED = 3,
+  // Orion failed inside this runtime. It does nothing more: free it and create a new one.
+  ORION_STATUS_CRASHED = 4,
 } OrionStatus;
 
 typedef enum {
@@ -143,7 +145,7 @@ OrionRuntime *orion_runtime_new(const OrionConfig *config,
 // `runtime` must come from `orion_runtime_new` and not be used afterwards.
 void orion_runtime_free(OrionRuntime *runtime);
 
-// The message of the last call that returned `ORION_STATUS_ERROR`, valid until the next call.
+// The message of the last call that did not return `ORION_STATUS_OK`, valid until the next call.
 //
 // # Safety
 // `runtime` must be a live runtime.
@@ -282,7 +284,8 @@ OrionStatus orion_set_image(OrionRuntime *runtime,
                             const uint8_t *rgba,
                             uint32_t *id);
 
-// The current display list, valid until the next call to this function or `orion_update`.
+// The current display list, valid until the next call to this function or `orion_update`. After
+// a crash it is the last one this function returned.
 //
 // # Safety
 // `runtime` must be a live runtime; `count` writable; `width` and `height` null or writable.

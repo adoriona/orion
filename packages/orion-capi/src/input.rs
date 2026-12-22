@@ -3,7 +3,7 @@ use std::ffi::c_char;
 use orion_core::Action;
 
 use crate::runtime::text;
-use crate::{OrionRuntime, OrionStatus, with};
+use crate::{OrionRuntime, OrionStatus, guarded, with};
 
 pub const ORION_ACTION_UP: u32 = 0;
 pub const ORION_ACTION_DOWN: u32 = 1;
@@ -124,7 +124,7 @@ pub unsafe extern "C" fn orion_touch_cancel(runtime: *mut OrionRuntime, id: u64)
 /// `runtime` must be a live runtime.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn orion_animating(runtime: *const OrionRuntime) -> bool {
-    unsafe { runtime.as_ref() }.is_some_and(|r| r.runtime.ui.animating())
+    unsafe { guarded(runtime.cast_mut(), false, |r| r.runtime.ui.animating()) }
 }
 
 /// Reduced motion: transitions jump to their end value. Hosts pass the system setting here.

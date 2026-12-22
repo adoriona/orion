@@ -1,6 +1,6 @@
 use orion_js::Permissions;
 
-use crate::{OrionRuntime, OrionStatus};
+use crate::{OrionRuntime, OrionStatus, with};
 
 const ALL_PERMISSIONS: u32 = u32::MAX;
 
@@ -34,10 +34,11 @@ pub unsafe extern "C" fn orion_grant_permissions(
     runtime: *mut OrionRuntime,
     granted: u32,
 ) -> OrionStatus {
-    let Some(r) = (unsafe { runtime.as_mut() }) else {
-        return OrionStatus::InvalidArgument;
-    };
-    let granted = Permissions(granted).intersect(r.requested);
-    r.runtime.set_permissions(granted);
-    OrionStatus::Ok
+    unsafe {
+        with(runtime, |r| {
+            let granted = Permissions(granted).intersect(r.requested);
+            r.runtime.set_permissions(granted);
+            Ok(())
+        })
+    }
 }

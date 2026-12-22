@@ -1,5 +1,6 @@
 use slotmap::SecondaryMap;
 use taffy::prelude::*;
+use taffy::tree::OofPositioningArea;
 
 use crate::Viewport;
 use crate::dom::{Document, NodeKey, NodeKind};
@@ -17,6 +18,17 @@ pub(crate) enum Leaf {
 pub(crate) struct Layout {
     tree: TaffyTree<Leaf>,
     anonymous: SecondaryMap<NodeKey, taffy::NodeId>,
+}
+
+// Taffy keeps the absolute children it placed for a box until that box reports a positioning area
+// again; a box that lost all its children has to report one too, or the old list stays.
+const EMPTY_AREA: OofPositioningArea = OofPositioningArea {
+    size: Size::ZERO,
+    offset: taffy::Point::ZERO,
+};
+
+pub(crate) fn is_hidden(doc: &Document, key: NodeKey) -> bool {
+    doc.get(key).style.layout.display == Display::None
 }
 
 // Measured as one run, like a CSS anonymous box, so the element's own alignment places the text.
@@ -80,6 +92,9 @@ impl Layout {
                 self.sync(doc, key);
             }
         }
+        if is_hidden(doc, doc.root()) {
+            return;
+        }
         let root = doc.get(doc.root()).layout.expect("root attached");
         let available = Size {
             width: AvailableSpace::Definite(viewport.width),
@@ -89,7 +104,7 @@ impl Layout {
         let _ =
             self.tree
                 .compute_layout_with_measure(root, available, |inputs, _id, leaf, style| {
-                    taffy::compute_leaf_layout(
+                    let mut output = taffy::compute_leaf_layout(
                         inputs,
                         style,
                         |_, _| 0.0,
@@ -117,7 +132,9 @@ impl Layout {
                                 height: known.height.unwrap_or(layout.height()),
                             }
                         },
-                    )
+                    );
+                    output.oof_positioning_area = Some(EMPTY_AREA);
+                    output
                 });
     }
 
@@ -135,6 +152,7 @@ impl Layout {
             } else {
                 node.children
                     .iter()
+                    .filter(|&&c| !is_hidden(doc, c))
                     .filter_map(|&c| doc.get(c).layout)
                     .collect()
             };
@@ -173,6 +191,9 @@ impl Layout {
     }
 
     pub fn local_box(&self, doc: &Document, key: NodeKey) -> [f32; 4] {
+        if is_hidden(doc, key) {
+            return [0.0; 4];
+        }
         match doc.get(key).layout.and_then(|id| self.tree.layout(id).ok()) {
             Some(l) => [l.location.x, l.location.y, l.size.width, l.size.height],
             None => [0.0; 4],
@@ -221,6 +242,9 @@ impl Layout {
         let mut b = self.shifted_box(doc, key);
         let mut parent = doc.get(key).parent;
         while let Some(p) = parent {
+            if is_hidden(doc, p) {
+                b = [0.0; 4];
+            }
             let pb = self.shifted_box(doc, p);
             let scroll = doc.get(p).scroll;
             b[0] += pb[0] - scroll[0];

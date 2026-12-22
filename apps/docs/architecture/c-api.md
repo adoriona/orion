@@ -48,6 +48,29 @@ Functions return `OrionStatus`. On `ORION_STATUS_ERROR`, `orion_last_error` has 
 Pointers returned by the API stay valid until the next call to the same function (or
 `orion_update` for the display list); copy what must live longer.
 
+## When something goes wrong
+
+| Status                          | Meaning                                               | The runtime afterwards     |
+| ------------------------------- | ----------------------------------------------------- | -------------------------- |
+| `ORION_STATUS_ERROR`            | this call failed: bad JSON, an error in the UI's code | keeps working              |
+| `ORION_STATUS_INVALID_ARGUMENT` | a null runtime or an unknown action or key            | keeps working              |
+| `ORION_STATUS_LIMIT_EXCEEDED`   | a community UI passed its memory or time limit        | stopped: free it           |
+| `ORION_STATUS_CRASHED`          | a failure inside Orion itself                         | does nothing more: free it |
+
+A crash never unwinds into the host and never touches other runtimes. After one:
+
+- every function that returns a status answers `ORION_STATUS_CRASHED` without running anything;
+  the ones that return a pointer or a bool answer null, a count of 0 or false;
+- `orion_last_error` keeps the message, worth logging;
+- `orion_display_list` keeps returning the last list it gave out, so the host can leave the last
+  frame on screen while it prepares the next one;
+- `orion_runtime_free` works, and `orion_runtime_new` starts the same bundle again. The new runtime
+  starts from nothing: send the host state again, and upload its glyphs and images again.
+
+If `orion_runtime_new` itself crashes it returns null with the message in `error`. This needs a
+library built with unwinding panics, the default in every profile of this repository; built with
+`panic = "abort"`, a crash ends the process. A panic in Rust also prints a line to standard error.
+
 ## Drawing the display list
 
 Items come in paint order. Coordinates are physical pixels, colors are RGBA in 0..1 as written in
@@ -111,7 +134,8 @@ for (const OrionCommand& c : ui.take_commands()) ui.reply(c.id, handle(c));
 for (const OrionDrawItem& item : ui.display_list().items) draw(item);
 ```
 
-`orion::LimitExceeded` (a subclass of `orion::Error`) is thrown when a community UI is stopped.
+`orion::LimitExceeded` (a subclass of `orion::Error`) is thrown when a community UI is stopped,
+and `orion::Crashed` after a failure inside Orion.
 
 ## Example hosts
 

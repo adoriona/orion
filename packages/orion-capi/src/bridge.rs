@@ -2,7 +2,7 @@ use std::ffi::c_char;
 use std::ptr;
 
 use crate::runtime::{json, text};
-use crate::{OrionCommand, OrionRuntime, OrionStatus, with};
+use crate::{OrionCommand, OrionRuntime, OrionStatus, guarded, with};
 
 /// # Safety
 /// `runtime` must be a live runtime; `key` and `value_json` NUL-terminated UTF-8.
@@ -45,12 +45,14 @@ pub unsafe extern "C" fn orion_take_commands(
     runtime: *mut OrionRuntime,
     count: *mut usize,
 ) -> *const OrionCommand {
-    let Some(r) = (unsafe { runtime.as_mut() }) else {
-        return ptr::null();
-    };
-    let commands = r.take_commands();
-    unsafe { count.write(commands.len()) };
-    commands.as_ptr()
+    unsafe {
+        count.write(0);
+        guarded(runtime, ptr::null(), |r| {
+            let commands = r.take_commands();
+            count.write(commands.len());
+            commands.as_ptr()
+        })
+    }
 }
 
 /// Answers command `id`: `result_json` on success, or `error` (non-null) on failure.

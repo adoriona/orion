@@ -4,7 +4,7 @@ use std::ptr;
 use orion_core::Key;
 
 use crate::runtime::text;
-use crate::{OrionRuntime, OrionStatus, with};
+use crate::{OrionRuntime, OrionStatus, guarded, with};
 
 pub const ORION_KEY_BACKSPACE: u32 = 0;
 pub const ORION_KEY_DELETE: u32 = 1;
@@ -62,10 +62,8 @@ pub unsafe extern "C" fn orion_key(runtime: *mut OrionRuntime, key: u32) -> Orio
 /// `runtime` must be a live runtime; `out` holds 4 floats.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn orion_text_input_rect(runtime: *mut OrionRuntime, out: *mut f32) -> bool {
-    let Some(r) = (unsafe { runtime.as_mut() }) else {
-        return false;
-    };
-    let Some(rect) = r.runtime.ui.text_input_rect() else {
+    let rect = unsafe { guarded(runtime, None, |r| r.runtime.ui.text_input_rect()) };
+    let Some(rect) = rect else {
         return false;
     };
     unsafe { ptr::copy_nonoverlapping(rect.as_ptr(), out, 4) };

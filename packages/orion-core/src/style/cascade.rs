@@ -1,4 +1,4 @@
-use taffy::{Dimension, Size};
+use taffy::{Dimension, Display, Size};
 
 use super::apply::apply;
 use super::computed::ComputedStyle;
@@ -51,6 +51,11 @@ pub(crate) fn restyle(
                 style
             }
         };
+        let hides = |style: &ComputedStyle| style.layout.display == Display::None;
+        let parent_key = doc.get(key).parent;
+        if let Some(parent) = parent_key.filter(|_| hides(&doc.get(key).style) != hides(&style)) {
+            doc.get_mut(parent).flags.children = true;
+        }
         let node = doc.get_mut(key);
         let inherited_changed = !node.style.same_inherited(&style);
         let layout_style = !node.style.same_layout(&style) || !node.styled;
