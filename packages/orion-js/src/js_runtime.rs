@@ -6,6 +6,7 @@ use rquickjs::context::EvalOptions;
 use rquickjs::{Context, Ctx, Function, Runtime};
 
 use crate::bridge;
+use crate::collector::Collector;
 use crate::error::JsError;
 use crate::host::HostLink;
 use crate::log::{LogLevel, LogSink};
@@ -20,6 +21,7 @@ pub struct JsRuntime {
     context: Context,
     deadline: Rc<Cell<Option<Instant>>>,
     call_time: Cell<Option<Duration>>,
+    collector: Collector,
 }
 
 fn drain(ctx: &Ctx<'_>) -> Result<(), JsError> {
@@ -54,18 +56,21 @@ impl JsRuntime {
             context,
             deadline,
             call_time: Cell::new(None),
+            collector: Collector::default(),
         };
         js.context.with(|ctx| install_log(&ctx, log))?;
         js.eval(bridge::PRELUDE_NAME, bridge::PRELUDE)?;
+        js.collector.leave_room(&js.runtime);
         Ok(js)
     }
 
     pub fn set_memory_limit(&self, bytes: usize) {
         self.runtime.set_memory_limit(bytes);
+        self.collector.set_memory_limit(&self.runtime, bytes);
     }
 
     pub fn set_limits(&self, limits: Limits) {
-        self.runtime.set_memory_limit(limits.memory_bytes);
+        self.set_memory_limit(limits.memory_bytes);
         self.call_time.set(Some(limits.call_time));
     }
 
@@ -88,7 +93,13 @@ impl JsRuntime {
         self.runtime.memory_usage().memory_used_size
     }
 
+    /// An update in which nothing changed: the time for housekeeping.
+    pub(crate) fn idle(&self) {
+        self.collector.idle(&self.runtime);
+    }
+
     pub fn eval(&self, name: &str, source: &str) -> Result<(), JsError> {
+        self.collector.loaded();
         self.guarded(|| self.eval_unguarded(name, source))
     }
 
@@ -142,9 +153,13 @@ impl JsRuntime {
     }
 
     pub fn take_ops(&self) -> Result<Option<String>, JsError> {
-        Ok(self
+        let ops = self
             .call(bridge::TAKE_OPS, |f| f.call::<_, Option<String>>(()))?
-            .flatten())
+            .flatten();
+        if ops.is_some() {
+            self.collector.changed();
+        }
+        Ok(ops)
     }
 
     pub(crate) fn install_host(&self, host: &HostLink) -> Result<(), JsError> {

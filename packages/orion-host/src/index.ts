@@ -11,7 +11,8 @@ export type {
   HostState,
   StateKey,
 } from "./types.ts";
-export { getState, subscribe } from "./store.ts";
+export { getState, stateReader, subscribe, type Select } from "./store.ts";
+export { reuse } from "./reuse.ts";
 export { onEvent } from "./events.ts";
 export { command } from "./commands.ts";
 export { deliver } from "./deliver.ts";

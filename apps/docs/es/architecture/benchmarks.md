@@ -93,6 +93,42 @@ memoria lineal del núcleo wasm no entra en esa cifra.
   `/proc`): 0,2 a 0,8 ms por frame en reposo. Lo domina la maquinaria de frames del propio
   navegador y el arnés de medición, así que no está en la tabla.
 
+## Un frame con un cambio
+
+El coste de un valor del host que cambia, en la CPU y sin la GPU: desde `set_state` hasta el final
+del último `update`, de 560 a 2.400 cambios por caso, en la misma máquina. _En caliente_ cambia un
+valor en cada frame; _en frío_ deja entre dos cambios 8 ms de otro trabajo que vacía las cachés,
+que es lo que hace un juego. El HUD grande tiene 122 nodos de React y pide sus valores con un
+comando, así que cada cambio necesita dos updates.
+
+| Caso                 | En caliente: mediana / p99 (ms) | En frío: mediana / p99 (ms) | En frío, antes (ms) |
+| -------------------- | ------------------------------: | --------------------------: | ------------------: |
+| HUD, un texto        |                     0,17 / 0,23 |                 0,40 / 0,45 |         0,46 / 0,55 |
+| HUD, una barra       |                     0,50 / 0,92 |                 0,76 / 0,93 |         0,81 / 1,37 |
+| HUD grande, un texto |                     0,39 / 1,18 |                 0,74 / 0,96 |         2,19 / 3,33 |
+
+En qué se va el tiempo del HUD grande, en frío:
+
+| Parte                                          | Antes (ms) | Ahora (ms) |
+| ---------------------------------------------- | ---------: | ---------: |
+| Script: el framework y los componentes         |       2,04 |       0,58 |
+| Script: timers, frames de animación, tomar ops |       0,05 |       0,05 |
+| Entrada de valores, comandos, aplicar ops      |       0,02 |       0,02 |
+| Estilos                                        |     < 0,01 |     < 0,01 |
+| Layout (con el shaping del texto)              |       0,13 |       0,07 |
+| Shaping del texto                              |       0,05 |       0,03 |
+| Lista de dibujo                                |       0,04 |       0,04 |
+
+- **Lo que más cuenta es renderizar menos.** El HUD grande leía su reloj en lo alto, así que todos
+  los nodos volvían a renderizar por un texto. Ahora solo lo hacen los componentes que muestran la
+  hora ([solo lo que cambió](./host-bridge#solo-lo-que-cambió)).
+- **Los frames lentos eran el recolector de basura.** Una pasada tarda alrededor de 1 ms y caía
+  sobre un frame con cambios cada 10 a 15 cambios. Ahora el runtime recolecta en un update en el
+  que no pasa nada, cuando ya hubo 32 updates con cambios. Una UI que cambia en todos los frames
+  no le da ese momento, y el motor recolecta por su cuenta: ese es el p99 en caliente.
+- **Un texto del mismo tamaño se salta el layout**, y un texto de una línea pasa por el shaping una
+  vez.
+
 ## Preguntas abiertas
 
 - RmlUi y Ultralight son los pares nativos obvios, pero no se midieron: ambos requieren una

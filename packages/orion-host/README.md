@@ -9,10 +9,11 @@ connects them as the host in the browser, checking them against the schema.
 
 ## Public files
 
-- `src/index.ts`: `getState`, `subscribe`, `onEvent`, `command`, `deliver` and the types.
+- `src/index.ts`: `getState`, `stateReader`, `subscribe`, `reuse`, `onEvent`, `command`, `deliver` and the types.
 - `src/types.ts`: `HostState`, `HostEvents`, `HostCommands` (filled by `host.d.ts`) and helpers.
 - `src/store.ts`, `src/events.ts`, `src/commands.ts`, `src/deliver.ts`: state, events, pending
   commands and batch delivery.
+- `src/reuse.ts`: keeps the identity of the parts of a value that did not change.
 - `src/bridge.ts`: the global names.
 - `src/mock.ts`: `defineMock`, `connectMocks`, `schemaChecks`.
 - `src/mock-host.ts`, `src/mock-types.ts`, `src/schema-check.ts`: the mock host, its types and

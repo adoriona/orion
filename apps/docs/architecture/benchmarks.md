@@ -86,6 +86,41 @@ core's own linear memory is not part of that figure.
   0.8 ms per idle frame. It is dominated by the browser's own frame machinery and the
   measurement harness, so it is not in the table.
 
+## A changed frame
+
+The cost of one host value that changes, on the CPU and without the GPU: from `set_state` to the
+end of the last `update`, 560 to 2,400 changes per case, on the same machine. _Warm_ changes a
+value every frame; _cold_ leaves 8 ms of other work that empties the caches between two changes,
+which is what a game does. The large HUD has 122 React nodes and asks for its values with a
+command, so each change takes two updates.
+
+| Case                | Warm: median / p99 (ms) | Cold: median / p99 (ms) | Cold, before (ms) |
+| ------------------- | ----------------------: | ----------------------: | ----------------: |
+| HUD, one text       |             0.17 / 0.23 |             0.40 / 0.45 |       0.46 / 0.55 |
+| HUD, one bar        |             0.50 / 0.92 |             0.76 / 0.93 |       0.81 / 1.37 |
+| Large HUD, one text |             0.39 / 1.18 |             0.74 / 0.96 |       2.19 / 3.33 |
+
+Where the time of the large HUD goes, cold:
+
+| Part                                       | Before (ms) | Now (ms) |
+| ------------------------------------------ | ----------: | -------: |
+| Script: the framework and the components   |        2.04 |     0.58 |
+| Script: timers, animation frames, take ops |        0.05 |     0.05 |
+| Values in, commands out, apply ops         |        0.02 |     0.02 |
+| Style                                      |      < 0.01 |   < 0.01 |
+| Layout (text shaping included)             |        0.13 |     0.07 |
+| Text shaping                               |        0.05 |     0.03 |
+| Display list                               |        0.04 |     0.04 |
+
+- **Rendering less is most of it.** The old large HUD read its clock at the top, so every node
+  rendered again for one text. Now only the components that show the time do
+  ([only what changed](./host-bridge#only-what-changed)).
+- **The slow frames were the garbage collector.** A pass takes about 1 ms and used to land on a
+  changed frame every 10 to 15 changes. The runtime now collects on an update where nothing
+  happens, once 32 updates have changed something. A UI that changes on every single frame gives it no such moment, and
+  the engine collects by itself: that is the warm p99.
+- **A text of the same size skips the layout**, and a one-line text is shaped once.
+
 ## Open questions
 
 - RmlUi and Ultralight are the obvious native peers but were not measured: both need a

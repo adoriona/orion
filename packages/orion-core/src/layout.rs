@@ -1,3 +1,6 @@
+mod boxes;
+mod measure;
+
 use slotmap::SecondaryMap;
 use taffy::prelude::*;
 use taffy::tree::OofPositioningArea;
@@ -6,7 +9,9 @@ use crate::Viewport;
 use crate::dom::{Document, NodeKey, NodeKind};
 use crate::images::{self, Images};
 use crate::text::{Fonts, TextStyle};
-use crate::text_input::{self, input_size};
+use crate::text_input;
+
+use measure::{Measure, TextSizes};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Leaf {
@@ -18,6 +23,7 @@ pub(crate) enum Leaf {
 pub(crate) struct Layout {
     tree: TaffyTree<Leaf>,
     anonymous: SecondaryMap<NodeKey, taffy::NodeId>,
+    sizes: TextSizes,
 }
 
 // Taffy keeps the absolute children it placed for a box until that box reports a positioning area
@@ -56,6 +62,7 @@ impl Layout {
         Self {
             tree: TaffyTree::new(),
             anonymous: SecondaryMap::new(),
+            sizes: TextSizes::default(),
         }
     }
 
@@ -70,6 +77,7 @@ impl Layout {
         if let Some(id) = id {
             let _ = self.tree.remove(id);
         }
+        self.sizes.forget(key);
         if let Some(anon) = self.anonymous.remove(key) {
             let _ = self.tree.remove(anon);
         }
@@ -89,7 +97,7 @@ impl Layout {
         for key in order {
             let flags = doc.get(key).flags;
             if flags.layout_style || flags.children || flags.text {
-                self.sync(doc, key);
+                self.sync(doc, fonts, key);
             }
         }
         if is_hidden(doc, doc.root()) {
@@ -100,7 +108,12 @@ impl Layout {
             width: AvailableSpace::Definite(viewport.width),
             height: AvailableSpace::Definite(viewport.height),
         };
-        let doc_ref = &*doc;
+        let mut measure = Measure {
+            doc,
+            fonts,
+            images,
+            sizes: &mut self.sizes,
+        };
         let _ =
             self.tree
                 .compute_layout_with_measure(root, available, |inputs, _id, leaf, style| {
@@ -108,29 +121,9 @@ impl Layout {
                         inputs,
                         style,
                         |_, _| 0.0,
-                        |known, available| {
-                            let key = match leaf.map(|l| *l) {
-                                Some(Leaf::Text(key)) => key,
-                                Some(Leaf::Image(key)) => {
-                                    return image_size(doc_ref, images, key, known, available);
-                                }
-                                Some(Leaf::Input(key)) => {
-                                    return input_size(doc_ref, fonts, key, known, available);
-                                }
-                                None => return Size::ZERO,
-                            };
-                            let node = doc_ref.get(key);
-                            let max_width = known.width.or(match available.width {
-                                AvailableSpace::Definite(w) => Some(w),
-                                AvailableSpace::MinContent => Some(0.0),
-                                AvailableSpace::MaxContent => None,
-                            });
-                            let text = doc_ref.text_content(key);
-                            let layout = fonts.layout(&text, text_style(&node.style), max_width);
-                            Size {
-                                width: known.width.unwrap_or(layout.width.ceil()),
-                                height: known.height.unwrap_or(layout.height()),
-                            }
+                        |known, available| match leaf {
+                            Some(leaf) => measure.size(*leaf, known, available),
+                            None => Size::ZERO,
                         },
                     );
                     output.oof_positioning_area = Some(EMPTY_AREA);
@@ -138,7 +131,7 @@ impl Layout {
                 });
     }
 
-    fn sync(&mut self, doc: &mut Document, key: NodeKey) {
+    fn sync(&mut self, doc: &mut Document, fonts: &mut Fonts, key: NodeKey) {
         let node = doc.get(key);
         let flags = node.flags;
         let id = node.layout.expect("attached");
@@ -165,7 +158,9 @@ impl Layout {
             };
             let _ = self.tree.set_node_context(id, leaf);
         }
-        if flags.text || flags.layout_style {
+        let restyled = flags.layout_style || flags.children;
+        if restyled || (flags.text && self.sizes.changed(doc, fonts, key)) {
+            self.sizes.forget(key);
             let _ = self.tree.mark_dirty(id);
             if let Some(&anon) = self.anonymous.get(key).filter(|_| run) {
                 let _ = self.tree.mark_dirty(anon);
@@ -188,126 +183,5 @@ impl Layout {
         };
         let _ = self.tree.set_node_context(anon, Some(Leaf::Text(key)));
         anon
-    }
-
-    pub fn local_box(&self, doc: &Document, key: NodeKey) -> [f32; 4] {
-        if is_hidden(doc, key) {
-            return [0.0; 4];
-        }
-        match doc.get(key).layout.and_then(|id| self.tree.layout(id).ok()) {
-            Some(l) => [l.location.x, l.location.y, l.size.width, l.size.height],
-            None => [0.0; 4],
-        }
-    }
-
-    pub fn content_box(&self, doc: &Document, key: NodeKey) -> [f32; 4] {
-        match doc.get(key).layout.and_then(|id| self.tree.layout(id).ok()) {
-            Some(l) => {
-                let left = l.padding.left + l.border.left;
-                let top = l.padding.top + l.border.top;
-                let right = l.padding.right + l.border.right;
-                let bottom = l.padding.bottom + l.border.bottom;
-                [
-                    left,
-                    top,
-                    (l.size.width - left - right).max(0.0),
-                    (l.size.height - top - bottom).max(0.0),
-                ]
-            }
-            None => [0.0; 4],
-        }
-    }
-
-    pub fn text_box(&self, doc: &Document, key: NodeKey) -> [f32; 4] {
-        match self
-            .anonymous
-            .get(key)
-            .and_then(|&id| self.tree.layout(id).ok())
-        {
-            Some(l) => [l.location.x, l.location.y, l.size.width, l.size.height],
-            None => {
-                let b = self.local_box(doc, key);
-                [0.0, 0.0, b[2], b[3]]
-            }
-        }
-    }
-
-    fn shifted_box(&self, doc: &Document, key: NodeKey) -> [f32; 4] {
-        let b = self.local_box(doc, key);
-        let shift = doc.get(key).style.shift([b[2], b[3]]);
-        [b[0] + shift[0], b[1] + shift[1], b[2], b[3]]
-    }
-
-    pub fn absolute_box(&self, doc: &Document, key: NodeKey) -> [f32; 4] {
-        let mut b = self.shifted_box(doc, key);
-        let mut parent = doc.get(key).parent;
-        while let Some(p) = parent {
-            if is_hidden(doc, p) {
-                b = [0.0; 4];
-            }
-            let pb = self.shifted_box(doc, p);
-            let scroll = doc.get(p).scroll;
-            b[0] += pb[0] - scroll[0];
-            b[1] += pb[1] - scroll[1];
-            parent = doc.get(p).parent;
-        }
-        b
-    }
-
-    pub fn scroll_range(&self, doc: &Document, key: NodeKey) -> [f32; 2] {
-        doc.get(key)
-            .layout
-            .and_then(|id| self.tree.layout(id).ok())
-            .map(|l| [l.scroll_width(), l.scroll_height()])
-            .unwrap_or([0.0, 0.0])
-    }
-
-    pub fn border(&self, doc: &Document, key: NodeKey) -> f32 {
-        doc.get(key)
-            .layout
-            .and_then(|id| self.tree.layout(id).ok())
-            .map(|l| {
-                l.border
-                    .top
-                    .max(l.border.left)
-                    .max(l.border.right)
-                    .max(l.border.bottom)
-            })
-            .unwrap_or(0.0)
-    }
-}
-
-// `known` is the border box; when it is set, `available` holds the matching content size.
-fn image_size(
-    doc: &Document,
-    images: &Images,
-    key: NodeKey,
-    known: Size<Option<f32>>,
-    available: Size<AvailableSpace>,
-) -> Size<f32> {
-    let [width, height] = images::src(doc, key)
-        .and_then(|src| images.size(src))
-        .unwrap_or([0.0, 0.0]);
-    let ratio = if width > 0.0 { height / width } else { 0.0 };
-    let content = |known: Option<f32>, available: AvailableSpace| {
-        known.and(available.into_option()).or(known)
-    };
-    match (
-        content(known.width, available.width),
-        content(known.height, available.height),
-    ) {
-        (Some(w), Some(h)) => Size {
-            width: w,
-            height: h,
-        },
-        (Some(w), None) => Size {
-            width: w,
-            height: w * ratio,
-        },
-        (None, Some(h)) if ratio > 0.0 => Size {
-            width: h / ratio,
-            height: h,
-        },
-        _ => Size { width, height },
     }
 }

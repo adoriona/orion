@@ -1,7 +1,7 @@
 import {
   command,
-  getState,
   onEvent,
+  stateReader,
   subscribe,
   type CommandArgs,
   type CommandName,
@@ -9,20 +9,24 @@ import {
   type EventName,
   type HostEvents,
   type HostState,
+  type Select,
   type StateKey,
 } from "@adoriona/orion-host";
 import { onScopeDispose, type ShallowRef, shallowRef } from "@vue/runtime-core";
 
-export function useHostState<K extends StateKey>(
+/** With `select`, the ref changes only when what it picks changes. */
+export function useHostState<K extends StateKey, T = HostState[K] | undefined>(
   key: K,
-): Readonly<ShallowRef<HostState[K] | undefined>> {
-  const value = shallowRef<unknown>(getState(key));
+  select?: Select<K, T>,
+): Readonly<ShallowRef<T>> {
+  const read = stateReader(key);
+  const value = shallowRef<unknown>(read(select));
   onScopeDispose(
     subscribe(key, () => {
-      value.value = getState(key);
+      value.value = read(select);
     }),
   );
-  return value as ShallowRef<HostState[K] | undefined>;
+  return value as ShallowRef<T>;
 }
 
 export function useHostEvent<K extends EventName>(

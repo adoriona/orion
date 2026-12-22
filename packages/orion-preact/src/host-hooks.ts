@@ -1,7 +1,7 @@
 import {
   command,
-  getState,
   onEvent,
+  stateReader,
   subscribe,
   type CommandArgs,
   type CommandName,
@@ -9,14 +9,32 @@ import {
   type EventName,
   type HostEvents,
   type HostState,
+  type Select,
   type StateKey,
 } from "@adoriona/orion-host";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 
-export function useHostState<K extends StateKey>(key: K): HostState[K] | undefined {
+/** With `select`, the component renders again only when what it picks changes. */
+export function useHostState<K extends StateKey, T = HostState[K] | undefined>(
+  key: K,
+  select?: Select<K, T>,
+): T {
   const [, setVersion] = useState(0);
-  useLayoutEffect(() => subscribe(key, () => setVersion((version) => version + 1)), [key]);
-  return getState(key);
+  const read = useMemo(() => stateReader(key), [key]);
+  const picked = read(select);
+  const shownRef = useRef({ select, picked });
+  useLayoutEffect(() => {
+    shownRef.current = { select, picked };
+  });
+  useLayoutEffect(
+    () =>
+      subscribe(key, () => {
+        if (read(shownRef.current.select) !== shownRef.current.picked)
+          setVersion((count) => count + 1);
+      }),
+    [key, read],
+  );
+  return picked;
 }
 
 export function useHostEvent<K extends EventName>(

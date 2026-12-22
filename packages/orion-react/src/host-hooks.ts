@@ -1,7 +1,7 @@
 import {
   command,
-  getState,
   onEvent,
+  stateReader,
   subscribe,
   type CommandArgs,
   type CommandName,
@@ -9,13 +9,19 @@ import {
   type EventName,
   type HostEvents,
   type HostState,
+  type Select,
   type StateKey,
 } from "@adoriona/orion-host";
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
-export function useHostState<K extends StateKey>(key: K): HostState[K] | undefined {
+/** With `select`, the component renders again only when what it picks changes. */
+export function useHostState<K extends StateKey, T = HostState[K] | undefined>(
+  key: K,
+  select?: Select<K, T>,
+): T {
   const listen = useCallback((notify: () => void) => subscribe(key, notify), [key]);
-  return useSyncExternalStore(listen, () => getState(key));
+  const read = useMemo(() => stateReader(key), [key]);
+  return useSyncExternalStore(listen, () => read(select));
 }
 
 export function useHostEvent<K extends EventName>(

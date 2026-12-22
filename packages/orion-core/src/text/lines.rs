@@ -76,7 +76,9 @@ pub(super) fn layout(
     };
     let prefix = advance_prefix(&shaped);
     let para = &bidi.paragraphs[0];
-    for range in break_lines(&text, &prefix, max_width) {
+    let points = break_points(&text);
+    layout.breakable = points.len() > 1;
+    for range in break_lines(&text, &points, &prefix, max_width) {
         layout.lines.push(place_line(&bidi, para, &shaped, range));
     }
     layout.width = layout.lines.iter().map(|l| l.width).fold(0.0, f32::max);
@@ -103,12 +105,21 @@ fn trim_end(text: &str, range: Range<usize>) -> Range<usize> {
     range.start..range.start + trimmed.len()
 }
 
-fn break_lines(text: &str, prefix: &[f32], max_width: Option<f32>) -> Vec<Range<usize>> {
+fn break_points(text: &str) -> Vec<usize> {
     let segmenter = LineSegmenter::new_auto(LineBreakOptions::default());
+    segmenter.segment_str(text).filter(|&i| i > 0).collect()
+}
+
+fn break_lines(
+    text: &str,
+    points: &[usize],
+    prefix: &[f32],
+    max_width: Option<f32>,
+) -> Vec<Range<usize>> {
     let mut lines = Vec::new();
     let mut start = 0;
     let mut last_fit = None;
-    for point in segmenter.segment_str(text).filter(|&i| i > 0) {
+    for &point in points {
         let end = trim_end(text, start..point).end;
         let overflows = max_width.is_some_and(|max| prefix[end] - prefix[start] > max + FIT_SLACK);
         if let Some(fit) = last_fit.filter(|_| overflows) {

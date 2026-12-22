@@ -116,3 +116,34 @@ fn react_counter_renders_and_counts_clicks() -> Result<(), Error> {
     assert!(errors.is_empty(), "{errors:?}");
     Ok(())
 }
+
+#[test]
+fn objects_in_cycles_are_collected_while_nothing_changes() {
+    let (log, _) = capture();
+    let mut rt = UiRuntime::new(Ui::new(), log).unwrap();
+    let page = r##"
+        let turn = 0;
+        globalThis.__orionTakeOps = () => {
+            if (!globalThis.busy) return null;
+            for (let i = 0; i < 500; i++) {
+                const pair = { filler: new Array(20).fill(turn) };
+                pair.self = pair;
+            }
+            return JSON.stringify([turn++ ? ["s", 2, "turn " + turn] : ["t", 2, "first"]]);
+        };
+    "##;
+    rt.load("page.js", page).unwrap();
+    rt.update(0.0).unwrap();
+    let before = rt.js.memory_used();
+    rt.js.eval("busy.js", "globalThis.busy = true").unwrap();
+    for frame in 1..=10 {
+        rt.update(f64::from(frame) * 16.0).unwrap();
+    }
+    let piled = rt.js.memory_used();
+    assert!(piled > before + 1024 * 1024, "{before} -> {piled}");
+    rt.js.eval("rest.js", "globalThis.busy = false").unwrap();
+    rt.update(500.0).unwrap();
+    rt.update(516.0).unwrap();
+    let rested = rt.js.memory_used();
+    assert!(rested < before + 64 * 1024, "{before} -> {rested}");
+}

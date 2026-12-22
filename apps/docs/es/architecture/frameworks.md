@@ -28,6 +28,9 @@ estado sigue al framework.
 | Solid     | un accessor de señal           | escucha hasta el cleanup del owner   | igual                       |
 | Preact    | el valor (vuelve a renderizar) | escucha mientras está montado        | igual                       |
 
+Los cuatro aceptan un selector como segundo argumento, `useHostState(key, select)`, y entonces
+siguen solo la parte que elige ([solo lo que cambió](./host-bridge#solo-lo-que-cambió)).
+
 ## Configuración
 
 El `vite.config.ts` de cada ejemplo suma el plugin propio del framework junto a `orion()`:

@@ -8,6 +8,7 @@ output, and the bridge that carries op batches into the core and pointer events 
 - `src/lib.rs`: the crate's re-exports
 - `src/ui_runtime.rs`: `UiRuntime`, a `Ui` plus the JS runtime that drives it
 - `src/js_runtime.rs`: `JsRuntime`, the QuickJS-ng context, memory limit and evaluation
+- `src/collector.rs`: when the garbage collector runs
 - `src/bridge.rs`, `src/prelude.js`: the names and the prelude shared with the JS side
 - `src/log.rs`: `LogLevel` and `LogSink`, where console output goes
 - `src/error.rs`, `src/messages.rs`: `Error`, `JsError` and their texts

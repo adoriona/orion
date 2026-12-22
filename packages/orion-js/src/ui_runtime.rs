@@ -176,7 +176,7 @@ impl UiRuntime {
 
     pub fn update(&mut self, now_ms: f64) -> Result<bool, Error> {
         self.guard(|rt| {
-            rt.deliver()?;
+            let delivered = rt.deliver()?;
             rt.js.tick(now_ms)?;
             rt.apply_ops()?;
             let events = rt.ui.take_events();
@@ -186,7 +186,11 @@ impl UiRuntime {
                 .map_or(0.0, |last| (now_ms - last).max(0.0));
             rt.last_update_ms = Some(now_ms);
             rt.ui.advance(dt as f32);
-            Ok(rt.ui.update())
+            let changed = rt.ui.update();
+            if !delivered && !changed && events.is_empty() {
+                rt.js.idle();
+            }
+            Ok(changed)
         })
     }
 
@@ -207,17 +211,18 @@ impl UiRuntime {
             .ok_or_else(|| Error::Host(messages::NO_HOST.into()))
     }
 
-    fn deliver(&mut self) -> Result<(), Error> {
+    /// Whether there was something for the script.
+    fn deliver(&mut self) -> Result<bool, Error> {
         let Some(host) = &mut self.host else {
-            return Ok(());
+            return Ok(false);
         };
         let Some(batch) = host.take_batch() else {
-            return Ok(());
+            return Ok(false);
         };
         if !self.js.deliver(&batch)? {
             host.resend_all();
         }
-        Ok(())
+        Ok(true)
     }
 
     fn apply_ops(&mut self) -> Result<(), Error> {

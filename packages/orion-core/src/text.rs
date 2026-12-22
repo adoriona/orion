@@ -42,6 +42,8 @@ pub(crate) struct TextLayout {
     pub width: f32,
     pub line_height: f32,
     pub baseline: f32,
+    /// False for a text that is one line at any width.
+    pub breakable: bool,
 }
 
 impl TextLayout {
@@ -115,6 +117,10 @@ impl Fonts {
         if self.layouts.len() >= LAYOUT_CACHE_LIMIT {
             self.layouts.clear();
         }
+        if let Some(line) = max_width.and_then(|width| self.one_line(text, style, width)) {
+            self.layouts.insert(key, Rc::clone(&line));
+            return line;
+        }
         let layout = Rc::new(lines::layout(
             &self.faces,
             &mut self.plans,
@@ -124,6 +130,12 @@ impl Fonts {
         ));
         self.layouts.insert(key, Rc::clone(&layout));
         layout
+    }
+
+    /// The unwrapped text when it is what `max_width` gives too, so most texts are shaped once.
+    fn one_line(&mut self, text: &str, style: TextStyle, width: f32) -> Option<Rc<TextLayout>> {
+        let whole = self.layout(text, style, None);
+        (!whole.breakable || whole.width <= width).then_some(whole)
     }
 
     pub fn glyph(&mut self, key: GlyphKey) -> GlyphInfo {

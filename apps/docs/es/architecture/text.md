@@ -17,7 +17,9 @@ la vista previa WASM. Cada nodo de texto pasa por cinco pasos:
    caja. Después cada línea se coloca en orden visual.
 
 Los layouts terminados se cachean por texto, tamaño, alto de línea, ancho y dirección, así que
-medir el mismo texto dos veces durante el layout cuesta una búsqueda. Cada glifo se rasteriza una
+medir el mismo texto dos veces durante el layout cuesta una búsqueda. Un texto que cabe en una
+línea pasa por el shaping una vez, pregunte el layout por los anchos que pregunte, y un texto nuevo
+que mide lo mismo que el anterior no toca el resto del layout. Cada glifo se rasteriza una
 sola vez por fuente, glifo y tamaño en el atlas.
 
 `text-align` acepta `start` y `end`, que siguen a `direction`, además de `left`, `center` y

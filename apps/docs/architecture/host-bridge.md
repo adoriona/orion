@@ -50,6 +50,21 @@ const rest = useHostCommand("player.rest");
 useHostEvent("player.levelUp", ({ level }) => notify(`Level ${level}`));
 ```
 
+### Only what changed
+
+A value that arrives again keeps the identity of every part that is still equal, and a key whose
+value did not change notifies nobody. `useHostState` takes a selector for a component that shows a
+part of a larger value: it renders again only when that part changes.
+
+```tsx
+const urgent = useHostState("quests.list", (list) => list?.filter((quest) => quest.urgent) ?? []);
+```
+
+The selector may build new objects, as here: what it returns is compared with what it returned
+before. Read a value in the component that shows it, not at the top of the screen, and a change
+costs what that component costs ([numbers](./benchmarks#a-changed-frame)). `reuse(previous, next)`
+does the same comparison for values that come some other way, such as command results.
+
 ## Generated types
 
 `@adoriona/orion-vite` turns the schema into `src/host.d.ts` (the `hostTypes` option) on every

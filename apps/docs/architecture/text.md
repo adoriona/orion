@@ -17,7 +17,9 @@ preview. Each text node goes through five steps:
    line is then placed in visual order.
 
 Finished layouts are cached by text, size, line height, width and direction, so measuring the
-same text twice during layout costs a lookup. Glyphs are rasterized once per font, glyph and size
+same text twice during layout costs a lookup. A text that fits on one line is shaped once, whatever
+widths the layout asks about, and a new text that measures the same as the old one leaves the rest
+of the layout alone. Glyphs are rasterized once per font, glyph and size
 into the atlas.
 
 `text-align` accepts `start` and `end`, which follow `direction`, as well as `left`, `center` and

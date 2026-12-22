@@ -11,7 +11,8 @@ and never touches a GPU.
 - `src/dom.rs`: nodes, their ids and the tree
 - `src/style.rs`, `src/style/`: style tables (`StyleSheet`), selectors, the cascade and computed
   styles
-- `src/layout.rs`: the Taffy tree that mirrors the DOM
+- `src/layout.rs`, `src/layout/`: the Taffy tree that mirrors the DOM, the sizes of texts and images,
+  and the boxes that come out
 - `src/text.rs`: fonts and glyph rasterising
 - `src/input.rs`: pointer state, hit testing and the events it raises
 - `src/paint.rs`: the display list (`DisplayList`, `DrawItem`) and glyph uploads

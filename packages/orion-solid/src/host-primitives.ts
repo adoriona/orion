@@ -1,7 +1,7 @@
 import {
   command,
-  getState,
   onEvent,
+  stateReader,
   subscribe,
   type CommandArgs,
   type CommandName,
@@ -9,13 +9,19 @@ import {
   type EventName,
   type HostEvents,
   type HostState,
+  type Select,
   type StateKey,
 } from "@adoriona/orion-host";
 import { type Accessor, createSignal, onCleanup } from "solid-js";
 
-export function useHostState<K extends StateKey>(key: K): Accessor<HostState[K] | undefined> {
-  const [value, setValue] = createSignal<HostState[K] | undefined>(getState(key));
-  onCleanup(subscribe(key, () => setValue(() => getState(key))));
+/** With `select`, the signal changes only when what it picks changes. */
+export function useHostState<K extends StateKey, T = HostState[K] | undefined>(
+  key: K,
+  select?: Select<K, T>,
+): Accessor<T> {
+  const read = stateReader(key);
+  const [value, setValue] = createSignal<T>(read(select));
+  onCleanup(subscribe(key, () => setValue(() => read(select))));
   return value;
 }
 
