@@ -5,7 +5,7 @@ use crate::dom::{Document, NodeKey, NodeKind};
 use crate::focus::{self, attribute};
 use crate::input::{EventKind, UiEvent};
 use crate::layout::text_style;
-use crate::text::{Fonts, TextStyle};
+use crate::text::{Fonts, TextStyle, WhiteSpace};
 
 pub(crate) const INPUT_TAG: &str = "input";
 pub(crate) const VALUE: &str = "value";
@@ -90,7 +90,7 @@ pub(crate) fn shown(doc: &Document, key: NodeKey) -> (&str, bool) {
 
 pub(crate) fn field_style(style: &crate::style::ComputedStyle) -> TextStyle {
     TextStyle {
-        pre: true,
+        white_space: WhiteSpace::FIELD,
         ..text_style(style)
     }
 }

@@ -1,9 +1,9 @@
-use taffy::{Display, Overflow};
+use taffy::Overflow;
 
 use crate::Ui;
 use crate::dom::{Document, NodeId, NodeKey, NodeKind};
 use crate::focus;
-use crate::layout::Layout;
+use crate::stacking::{Frame, Walk, contains};
 use crate::style::{pointer_state_reaches_descendants, sheets_use_pointer_state};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,36 +65,24 @@ impl InputState {
     }
 }
 
-fn hit_test(
-    doc: &Document,
-    layout: &Layout,
-    key: NodeKey,
-    origin: [f32; 2],
-    x: f32,
-    y: f32,
-) -> Option<NodeKey> {
-    let node = doc.get(key);
-    if !matches!(node.kind, NodeKind::Element(_)) || node.style.layout.display == Display::None {
+/// The box on top at a point: the painting order, backwards.
+fn hit_test(walk: Walk, key: NodeKey, parent: Frame, point: [f32; 2]) -> Option<NodeKey> {
+    let node = walk.doc.get(key);
+    if !matches!(node.kind, NodeKind::Element(_)) || !contains(parent.clip, point) {
         return None;
     }
-    let b = layout.local_box(doc, key);
-    let shift = node.style.shift([b[2], b[3]]);
-    let (left, top) = (origin[0] + b[0] + shift[0], origin[1] + b[1] + shift[1]);
-    let inside = x >= left && y >= top && x < left + b[2] && y < top + b[3];
-    if inside || !scrolls(node) {
-        let child_origin = [left - node.scroll[0], top - node.scroll[1]];
-        for &child in node.children.iter().rev() {
-            if let Some(hit) = hit_test(doc, layout, child, child_origin, x, y) {
-                return Some(hit);
-            }
+    let (frame, rect) = walk.place(key, parent)?;
+    if let Some(inner) = walk.inside(key, frame, rect) {
+        let layers = walk.layers(key, inner);
+        let in_order = node.children.iter().filter(|&&c| walk.in_tree_order(c));
+        let mut found = (layers.front.iter().rev().map(|l| (l.key, l.parent)))
+            .chain(in_order.rev().map(|&child| (child, inner)))
+            .chain(layers.behind.iter().rev().map(|l| (l.key, l.parent)));
+        if let Some(hit) = found.find_map(|(key, frame)| hit_test(walk, key, frame, point)) {
+            return Some(hit);
         }
     }
-    inside.then_some(key)
-}
-
-pub(crate) fn scrolls(node: &crate::dom::Node) -> bool {
-    let overflow = node.style.layout.overflow;
-    overflow.x != Overflow::Visible || overflow.y != Overflow::Visible
+    contains(rect, point).then_some(key)
 }
 
 pub(crate) fn scroll_by(ui: &mut Ui, x: f32, y: f32, dx: f32, dy: f32) -> bool {
@@ -129,7 +117,12 @@ pub(crate) fn chain(doc: &Document, key: Option<NodeKey>) -> Vec<NodeKey> {
 
 pub(crate) fn hit(ui: &mut Ui, x: f32, y: f32) -> Option<NodeKey> {
     ui.ensure_layout();
-    hit_test(&ui.doc, &ui.layout, ui.doc.root(), [0.0, 0.0], x, y)
+    let walk = Walk {
+        scale: 1.0,
+        ..ui.walk()
+    };
+    let frame = Frame::new(ui.viewport.width, ui.viewport.height);
+    hit_test(walk, ui.doc.root(), frame, [x, y])
 }
 
 pub(crate) fn mark_state_change(ui: &mut Ui, changed: Vec<NodeKey>) {

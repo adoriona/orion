@@ -1,6 +1,7 @@
 use taffy::{Rect, Size};
 
 use super::computed::ComputedStyle;
+use super::grid;
 use super::keywords::{self, lookup};
 use super::motion::{ALL_PROPERTIES, Animatable, Easing, Translate};
 use super::pictures;
@@ -32,7 +33,10 @@ fn axis<T>(size: &mut Size<T>, axis: Axis) -> &mut T {
 
 pub(super) fn apply(style: &mut ComputedStyle, declaration: &Declaration, em: f32) {
     let value = &declaration.value;
-    if !apply_flex(style, declaration.property, value, em) {
+    let property = declaration.property;
+    if !apply_flex(style, property, value, em)
+        && !grid::apply(&mut style.layout, property, value, em)
+    {
         apply_box(style, declaration.property, value, em);
         apply_paint(style, declaration.property, value, em);
     }
@@ -106,7 +110,14 @@ fn apply_paint(style: &mut ComputedStyle, property: Property, value: &Value, em:
     match property {
         Property::BackgroundColor => set(&mut style.background, value.color()),
         Property::Color => set(&mut style.color, value.color()),
-        Property::BorderColor => set(&mut style.border_color, value.color()),
+        Property::BorderColor => {
+            if let Some(color) = value.color() {
+                style.border_colors = [color; 4];
+            }
+        }
+        Property::BorderSideColor(s) => {
+            set(&mut style.border_colors[s as usize], value.color());
+        }
         Property::BorderRadius => set(&mut style.border_radius, value.px(em)),
         Property::FontFamily => {
             style.font_families = crate::text::families(value.items().iter().map(Value::keyword));
@@ -117,6 +128,20 @@ fn apply_paint(style: &mut ComputedStyle, property: Property, value: &Value, em:
             &mut style.text_align,
             lookup(keywords::TEXT_ALIGN, value.keyword()),
         ),
+        Property::WhiteSpace => set(
+            &mut style.white_space,
+            lookup(keywords::WHITE_SPACE, value.keyword()),
+        ),
+        Property::TextOverflow => set(
+            &mut style.text_overflow,
+            lookup(keywords::TEXT_OVERFLOW, value.keyword()),
+        ),
+        Property::ZIndex => {
+            style.z_index = match value {
+                Value::Number(level) => Some(*level as i32),
+                _ => None,
+            };
+        }
         Property::Direction => {
             if let Some(direction) = lookup(keywords::DIRECTION, value.keyword()) {
                 style.direction = direction;

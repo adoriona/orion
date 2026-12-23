@@ -3,7 +3,8 @@
 El núcleo hace su propio layout de texto, así que una UI se ve igual en el runtime nativo y en
 la vista previa WASM. Cada nodo de texto pasa por cinco pasos:
 
-1. **Espacios**: las secuencias de espacios y saltos de línea se reducen a un espacio.
+1. **Espacios**: las secuencias de espacios y saltos de línea se reducen a un espacio, salvo que
+   `white-space` los conserve.
 2. **Bidi**: el algoritmo bidireccional de Unicode resuelve los niveles. La dirección del
    párrafo viene de la propiedad CSS `direction`.
 3. **Segmentación y fallback**: el texto se divide en tramos por dirección y fuente. Cada

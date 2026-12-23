@@ -3,7 +3,8 @@
 The core lays out text itself, so a UI looks the same in the native runtime and in the WASM
 preview. Each text node goes through five steps:
 
-1. **Whitespace**: runs of spaces and line breaks collapse to one space.
+1. **Whitespace**: runs of spaces and line breaks collapse to one space, unless `white-space`
+   keeps them.
 2. **Bidi**: the Unicode bidirectional algorithm resolves the embedding levels. The paragraph
    direction comes from the CSS `direction` property.
 3. **Itemize and fallback**: the text is split into runs by direction and font. Each character

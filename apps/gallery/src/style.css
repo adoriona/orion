@@ -15,18 +15,23 @@ root {
 }
 
 .supplies {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, 70px);
+  grid-auto-rows: 70px;
   gap: 10px;
-  width: 310px;
+}
+
+.total {
+  grid-column: 1 / -1;
+  align-self: end;
+  color: #9aa6c0;
+  text-align: end;
 }
 
 .slot {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 70px;
-  height: 70px;
   border-image: url("./art/frame.png") 16 fill / 12px;
   -orion-tint: #6f7a94;
   transition: -orion-tint 150ms;
@@ -39,6 +44,21 @@ root {
 
 .slot.selected {
   -orion-tint: #ffffff;
+}
+
+/* The badge hangs over the next slot, which comes later in the tree. */
+.count {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  z-index: 1;
+  min-width: 24px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background-color: #e8ecf5;
+  color: #1b2233;
+  font-size: 13px;
+  text-align: center;
 }
 
 .icon {
@@ -58,7 +78,21 @@ root {
 }
 
 .name {
-  font-size: 24px;
+  width: 100%;
+  font-size: 22px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.note {
+  width: 100%;
+  padding: 4px 10px;
+  border-left: 3px solid #6f7a94;
+  border-top: 1px solid #39435c;
+  font-size: 14px;
+  white-space: pre-line;
 }
 
 .material {

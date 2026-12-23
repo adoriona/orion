@@ -108,8 +108,11 @@ typedef struct {
   float color[4];
   float clip[4];
   float radius;
-  float border_width;
+  // Top, right, bottom, left.
+  float border_widths[4];
   float border_color[4];
+  // Sides this item draws, one bit each in the order of `border_widths`.
+  uint8_t border_sides;
   OrionGlyphKey glyph;
   uint32_t image;
   // The piece of the picture to stretch over `rect`, in pixels of the picture.

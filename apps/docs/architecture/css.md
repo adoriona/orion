@@ -24,17 +24,48 @@ yet. See [Input and focus](./input) for when `:focus-visible` applies.
 
 ## Properties
 
-| Group                | Properties                                                                                                                                                                       |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Display and position | `display` (`flex`, `block`, `none`), `position` (`relative`, `absolute`; `static` acts as `relative`), `top`, `right`, `bottom`, `left`, `inset`                                 |
-| Flexbox              | `flex-direction`, `flex-wrap`, `justify-content`, `align-content`, `align-items`, `align-self`, `flex`, `flex-grow`, `flex-shrink`, `flex-basis`, `gap`, `row-gap`, `column-gap` |
-| Box model            | `width`, `height`, `min-*` and `max-*`, `margin` and its sides, `padding` and its sides                                                                                          |
-| Borders              | `border`, `border-width` (1 to 4 values), `border-color`, `border-style` (`solid`, `none`), `border-radius` (one value)                                                          |
-| Color and effects    | `color`, `background-color`, `background` (a single color), `opacity`                                                                                                            |
-| Pictures             | `object-view-box`, `border-image` (`-source`, `-slice`, `-width`, `-repeat`), `-orion-tint`; see [Images](./images)                                                              |
-| Text                 | `font-size`, `font-family`, `font-weight`, `line-height`, `text-align` (`start`, `end`, `left`, `center`, `right`), `direction` (`ltr`, `rtl`)                                   |
-| Overflow             | `overflow`, `overflow-x`, `overflow-y` (`visible`, `hidden`, `clip`, `scroll`, `auto`); `scroll` and `auto` clip and scroll with the wheel, without scrollbars                   |
-| Motion               | `transition` and its longhands, `transform` (`translate()`, `translateX()`, `translateY()`); see [Animations](./animations)                                                      |
+| Group                | Properties                                                                                                                                                                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Display and position | `display` (`flex`, `grid`, `block`, `none`), `position` (`relative`, `absolute`; `static` acts as `relative`), `top`, `right`, `bottom`, `left`, `inset`, `z-index`                                                                                                 |
+| Flexbox              | `flex-direction`, `flex-wrap`, `justify-content`, `align-content`, `align-items`, `align-self`, `flex`, `flex-grow`, `flex-shrink`, `flex-basis`, `gap`, `row-gap`, `column-gap`                                                                                    |
+| Grid                 | `grid-template-columns`, `grid-template-rows`, `grid-auto-columns`, `grid-auto-rows`, `grid-auto-flow`, `grid-column`, `grid-row` and their `-start` and `-end`, `grid-area` (lines), `justify-items`, `justify-self`, `place-content`, `place-items`, `place-self` |
+| Box model            | `width`, `height`, `min-*` and `max-*`, `margin` and its sides, `padding` and its sides                                                                                                                                                                             |
+| Borders              | `border`, `border-top`, `border-right`, `border-bottom`, `border-left` and the `-width`, `-color` and `-style` (`solid`, `none`) of all or of one side, `border-radius` (one value)                                                                                 |
+| Color and effects    | `color`, `background-color`, `background` (a single color), `opacity`                                                                                                                                                                                               |
+| Pictures             | `object-view-box`, `border-image` (`-source`, `-slice`, `-width`, `-repeat`), `-orion-tint`; see [Images](./images)                                                                                                                                                 |
+| Text                 | `font-size`, `font-family`, `font-weight`, `line-height`, `text-align` (`start`, `end`, `left`, `center`, `right`), `direction` (`ltr`, `rtl`), `white-space` (`normal`, `nowrap`, `pre`, `pre-wrap`, `pre-line`), `text-overflow` (`clip`, `ellipsis`)             |
+| Overflow             | `overflow`, `overflow-x`, `overflow-y` (`visible`, `hidden`, `clip`, `scroll`, `auto`); `scroll` and `auto` clip and scroll with the wheel, without scrollbars                                                                                                      |
+| Motion               | `transition` and its longhands, `transform` (`translate()`, `translateX()`, `translateY()`); see [Animations](./animations)                                                                                                                                         |
+
+### Grid
+
+Tracks take lengths, percentages, `fr`, `auto`, `min-content`, `max-content`, `minmax()`,
+`fit-content()` and `repeat()`, with a count, `auto-fill` or `auto-fit`. An element is placed by line
+number, counted from the end when it is negative, or by `span 2`. Lines and areas have no names.
+
+```css
+.bag {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.bag .wide {
+  grid-column: span 2;
+}
+```
+
+### Layers
+
+Every box counts as positioned, so `z-index` works on any of them, and boxes with the same level pile
+up in tree order. As in CSS, `z-index`, an `opacity` under 1 and a `transform` hold the layers of
+what is inside them. The pointer finds the box that is on top. A raised box is still cut by an
+ancestor that hides its overflow.
+
+### Text that does not fit
+
+`text-overflow: ellipsis` works on an element that holds only text, with `display: block` and an
+`overflow` other than `visible`. A tab in `pre` or `pre-wrap` is always eight spaces wide.
 
 ## Contract versions
 
@@ -48,13 +79,13 @@ orion({ contract: 0 });
 // overflow-y needs CSS contract 1; this UI pins contract 0
 ```
 
-| Version | Phase | Adds                                                                                                  |
-| ------- | ----- | ----------------------------------------------------------------------------------------------------- |
-| 0       | O0    | Selectors, flexbox, box model, borders, colors, `font-size`, `line-height`, `text-align`              |
-| 1       | O2    | `direction`, `text-align: start` and `end`, `overflow`, `overflow-x`, `overflow-y`                    |
-| 2       | O4    | `transition` and its longhands, `transform`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled` |
-| 3       | O5    | `font-family`, `font-weight`                                                                          |
-| 4       | O5    | `object-view-box`, `border-image` and its longhands, `-orion-tint`                                    |
+| Version | Phase | Adds                                                                                                                                   |
+| ------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 0       | O0    | Selectors, flexbox, box model, borders, colors, `font-size`, `line-height`, `text-align`                                               |
+| 1       | O2    | `direction`, `text-align: start` and `end`, `overflow`, `overflow-x`, `overflow-y`                                                     |
+| 2       | O4    | `transition` and its longhands, `transform`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`                                  |
+| 3       | O5    | `font-family`, `font-weight`                                                                                                           |
+| 4       | O5    | `object-view-box`, `border-image` and its longhands, `-orion-tint`, grid, `z-index`, a border per side, `white-space`, `text-overflow` |
 
 ## Values
 
@@ -72,9 +103,9 @@ There are three kinds:
 - **Not in the subset**, with what to use instead: `float`, `clear`, multi-column layout,
   `filter` and `backdrop-filter`, physical units such as `cm` or `pt`, dashed or
   dotted borders, `!important`.
-- **Planned, not implemented yet**: for example `display: grid`, `z-index`,
-  `animation`, `box-shadow`, `vw` and
-  `vh`, `var()` and `calc()`, at-rules such as `@media`, per-side borders and per-corner radius.
+- **Planned, not implemented yet**: for example `animation`, `box-shadow`, `vw` and
+  `vh`, `var()` and `calc()`, at-rules such as `@media`, named grid areas and per-corner
+  radius.
 - **Unknown** properties and malformed values.
 
 Given this file:

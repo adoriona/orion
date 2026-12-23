@@ -82,8 +82,4 @@ impl Layout {
             .map(|l| [l.border.top, l.border.right, l.border.bottom, l.border.left])
             .unwrap_or_default()
     }
-
-    pub fn border(&self, doc: &Document, key: NodeKey) -> f32 {
-        self.borders(doc, key).into_iter().fold(0.0, f32::max)
-    }
 }

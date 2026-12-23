@@ -14,6 +14,8 @@ const BEZIER: &str = "bezier";
 const TRANSLATE: &str = "translate";
 const URL: &str = "url";
 const VIEW_BOX: &str = "view_box";
+const FRACTION: &str = "fr";
+const CALL: &str = "call";
 const PERCENT: f32 = 100.0;
 const OPAQUE_BLACK: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
 
@@ -36,6 +38,9 @@ pub(super) enum Value {
     Translate([Length; 2]),
     Url(Rc<str>),
     ViewBox(ViewBox),
+    /// A share of the free space of a grid, `fr`.
+    Fraction(f32),
+    Call(String, Vec<Value>),
     List(Vec<Value>),
 }
 
@@ -58,6 +63,14 @@ impl Value {
                 .map(|item| Self::from_json(item, property))
                 .collect::<Result<_, _>>()
                 .map(Value::List);
+        }
+        if let Some([name, args @ ..]) = map.get(CALL).and_then(Json::as_array).map(Vec::as_slice) {
+            let args = args.iter().map(|arg| Self::from_json(arg, property));
+            let name = name.as_str().unwrap_or_default().to_owned();
+            return Ok(Value::Call(name, args.collect::<Result<_, _>>()?));
+        }
+        if let Some(share) = number(FRACTION) {
+            return Ok(Value::Fraction(share));
         }
         if let Some(ms) = number(MS) {
             return Ok(Value::Time(ms));

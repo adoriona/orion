@@ -12,7 +12,8 @@ export type ValueKind =
   | "lineHeight"
   | "motion"
   | "image"
-  | "sides";
+  | "tracks"
+  | "parts";
 
 type Entry = [string, ValueKind];
 
@@ -20,6 +21,7 @@ export const TINT = "-orion-tint";
 export const BORDER_IMAGE_SOURCE = "border-image-source";
 const SIDES = ["top", "right", "bottom", "left"];
 const AXES = ["width", "height"];
+const GRID_AXES = ["column", "row"];
 
 const each = (names: string[], name: (part: string) => string, kind: ValueKind): Entry[] =>
   names.map((part) => [name(part), kind]);
@@ -59,13 +61,29 @@ export const PROPERTY_KINDS: ReadonlyMap<string, ValueKind> = new Map<string, Va
   ["object-view-box", "motion"],
   [TINT, "color"],
   [BORDER_IMAGE_SOURCE, "image"],
-  ["border-image-slice", "sides"],
-  ["border-image-width", "sides"],
+  ["border-image-slice", "parts"],
+  ["border-image-width", "parts"],
+  ["z-index", "parts"],
+  ["white-space", "keyword"],
+  ["text-overflow", "keyword"],
+  ["justify-items", "keyword"],
+  ["justify-self", "keyword"],
+  ["grid-auto-flow", "keyword"],
+  ...each(GRID_AXES, (axis) => `grid-template-${axis}s`, "tracks"),
+  ...each(GRID_AXES, (axis) => `grid-auto-${axis}s`, "tracks"),
+  ...each(GRID_AXES, (axis) => `grid-${axis}-start`, "parts"),
+  ...each(GRID_AXES, (axis) => `grid-${axis}-end`, "parts"),
   ...each(SIDES, (side) => `margin-${side}`, "lengthPercentageAuto"),
   ...each(SIDES, (side) => `padding-${side}`, "lengthPercentage"),
   ...each(SIDES, (side) => `border-${side}-width`, "lengthPercentage"),
+  ...each(SIDES, (side) => `border-${side}-color`, "color"),
   ...each(SIDES, (side) => side, "lengthPercentageAuto"),
   ...each(AXES, (axis) => `min-${axis}`, "lengthPercentageAuto"),
   ...each(AXES, (axis) => `max-${axis}`, "lengthPercentageAuto"),
   ...each(AXES, (axis) => axis, "dimension"),
+]);
+
+/** Written side by side, so that the last declaration wins whatever its order in the style. */
+export const LONGHANDS: ReadonlyMap<string, readonly string[]> = new Map([
+  ["border-color", SIDES.map((side) => `border-${side}-color`)],
 ]);

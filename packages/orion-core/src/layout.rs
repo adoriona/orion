@@ -57,7 +57,7 @@ pub(crate) fn text_style(style: &crate::style::ComputedStyle) -> TextStyle {
         size: style.font_size,
         line_height: style.line_height,
         direction: style.direction,
-        pre: false,
+        white_space: style.white_space,
     }
 }
 

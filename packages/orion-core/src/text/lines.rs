@@ -6,9 +6,11 @@ use unicode_bidi::{BidiInfo, Level, ParagraphInfo};
 
 use super::itemize::{self, Run};
 use super::shape::{ShapePlans, ShapedGlyph, shape_run};
-use super::{FontFace, PlacedGlyph, TextLayout, TextLine, TextStyle};
+use super::{FontFace, PlacedGlyph, TextLayout, TextLine, TextStyle, WhiteSpace};
 
 const FIT_SLACK: f32 = 0.01;
+/// CSS moves to the next multiple of eight; here a tab is always as wide.
+const TAB: &str = "        ";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub(crate) enum Direction {
@@ -53,37 +55,56 @@ pub(super) fn layout(
         baseline,
         ..Default::default()
     };
-    let text = match style.pre {
-        true => text.to_owned(),
-        false => text.split_whitespace().collect::<Vec<_>>().join(" "),
+    let paragraphs: Vec<&str> = match style.white_space.keeps_lines {
+        true => text.lines().collect(),
+        false => vec![text],
     };
-    if text.is_empty() {
-        return layout;
+    for text in paragraphs {
+        let text = spaced(text, style.white_space);
+        if !text.is_empty() {
+            paragraph(faces, chain, plans, &text, style, max_width, &mut layout);
+        } else if style.white_space.keeps_lines {
+            layout.lines.push(TextLine::default());
+        }
     }
+    layout.width = layout.lines.iter().map(|l| l.width).fold(0.0, f32::max);
+    layout
+}
+
+fn spaced(text: &str, white_space: WhiteSpace) -> String {
+    match white_space.keeps_spaces {
+        true => text.replace('\t', TAB),
+        false => text.split_whitespace().collect::<Vec<_>>().join(" "),
+    }
+}
+
+fn paragraph(
+    faces: &[FontFace],
+    chain: &[u16],
+    plans: &mut ShapePlans,
+    text: &str,
+    style: &TextStyle,
+    max_width: Option<f32>,
+    layout: &mut TextLayout,
+) {
     let base = match style.direction {
         Direction::Ltr => Level::ltr(),
         Direction::Rtl => Level::rtl(),
     };
-    let bidi = BidiInfo::new(&text, Some(base));
-    let runs = itemize::runs(faces, chain, &text, &bidi.levels);
+    let bidi = BidiInfo::new(text, Some(base));
+    let runs = itemize::runs(faces, chain, text, &bidi.levels);
     let glyphs = runs
         .iter()
-        .map(|run| shape_run(faces, plans, &text, run, style.size))
+        .map(|run| shape_run(faces, plans, text, run, style.size))
         .collect();
-    let shaped = Shaped {
-        text: &text,
-        runs,
-        glyphs,
-    };
+    let shaped = Shaped { text, runs, glyphs };
     let prefix = advance_prefix(&shaped);
     let para = &bidi.paragraphs[0];
-    let points = break_points(&text);
-    layout.breakable = points.len() > 1;
-    for range in break_lines(&text, &points, &prefix, max_width) {
+    let points = break_points(text);
+    layout.breakable |= style.white_space.wraps && points.len() > 1;
+    for range in break_lines(text, &points, &prefix, max_width) {
         layout.lines.push(place_line(&bidi, para, &shaped, range));
     }
-    layout.width = layout.lines.iter().map(|l| l.width).fold(0.0, f32::max);
-    layout
 }
 
 fn advance_prefix(shaped: &Shaped) -> Vec<f32> {

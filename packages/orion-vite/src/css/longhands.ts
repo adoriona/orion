@@ -1,7 +1,7 @@
-import { DISPLAY_LATER, DISPLAY_VALUES, POSITION_VALUES } from "./contract.ts";
+import { DISPLAY_VALUES, POSITION_VALUES } from "./contract.ts";
 import { fail } from "./lint-error.ts";
 import {
-  DISPLAY_GRID_LATER,
+  badZIndex,
   PER_CORNER_RADIUS_LATER,
   unsupportedDisplay,
   unsupportedKeyword,
@@ -12,6 +12,7 @@ import { parseLength } from "./parse-length.ts";
 import { parseNumber } from "./parse-number.ts";
 import type { Expander } from "./types.ts";
 
+const INTEGER = /^[-+]?\d+$/;
 const UNITLESS_NUMBER = /^-?\d*\.?\d+$/;
 
 export const lengthOrAuto: Expander = ({ prop, single }) => [
@@ -27,6 +28,12 @@ export const borderRadius: Expander = ({ prop, tokens, single }) => {
 
 export const color: Expander = ({ prop, single }) => [[prop, parseColor(single())]];
 
+export const zIndex: Expander = ({ prop, single }) => {
+  const layer = single();
+  if (layer === "auto") return [[prop, layer]];
+  return INTEGER.test(layer) ? [[prop, Number(layer)]] : fail(badZIndex(layer));
+};
+
 export const number: Expander = ({ prop, single }) => [[prop, parseNumber(single())]];
 
 export const keyword =
@@ -39,7 +46,6 @@ export const keyword =
 export const display: Expander = ({ prop, single }) => {
   const k = single();
   if (DISPLAY_VALUES.has(k)) return [[prop, k]];
-  if (k === DISPLAY_LATER) return fail(DISPLAY_GRID_LATER);
   return fail(unsupportedDisplay(k));
 };
 

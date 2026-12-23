@@ -22,24 +22,24 @@ fn inside(rect: [f32; 4], source: [f32; 4], size: [f32; 2]) -> Option<([f32; 4],
 }
 
 impl Painter<'_> {
-    pub(super) fn image(&mut self, key: NodeKey, origin: [f32; 2], frame: Frame) {
-        let Some(src) = images::src(self.doc, key) else {
+    pub(super) fn image(&mut self, key: NodeKey, frame: Frame) {
+        let Some(src) = images::src(self.walk.doc, key) else {
             return;
         };
         let (Some(image), Some(size)) = (self.images.id(src), self.images.size(src)) else {
             return;
         };
-        let content = self.layout.content_box(self.doc, key);
-        let scale = self.scale;
+        let content = self.walk.layout.content_box(self.walk.doc, key);
+        let scale = self.walk.scale;
         let rect = [
-            (origin[0] + content[0]) * scale,
-            (origin[1] + content[1]) * scale,
+            (frame.origin[0] + content[0]) * scale,
+            (frame.origin[1] + content[1]) * scale,
             content[2] * scale,
             content[3] * scale,
         ];
-        let style = &self.doc.get(key).style;
+        let style = &self.walk.doc.get(key).style;
         let Some((rect, source)) =
-            images::source(self.doc, self.images, key).and_then(|s| inside(rect, s, size))
+            images::source(self.walk.doc, self.images, key).and_then(|s| inside(rect, s, size))
         else {
             return;
         };

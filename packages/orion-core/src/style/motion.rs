@@ -50,7 +50,7 @@ impl Animatable {
             Animatable::Opacity => AnimValue::Number(style.opacity),
             Animatable::Color => AnimValue::Color(style.color),
             Animatable::BackgroundColor => AnimValue::Color(style.background),
-            Animatable::BorderColor => AnimValue::Color(style.border_color),
+            Animatable::BorderColor => AnimValue::Borders(style.border_colors),
             Animatable::Transform => AnimValue::Translate(style.translate),
             Animatable::Tint => AnimValue::Color(style.tint),
         }
@@ -61,7 +61,7 @@ impl Animatable {
             (Animatable::Opacity, AnimValue::Number(n)) => style.opacity = n.clamp(0.0, 1.0),
             (Animatable::Color, AnimValue::Color(c)) => style.color = c,
             (Animatable::BackgroundColor, AnimValue::Color(c)) => style.background = c,
-            (Animatable::BorderColor, AnimValue::Color(c)) => style.border_color = c,
+            (Animatable::BorderColor, AnimValue::Borders(c)) => style.border_colors = c,
             (Animatable::Transform, AnimValue::Translate(t)) => style.translate = t,
             (Animatable::Tint, AnimValue::Color(c)) => style.tint = c,
             _ => {}
@@ -85,6 +85,7 @@ impl Translate {
 pub(crate) enum AnimValue {
     Number(f32),
     Color([f32; 4]),
+    Borders([[f32; 4]; 4]),
     Translate(Translate),
 }
 
@@ -109,6 +110,9 @@ impl AnimValue {
         match (self, to) {
             (AnimValue::Number(a), AnimValue::Number(b)) => AnimValue::Number(lerp(a, b, t)),
             (AnimValue::Color(a), AnimValue::Color(b)) => AnimValue::Color(mix_colors(a, b, t)),
+            (AnimValue::Borders(a), AnimValue::Borders(b)) => {
+                AnimValue::Borders([0, 1, 2, 3].map(|side| mix_colors(a[side], b[side], t)))
+            }
             (AnimValue::Translate(a), AnimValue::Translate(b)) => AnimValue::Translate(Translate {
                 px: [0, 1].map(|i| lerp(a.px[i], b.px[i], t)),
                 fraction: [0, 1].map(|i| lerp(a.fraction[i], b.fraction[i], t)),

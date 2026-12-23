@@ -1,6 +1,6 @@
 import { useState } from "react";
 import icons from "./art/icons.png";
-import { cellBox, MATERIALS, SUPPLIES } from "./supplies";
+import { cellBox, MATERIALS, PIECES, SUPPLIES } from "./supplies";
 import "./style.css";
 
 export function App() {
@@ -17,13 +17,16 @@ export function App() {
             onClick={() => setSelected(supply)}
           >
             <img className="icon" src={icons} style={{ objectViewBox: cellBox(supply.cell) }} />
+            <span className="count">{supply.count}</span>
           </button>
         ))}
+        <span className="total">{PIECES}</span>
       </div>
       <div className="details">
         <img className="portrait" src={icons} style={{ objectViewBox: cellBox(selected.cell) }} />
-        <span className="name">{selected.name}</span>
+        <span className="name">{`${material} ${selected.name.toLowerCase()} of the old workshop`}</span>
         <span className="material">{material}</span>
+        <p className="note">{selected.note}</p>
         <button className="primary" onClick={() => setTurn(turn + 1)}>
           Change material
         </button>

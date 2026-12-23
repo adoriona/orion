@@ -4,6 +4,8 @@
 #include <cmath>
 #include <fstream>
 
+#include "border.hpp"
+
 namespace {
 
 constexpr int kChannels = 3;
@@ -11,15 +13,6 @@ constexpr int kRgba = 4;
 constexpr float kMaxByte = 255.0f;
 
 Canvas::Key key_of(const OrionGlyphKey& key) { return {key.font, key.glyph, key.size}; }
-
-float rounded_box(float px, float py, float hx, float hy, float r) {
-  float qx = std::abs(px) - hx + r;
-  float qy = std::abs(py) - hy + r;
-  float outside = std::hypot(std::max(qx, 0.0f), std::max(qy, 0.0f));
-  return outside + std::min(std::max(qx, qy), 0.0f) - r;
-}
-
-float coverage(float distance) { return std::clamp(0.5f - distance, 0.0f, 1.0f); }
 
 }  // namespace
 
@@ -65,15 +58,12 @@ bool Canvas::bounds(const float* rect, const float* clip, int out[4]) const {
 void Canvas::rect(const OrionDrawItem& item) {
   int box[4];
   if (!bounds(item.rect, item.clip, box)) return;
-  float hx = item.rect[2] * 0.5f;
-  float hy = item.rect[3] * 0.5f;
-  float r = std::min(item.radius, std::min(hx, hy));
   for (int y = box[1]; y < box[3]; ++y) {
     for (int x = box[0]; x < box[2]; ++x) {
-      float d = rounded_box(x + 0.5f - item.rect[0] - hx, y + 0.5f - item.rect[1] - hy, hx, hy, r);
-      float outer = coverage(d);
-      float inner = item.border_width > 0 ? coverage(d + item.border_width) : outer;
-      float edge = item.border_color[3] * (outer - inner);
+      float px = x + 0.5f - item.rect[0];
+      float py = y + 0.5f - item.rect[1];
+      float outer = coverage(outer_distance(item, px, py));
+      float edge = item.border_color[3] * border_coverage(item, px, py, outer);
       float fill = item.color[3] * outer * (1 - edge);
       float rgb[kChannels];
       for (int c = 0; c < kChannels; ++c) rgb[c] = item.color[c] * fill + item.border_color[c] * edge;
@@ -109,9 +99,6 @@ void Canvas::image(const OrionDrawItem& item) {
   const Picture& picture = found->second;
   int box[4];
   if (!bounds(item.rect, item.clip, box)) return;
-  float hx = item.rect[2] * 0.5f;
-  float hy = item.rect[3] * 0.5f;
-  float r = std::min(item.radius, std::min(hx, hy));
   for (int y = box[1]; y < box[3]; ++y) {
     for (int x = box[0]; x < box[2]; ++x) {
       float px = x + 0.5f - item.rect[0];
@@ -121,7 +108,7 @@ void Canvas::image(const OrionDrawItem& item) {
       auto tx = std::min(picture.width - 1, std::uint32_t(std::max(sx, 0.0f)));
       auto ty = std::min(picture.height - 1, std::uint32_t(std::max(sy, 0.0f)));
       const std::uint8_t* texel = &picture.rgba[(std::size_t(ty) * picture.width + tx) * kRgba];
-      float fade = item.color[3] * coverage(rounded_box(px - hx, py - hy, hx, hy, r));
+      float fade = item.color[3] * coverage(outer_distance(item, px, py));
       float rgb[kChannels];
       for (int c = 0; c < kChannels; ++c) rgb[c] = texel[c] / kMaxByte * item.color[c] * fade;
       blend(x, y, rgb, texel[3] / kMaxByte * fade);

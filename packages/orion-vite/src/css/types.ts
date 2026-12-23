@@ -18,6 +18,8 @@ export type Value =
   | { translate: [Value, Value] }
   | { url: string }
   | { view_box: [px: number, pct: number][] }
+  | { fr: number }
+  | { call: [name: string, ...args: Value[]] }
   | { list: Value[] };
 
 export type Declaration = [string, Value];

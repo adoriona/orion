@@ -2,7 +2,35 @@ export const TABLE_VERSION = 0;
 
 export const CONTRACT_VERSION = 4;
 
-export const PROPERTY_SINCE = new Map([
+export const SIDES = ["top", "right", "bottom", "left"];
+
+const BORDER_SIDES = SIDES.flatMap((side) => [
+  `border-${side}`,
+  `border-${side}-width`,
+  `border-${side}-style`,
+  `border-${side}-color`,
+]);
+const GRID_LINES = ["column", "row"].flatMap((axis) => [
+  `grid-template-${axis}s`,
+  `grid-auto-${axis}s`,
+  `grid-${axis}`,
+  `grid-${axis}-start`,
+  `grid-${axis}-end`,
+]);
+const LAYERS_AND_GRID = [
+  "z-index",
+  "white-space",
+  "text-overflow",
+  "grid-auto-flow",
+  "grid-area",
+  "justify-items",
+  "justify-self",
+  "place-content",
+  "place-items",
+  "place-self",
+];
+
+export const PROPERTY_SINCE = new Map<string, number>([
   ["direction", 1],
   ["overflow", 1],
   ["overflow-x", 1],
@@ -22,16 +50,17 @@ export const PROPERTY_SINCE = new Map([
   ["border-image-width", 4],
   ["border-image-repeat", 4],
   ["-orion-tint", 4],
+  ...[...BORDER_SIDES, ...GRID_LINES, ...LAYERS_AND_GRID].map((prop): [string, number] => [
+    prop,
+    4,
+  ]),
 ]);
 
 export const CONTRACT_LATER = new Set([
   "font-style",
   "letter-spacing",
   "text-transform",
-  "white-space",
-  "text-overflow",
   "text-shadow",
-  "z-index",
   "aspect-ratio",
   "background-image",
   "border-image-outset",
@@ -41,18 +70,14 @@ export const CONTRACT_LATER = new Set([
   "box-shadow",
   "outline",
   "animation",
-  "grid-template-columns",
-  "grid-template-rows",
-  "grid-column",
-  "grid-row",
+  "grid",
+  "grid-template",
+  "grid-template-areas",
 ]);
-
-export const SIDES = ["top", "right", "bottom", "left"];
 
 export const OVERFLOW_VALUES = ["visible", "hidden", "clip", "scroll", "auto"];
 
-export const DISPLAY_VALUES = new Set(["flex", "block", "none"]);
-export const DISPLAY_LATER = "grid";
+export const DISPLAY_VALUES = new Set(["flex", "grid", "block", "none"]);
 
 export const POSITION_VALUES = new Map([
   ["relative", "relative"],

@@ -2,7 +2,8 @@ use taffy::Display;
 
 use crate::Ui;
 use crate::dom::{Document, Element, NodeKey, NodeKind};
-use crate::input::{EventKind, UiEvent, chain, mark_state_change, scrolls};
+use crate::input::{EventKind, UiEvent, chain, mark_state_change};
+use crate::stacking::clips;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -259,7 +260,7 @@ pub(crate) fn focus_by_id(ui: &mut Ui, key: Option<NodeKey>) {
 fn scroll_into_view(ui: &mut Ui, key: NodeKey) {
     let mut ancestor = ui.doc.get(key).parent;
     while let Some(p) = ancestor {
-        if scrolls(ui.doc.get(p)) {
+        if clips(ui.doc.get(p)) {
             let target = ui.layout.absolute_box(&ui.doc, key);
             let view = ui.layout.absolute_box(&ui.doc, p);
             let range = ui.layout.scroll_range(&ui.doc, p);

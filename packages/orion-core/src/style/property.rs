@@ -13,6 +13,12 @@ pub(super) enum Axis {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum GridEdge {
+    Start,
+    End,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Property {
     Display,
     Position,
@@ -36,6 +42,7 @@ pub(super) enum Property {
     BackgroundColor,
     Color,
     BorderColor,
+    BorderSideColor(Side),
     BorderRadius,
     FontSize,
     FontFamily,
@@ -55,6 +62,15 @@ pub(super) enum Property {
     BorderImageSource,
     BorderImageSlice,
     BorderImageWidth,
+    ZIndex,
+    WhiteSpace,
+    TextOverflow,
+    GridTemplate(Axis),
+    GridAuto(Axis),
+    GridAutoFlow,
+    GridLine(Axis, GridEdge),
+    JustifyItems,
+    JustifySelf,
 }
 
 const SINGLE: &[(&str, Property)] = &[
@@ -97,6 +113,32 @@ const SINGLE: &[(&str, Property)] = &[
     ("border-image-source", Property::BorderImageSource),
     ("border-image-slice", Property::BorderImageSlice),
     ("border-image-width", Property::BorderImageWidth),
+    ("z-index", Property::ZIndex),
+    ("white-space", Property::WhiteSpace),
+    ("text-overflow", Property::TextOverflow),
+    ("grid-template-columns", Property::GridTemplate(Axis::Width)),
+    ("grid-template-rows", Property::GridTemplate(Axis::Height)),
+    ("grid-auto-columns", Property::GridAuto(Axis::Width)),
+    ("grid-auto-rows", Property::GridAuto(Axis::Height)),
+    ("grid-auto-flow", Property::GridAutoFlow),
+    (
+        "grid-column-start",
+        Property::GridLine(Axis::Width, GridEdge::Start),
+    ),
+    (
+        "grid-column-end",
+        Property::GridLine(Axis::Width, GridEdge::End),
+    ),
+    (
+        "grid-row-start",
+        Property::GridLine(Axis::Height, GridEdge::Start),
+    ),
+    (
+        "grid-row-end",
+        Property::GridLine(Axis::Height, GridEdge::End),
+    ),
+    ("justify-items", Property::JustifyItems),
+    ("justify-self", Property::JustifySelf),
 ];
 
 const SIDES: &[(&str, Side)] = &[
@@ -129,11 +171,11 @@ impl Property {
         if let Some(side) = name.strip_prefix("padding-") {
             return find(SIDES, side).map(Property::Padding);
         }
-        if let Some(side) = name
-            .strip_prefix("border-")
-            .and_then(|n| n.strip_suffix("-width"))
-        {
-            return find(SIDES, side).map(Property::BorderWidth);
+        if let Some(border) = name.strip_prefix("border-") {
+            let side = |suffix| find(SIDES, border.strip_suffix(suffix)?);
+            return side("-width")
+                .map(Property::BorderWidth)
+                .or_else(|| side("-color").map(Property::BorderSideColor));
         }
         find(SIDES, name).map(Property::Inset)
     }

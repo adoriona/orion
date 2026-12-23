@@ -43,6 +43,11 @@ export const KEYWORDS: ReadonlyMap<string, KeywordMap> = new Map([
   ["align-content", same(ALIGN_CONTENT)],
   ["align-items", same(ALIGN_ITEMS)],
   ["align-self", same(ALIGN_ITEMS)],
+  ["justify-items", same(ALIGN_ITEMS)],
+  ["justify-self", same(ALIGN_ITEMS)],
+  ["grid-auto-flow", same(["row", "column", "row dense", "column dense"])],
+  ["white-space", same(["normal", "nowrap", "pre", "pre-wrap", "pre-line"])],
+  ["text-overflow", same(["clip", "ellipsis"])],
   [
     "text-align",
     new Map([
@@ -58,8 +63,11 @@ export const KEYWORDS: ReadonlyMap<string, KeywordMap> = new Map([
   ["overflow-y", OVERFLOW],
 ]);
 
-// The core resets align-self on any unknown keyword instead of keeping the previous value.
-export const UNKNOWN_KEYWORD: KeywordMap = new Map([["align-self", "auto"]]);
+// The core resets these on any unknown keyword instead of keeping the previous value.
+export const UNKNOWN_KEYWORD: KeywordMap = new Map([
+  ["align-self", "auto"],
+  ["justify-self", "auto"],
+]);
 
 export const AUTO_LENGTH: KeywordMap = new Map([
   ["max-width", "none"],

@@ -13,6 +13,7 @@ const NO_COLOR: [f32; 4] = [0.0; 4];
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct Instance {
     rect: [f32; 4],
+    /// Texels for glyphs and pictures, border widths for boxes.
     uv: [f32; 4],
     color: [f32; 4],
     border_color: [f32; 4],
@@ -38,15 +39,16 @@ impl Instance {
                 rect,
                 color,
                 radius,
-                border_width,
+                border_widths,
                 border_color,
+                sides,
                 clip,
             } => Some(Instance {
                 rect: *rect,
-                uv: NO_COLOR,
+                uv: *border_widths,
                 color: *color,
                 border_color: *border_color,
-                params: [*radius, *border_width, 0.0, 0.0],
+                params: [*radius, f32::from(*sides), 0.0, 0.0],
                 clip: *clip,
             }),
             DrawItem::Glyph {

@@ -1,7 +1,7 @@
 import type { CoreValue } from "./core-value.ts";
 import { cssValue, fontSizePixels } from "./css-value.ts";
 import { fontFamilyText } from "./fonts.ts";
-import type { ValueKind } from "./properties.ts";
+import { LONGHANDS, type ValueKind } from "./properties.ts";
 import { type TintTarget, tintEntries } from "./tint.ts";
 
 export interface CoreDeclaration {
@@ -81,7 +81,8 @@ export function inlineStyle(declarations: CoreDeclaration[], context: ElementCon
   const entries = new Map(resetFor(context));
   for (const { property, kind, value } of declarations) {
     const text = cssValue(kind, value, { property, fontSize, fontFamilies });
-    if (text !== undefined) entries.set(property, text);
+    if (text === undefined) continue;
+    for (const longhand of LONGHANDS.get(property) ?? [property]) entries.set(longhand, text);
   }
   for (const [property, text] of tintEntries(declarations, context.tint))
     entries.set(property, text);

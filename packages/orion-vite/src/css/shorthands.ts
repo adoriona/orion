@@ -1,28 +1,19 @@
-import {
-  BORDER_NONE,
-  BORDER_SOLID,
-  BORDER_STYLE_VALUES,
-  OVERFLOW_VALUES,
-  SIDES,
-  UNSUPPORTED_BORDER_STYLES,
-} from "./contract.ts";
+import { OVERFLOW_VALUES, SIDES } from "./contract.ts";
+import { fourSides } from "./borders.ts";
 import { fail } from "./lint-error.ts";
 import {
   BACKGROUND_LAYERS_LATER,
   GAP_ARITY,
   OVERFLOW_ARITY,
+  takesOneOrTwo,
   unsupportedKeyword,
-  takesOneToFour,
-  unsupportedBorderStyle,
-  unsupportedBorderStyleProperty,
 } from "./messages.ts";
+import { KEYWORD_PROPERTIES } from "./keywords.ts";
 import { parseColor } from "./parse-color.ts";
 import { parseLength } from "./parse-length.ts";
 import { parseNumber } from "./parse-number.ts";
 import type { Declaration, Expander, Value } from "./types.ts";
 
-const BORDER_WIDTHS = SIDES.map((side) => `border-${side}-width`);
-const LOOKS_LIKE_LENGTH = /^-?\d|^\./;
 const FLEX_KEYWORDS = new Map<string, () => Declaration[]>([
   [
     "none",
@@ -44,14 +35,13 @@ const FLEX_KEYWORDS = new Map<string, () => Declaration[]>([
 
 type TokenParser = (token: string) => Value;
 
-function boxSides(prefix: string, suffix: string, tokens: string[], parse: TokenParser) {
-  if (tokens.length < 1 || tokens.length > 4) fail(takesOneToFour(prefix));
-  const [t, r = t, b = t, l = r] = tokens;
-  return [t, r, b, l].map((tok, i): Declaration => [`${prefix}-${SIDES[i]}${suffix}`, parse(tok)]);
-}
-
-const allBorderWidths = (width: Value): Declaration[] =>
-  BORDER_WIDTHS.map((w): Declaration => [w, width]);
+const boxSides = (
+  prefix: string,
+  suffix: string,
+  tokens: string[],
+  parse: TokenParser,
+): Declaration[] =>
+  fourSides(prefix, tokens, parse).map((value, i) => [`${prefix}-${SIDES[i]}${suffix}`, value]);
 
 export const margin: Expander = ({ tokens }) =>
   boxSides("margin", "", tokens, (t) => parseLength(t, { auto: true }));
@@ -64,9 +54,6 @@ export const inset: Expander = ({ tokens }) =>
     ([k, v]): Declaration => [k.replace("inset-", ""), v],
   );
 
-export const borderWidth: Expander = ({ tokens }) =>
-  boxSides("border", "-width", tokens, (t) => parseLength(t, { percent: false }));
-
 export const gap: Expander = ({ tokens }) => {
   if (tokens.length < 1 || tokens.length > 2) fail(GAP_ARITY);
   const [row, col = row] = tokens;
@@ -74,6 +61,22 @@ export const gap: Expander = ({ tokens }) => {
     ["row-gap", parseLength(row)],
     ["column-gap", parseLength(col)],
   ];
+};
+
+const PLACED = new Map([
+  ["place-content", ["align-content", "justify-content"]],
+  ["place-items", ["align-items", "justify-items"]],
+  ["place-self", ["align-self", "justify-self"]],
+]);
+
+/** The block axis, then the inline one; a single value sets both. */
+export const place: Expander = ({ prop, tokens }) => {
+  if (tokens.length < 1 || tokens.length > 2) fail(takesOneOrTwo(prop));
+  return (PLACED.get(prop) ?? []).map((longhand, i): Declaration => {
+    const keyword = tokens[i] ?? tokens[0];
+    const known = KEYWORD_PROPERTIES.get(longhand)?.includes(keyword);
+    return [longhand, known ? keyword : fail(unsupportedKeyword(prop, keyword))];
+  });
 };
 
 export const overflow: Expander = ({ prop, tokens }) => {
@@ -96,26 +99,6 @@ export const flex: Expander = ({ tokens }) => {
     ["flex-shrink", parseNumber(shrink)],
     ["flex-basis", parseLength(basis, { auto: true })],
   ];
-};
-
-export const borderStyle: Expander = ({ single }) => {
-  const k = single();
-  return BORDER_STYLE_VALUES.has(k) ? [] : fail(unsupportedBorderStyleProperty(k));
-};
-
-export const border: Expander = ({ tokens }) => {
-  if (tokens.length === 1 && tokens[0] === BORDER_NONE) return allBorderWidths({ px: 0 });
-  let width: Value = { px: 1 };
-  let color: Value | undefined;
-  for (const t of tokens) {
-    if (t === BORDER_SOLID) continue;
-    if (UNSUPPORTED_BORDER_STYLES.has(t)) fail(unsupportedBorderStyle(t));
-    if (LOOKS_LIKE_LENGTH.test(t)) width = parseLength(t, { percent: false });
-    else color = parseColor(t);
-  }
-  const out = allBorderWidths(width);
-  if (color) out.push(["border-color", color]);
-  return out;
 };
 
 export const background: Expander = ({ tokens }) => {

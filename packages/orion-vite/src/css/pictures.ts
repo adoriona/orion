@@ -1,4 +1,5 @@
-import { NONE, SIDES } from "./contract.ts";
+import { fourSides } from "./borders.ts";
+import { NONE } from "./contract.ts";
 import { fail } from "./lint-error.ts";
 import {
   badImage,
@@ -8,7 +9,6 @@ import {
   borderImageRepeatLater,
   emptyUrl,
   NEGATIVE_LENGTH,
-  takesOneToFour,
   viewBoxArity,
   viewBoxShape,
 } from "./messages.ts";
@@ -40,12 +40,6 @@ function parseImage(token: string): Value {
   if (call?.name !== URL) return fail(badImage(token));
   const url = QUOTED.exec(call.body)?.[2] ?? call.body;
   return url ? { url } : fail(emptyUrl(token));
-}
-
-function fourSides<T>(prop: string, tokens: string[], parse: (token: string) => T): T[] {
-  if (tokens.length < 1 || tokens.length > SIDES.length) fail(takesOneToFour(prop));
-  const [t, r = t, b = t, l = r] = tokens;
-  return [t, r, b, l].map(parse);
 }
 
 const positive = (value: number, token: string): number =>

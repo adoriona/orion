@@ -10,6 +10,7 @@ mod messages;
 mod ops;
 mod paint;
 mod query;
+mod stacking;
 mod style;
 mod text;
 mod text_input;
@@ -27,6 +28,7 @@ pub use text_input::Key;
 
 use dom::Document;
 use layout::Layout;
+use stacking::Walk;
 use text::Fonts;
 
 pub const ROOT_ID: NodeId = 0;
@@ -230,9 +232,13 @@ impl Ui {
         if self.dirty.paint {
             let field = paint::Field::of(self);
             paint::build(
-                &self.doc,
+                Walk {
+                    doc: &self.doc,
+                    layout: &self.layout,
+                    scale: self.viewport.scale,
+                    layered: style::sheets_use_layers(&self.sheets),
+                },
                 &self.images,
-                &self.layout,
                 &mut self.fonts,
                 field,
                 self.viewport,
@@ -241,6 +247,15 @@ impl Ui {
         }
         self.dirty = Dirty::default();
         true
+    }
+
+    fn walk(&self) -> Walk<'_> {
+        Walk {
+            doc: &self.doc,
+            layout: &self.layout,
+            scale: self.viewport.scale,
+            layered: style::sheets_use_layers(&self.sheets),
+        }
     }
 
     fn ensure_layout(&mut self) {

@@ -54,6 +54,34 @@ impl TextLayout {
     }
 }
 
+/// The CSS property of the same name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct WhiteSpace {
+    /// Keeps spaces as typed instead of joining them.
+    pub keeps_spaces: bool,
+    /// A line break in the text breaks the line.
+    pub keeps_lines: bool,
+    pub wraps: bool,
+}
+
+impl WhiteSpace {
+    pub const NORMAL: Self = Self::new(false, false, true);
+    pub const NOWRAP: Self = Self::new(false, false, false);
+    pub const PRE: Self = Self::new(true, true, false);
+    pub const PRE_WRAP: Self = Self::new(true, true, true);
+    pub const PRE_LINE: Self = Self::new(false, true, true);
+    /// The value of an `<input>`: one line, as typed.
+    pub const FIELD: Self = Self::new(true, false, false);
+
+    const fn new(keeps_spaces: bool, keeps_lines: bool, wraps: bool) -> Self {
+        Self {
+            keeps_spaces,
+            keeps_lines,
+            wraps,
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct TextStyle {
     pub families: Rc<str>,
@@ -61,8 +89,7 @@ pub(crate) struct TextStyle {
     pub size: f32,
     pub line_height: f32,
     pub direction: Direction,
-    /// Keeps spaces as typed (`<input>` values) instead of collapsing them.
-    pub pre: bool,
+    pub white_space: WhiteSpace,
 }
 
 #[derive(PartialEq, Eq, Hash)]
@@ -74,7 +101,7 @@ struct LayoutKey {
     line_height: u32,
     max_width: Option<u32>,
     direction: Direction,
-    pre: bool,
+    white_space: WhiteSpace,
 }
 
 pub(crate) struct FontFace {
@@ -118,6 +145,7 @@ impl Fonts {
         style: &TextStyle,
         max_width: Option<f32>,
     ) -> Rc<TextLayout> {
+        let max_width = max_width.filter(|_| style.white_space.wraps);
         let key = LayoutKey {
             text: text.to_owned(),
             families: Rc::clone(&style.families),
@@ -126,7 +154,7 @@ impl Fonts {
             line_height: style.line_height.to_bits(),
             max_width: max_width.map(f32::to_bits),
             direction: style.direction,
-            pre: style.pre,
+            white_space: style.white_space,
         };
         if let Some(layout) = self.layouts.get(&key) {
             return Rc::clone(layout);

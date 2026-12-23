@@ -1,7 +1,9 @@
-use taffy::{AlignContent, AlignItems, Display, FlexDirection, FlexWrap, Overflow, Position};
+use taffy::{
+    AlignContent, AlignItems, Display, FlexDirection, FlexWrap, GridAutoFlow, Overflow, Position,
+};
 
-use super::computed::TextAlign;
-use crate::text::Direction;
+use super::computed::{TextAlign, TextOverflow};
+use crate::text::{Direction, WhiteSpace};
 
 pub(super) const DISPLAY: &[(&str, Display)] = &[
     ("block", Display::Block),
@@ -66,6 +68,26 @@ pub(super) const OVERFLOW: &[(&str, Overflow)] = &[
     ("hidden", Overflow::Hidden),
     ("scroll", Overflow::Scroll),
     ("auto", Overflow::Scroll),
+];
+
+pub(super) const GRID_FLOW: &[(&str, GridAutoFlow)] = &[
+    ("row", GridAutoFlow::Row),
+    ("column", GridAutoFlow::Column),
+    ("row dense", GridAutoFlow::RowDense),
+    ("column dense", GridAutoFlow::ColumnDense),
+];
+
+pub(super) const WHITE_SPACE: &[(&str, WhiteSpace)] = &[
+    ("normal", WhiteSpace::NORMAL),
+    ("nowrap", WhiteSpace::NOWRAP),
+    ("pre", WhiteSpace::PRE),
+    ("pre-wrap", WhiteSpace::PRE_WRAP),
+    ("pre-line", WhiteSpace::PRE_LINE),
+];
+
+pub(super) const TEXT_OVERFLOW: &[(&str, TextOverflow)] = &[
+    ("clip", TextOverflow::Clip),
+    ("ellipsis", TextOverflow::Ellipsis),
 ];
 
 pub(super) const DIRECTION: &[(&str, Direction)] =

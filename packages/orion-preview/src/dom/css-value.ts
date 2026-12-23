@@ -1,4 +1,4 @@
-import { AUTO, type CoreValue, keywordOf, partText, textOf } from "./core-value.ts";
+import { AUTO, type CoreValue, keywordOf, spacedText, textOf } from "./core-value.ts";
 import { fontFamilyText } from "./fonts.ts";
 import { AUTO_LENGTH, KEYWORDS, UNKNOWN_KEYWORD } from "./keywords.ts";
 import type { ValueKind } from "./properties.ts";
@@ -16,6 +16,7 @@ const CHANNEL_MAX = 255;
 const RGB_CHANNELS = 3;
 const FULL_OPACITY = 1;
 const PERCENT_SCALE = 100;
+const NO_TRACKS = "none";
 
 const px = (amount: number): string => `${amount}px`;
 const em = (amount: number): string => `${amount}em`;
@@ -82,9 +83,9 @@ const motion: Convert = (value) => textOf(value);
 const image: Convert = (value) =>
   value.kind === "url" ? `url(${JSON.stringify(value.url)})` : textOf(value);
 
-/** Four sides, then keywords, with spaces between them. */
-const sides: Convert = (value) =>
-  value.kind === "list" ? value.items.map(partText).join(" ") : partText(value);
+const parts: Convert = (value) => spacedText(value);
+
+const tracks: Convert = (value) => spacedText(value) || NO_TRACKS;
 
 const CONVERTERS: Record<ValueKind, Convert> = {
   keyword,
@@ -100,7 +101,8 @@ const CONVERTERS: Record<ValueKind, Convert> = {
   lineHeight,
   motion,
   image,
-  sides,
+  parts,
+  tracks,
 };
 
 export const cssValue = (kind: ValueKind, value: CoreValue, context: ValueContext) =>

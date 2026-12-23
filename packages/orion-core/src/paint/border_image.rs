@@ -27,7 +27,7 @@ impl Painter<'_> {
 
     /// The nine pieces of `border-image`. The cuts fall on whole pixels, so no seam shows.
     pub(super) fn border_image(&mut self, key: NodeKey, phys: [f32; 4], frame: Frame) {
-        let style = &self.doc.get(key).style;
+        let style = &self.walk.doc.get(key).style;
         let Some((border, image)) = self.border_picture(style) else {
             return;
         };
@@ -81,14 +81,14 @@ impl Painter<'_> {
         slices: [f32; 4],
         phys: [f32; 4],
     ) -> [f32; 4] {
-        let borders = self.layout.borders(self.doc, key);
+        let borders = self.walk.layout.borders(self.walk.doc, key);
         let widths = [TOP, RIGHT, BOTTOM, LEFT].map(|side| {
             let width = match border.widths[side] {
                 FrameWidth::Borders(times) => borders[side] * times,
                 FrameWidth::Px(px) => px,
                 FrameWidth::Slice => slices[side],
             };
-            width * self.scale
+            width * self.walk.scale
         });
         let fit = |available: f32, sum: f32| {
             if sum > available {

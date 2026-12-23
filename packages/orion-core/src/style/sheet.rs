@@ -11,6 +11,8 @@ pub const TABLE_VERSION: u64 = 0;
 #[derive(Debug, Clone, Default)]
 pub struct StyleSheet {
     pub(super) rules: Vec<Rule>,
+    /// Some rule sets a `z-index`.
+    pub(super) layered: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -47,8 +49,10 @@ impl StyleSheet {
         let rules = array(json, "rules", messages::STYLE_MISSING_RULES)?
             .iter()
             .map(Rule::from_json)
-            .collect::<Result<_, _>>()?;
-        Ok(Self { rules })
+            .collect::<Result<Vec<Rule>, _>>()?;
+        let mut declarations = rules.iter().flat_map(|rule| &rule.declarations);
+        let layered = declarations.any(|d| d.property == Property::ZIndex);
+        Ok(Self { rules, layered })
     }
 
     pub fn rule_count(&self) -> usize {

@@ -24,17 +24,49 @@ pero todavía no. Mira [Entrada y foco](./input) para saber cuándo se aplica `:
 
 ## Propiedades
 
-| Grupo              | Propiedades                                                                                                                                                                      |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Display y posición | `display` (`flex`, `block`, `none`), `position` (`relative`, `absolute`; `static` se trata como `relative`), `top`, `right`, `bottom`, `left`, `inset`                           |
-| Flexbox            | `flex-direction`, `flex-wrap`, `justify-content`, `align-content`, `align-items`, `align-self`, `flex`, `flex-grow`, `flex-shrink`, `flex-basis`, `gap`, `row-gap`, `column-gap` |
-| Modelo de caja     | `width`, `height`, `min-*` y `max-*`, `margin` y sus lados, `padding` y sus lados                                                                                                |
-| Bordes             | `border`, `border-width` (de 1 a 4 valores), `border-color`, `border-style` (`solid`, `none`), `border-radius` (un valor)                                                        |
-| Color y efectos    | `color`, `background-color`, `background` (un solo color), `opacity`                                                                                                             |
-| Imágenes           | `object-view-box`, `border-image` (`-source`, `-slice`, `-width`, `-repeat`), `-orion-tint`; ver [Imágenes](./images)                                                            |
-| Texto              | `font-size`, `font-family`, `font-weight`, `line-height`, `text-align` (`start`, `end`, `left`, `center`, `right`), `direction` (`ltr`, `rtl`)                                   |
-| Desbordamiento     | `overflow`, `overflow-x`, `overflow-y` (`visible`, `hidden`, `clip`, `scroll`, `auto`); `scroll` y `auto` recortan y se desplazan con la rueda, sin barras                       |
-| Movimiento         | `transition` y sus longhands, `transform` (`translate()`, `translateX()`, `translateY()`); ver [Animaciones](./animations)                                                       |
+| Grupo              | Propiedades                                                                                                                                                                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Display y posición | `display` (`flex`, `grid`, `block`, `none`), `position` (`relative`, `absolute`; `static` se trata como `relative`), `top`, `right`, `bottom`, `left`, `inset`, `z-index`                                                                                      |
+| Flexbox            | `flex-direction`, `flex-wrap`, `justify-content`, `align-content`, `align-items`, `align-self`, `flex`, `flex-grow`, `flex-shrink`, `flex-basis`, `gap`, `row-gap`, `column-gap`                                                                               |
+| Grid               | `grid-template-columns`, `grid-template-rows`, `grid-auto-columns`, `grid-auto-rows`, `grid-auto-flow`, `grid-column`, `grid-row` y sus `-start` y `-end`, `grid-area` (líneas), `justify-items`, `justify-self`, `place-content`, `place-items`, `place-self` |
+| Modelo de caja     | `width`, `height`, `min-*` y `max-*`, `margin` y sus lados, `padding` y sus lados                                                                                                                                                                              |
+| Bordes             | `border`, `border-top`, `border-right`, `border-bottom`, `border-left` y el `-width`, `-color` y `-style` (`solid`, `none`) de todos o de un lado, `border-radius` (un valor)                                                                                  |
+| Color y efectos    | `color`, `background-color`, `background` (un solo color), `opacity`                                                                                                                                                                                           |
+| Imágenes           | `object-view-box`, `border-image` (`-source`, `-slice`, `-width`, `-repeat`), `-orion-tint`; ver [Imágenes](./images)                                                                                                                                          |
+| Texto              | `font-size`, `font-family`, `font-weight`, `line-height`, `text-align` (`start`, `end`, `left`, `center`, `right`), `direction` (`ltr`, `rtl`), `white-space` (`normal`, `nowrap`, `pre`, `pre-wrap`, `pre-line`), `text-overflow` (`clip`, `ellipsis`)        |
+| Desbordamiento     | `overflow`, `overflow-x`, `overflow-y` (`visible`, `hidden`, `clip`, `scroll`, `auto`); `scroll` y `auto` recortan y se desplazan con la rueda, sin barras                                                                                                     |
+| Movimiento         | `transition` y sus longhands, `transform` (`translate()`, `translateX()`, `translateY()`); ver [Animaciones](./animations)                                                                                                                                     |
+
+### Grid
+
+Las pistas aceptan longitudes, porcentajes, `fr`, `auto`, `min-content`, `max-content`, `minmax()`,
+`fit-content()` y `repeat()`, con un número, `auto-fill` o `auto-fit`. Un elemento se coloca por
+número de línea, contado desde el final cuando es negativo, o con `span 2`. Las líneas y las áreas no
+tienen nombre.
+
+```css
+.bag {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.bag .wide {
+  grid-column: span 2;
+}
+```
+
+### Capas
+
+Toda caja cuenta como posicionada, así que `z-index` sirve en cualquiera, y las del mismo nivel se
+apilan en el orden del árbol. Como en CSS, `z-index`, una `opacity` menor que 1 y un `transform`
+encierran las capas de lo que tienen dentro. El puntero encuentra la caja que está encima. Una caja
+elevada se sigue recortando con el ancestro que oculta su desbordamiento.
+
+### Texto que no cabe
+
+`text-overflow: ellipsis` funciona en un elemento que solo tiene texto, con `display: block` y un
+`overflow` distinto de `visible`. Un tabulador en `pre` o `pre-wrap` mide siempre ocho espacios.
 
 ## Versiones del contrato
 
@@ -48,13 +80,13 @@ orion({ contract: 0 });
 // overflow-y needs CSS contract 1; this UI pins contract 0
 ```
 
-| Versión | Fase | Agrega                                                                                                        |
-| ------- | ---- | ------------------------------------------------------------------------------------------------------------- |
-| 0       | O0   | Selectores, flexbox, modelo de caja, bordes, colores, `font-size`, `line-height`, `text-align`                |
-| 1       | O2   | `direction`, `text-align: start` y `end`, `overflow`, `overflow-x`, `overflow-y`                              |
-| 2       | O4   | `transition` y sus propiedades sueltas, `transform`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled` |
-| 3       | O5   | `font-family`, `font-weight`                                                                                  |
-| 4       | O5   | `object-view-box`, `border-image` y sus longhands, `-orion-tint`                                              |
+| Versión | Fase | Agrega                                                                                                                               |
+| ------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 0       | O0   | Selectores, flexbox, modelo de caja, bordes, colores, `font-size`, `line-height`, `text-align`                                       |
+| 1       | O2   | `direction`, `text-align: start` y `end`, `overflow`, `overflow-x`, `overflow-y`                                                     |
+| 2       | O4   | `transition` y sus propiedades sueltas, `transform`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`                        |
+| 3       | O5   | `font-family`, `font-weight`                                                                                                         |
+| 4       | O5   | `object-view-box`, `border-image` y sus longhands, `-orion-tint`, grid, `z-index`, un borde por lado, `white-space`, `text-overflow` |
 
 ## Valores
 
@@ -72,9 +104,9 @@ Hay tres tipos:
 - **Fuera del subconjunto**, con la alternativa: `float`, `clear`, layout en columnas,
   `filter` y `backdrop-filter`, unidades físicas como `cm` o `pt`, bordes
   punteados o discontinuos, `!important`.
-- **Previsto, todavía no implementado**: por ejemplo `display: grid`, `z-index`,
-  `animation`, `box-shadow`, `vw` y
-  `vh`, `var()` y `calc()`, at-rules como `@media`, bordes por lado y radio por esquina.
+- **Previsto, todavía no implementado**: por ejemplo `animation`, `box-shadow`, `vw` y
+  `vh`, `var()` y `calc()`, at-rules como `@media`, áreas de grid con nombre y
+  radio por esquina.
 - Propiedades **desconocidas** y valores mal escritos.
 
 Con este archivo:

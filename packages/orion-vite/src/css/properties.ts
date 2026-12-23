@@ -1,4 +1,15 @@
+import {
+  border,
+  borderColor,
+  borderSide,
+  borderSideStyle,
+  borderSideWidth,
+  borderStyle,
+  borderWidth,
+} from "./borders.ts";
+import { SIDES } from "./contract.ts";
 import { fontFamily, fontWeight } from "./fonts.ts";
+import { gridArea, gridAuto, gridAutoFlow, gridAxis, gridLine, gridTemplate } from "./grid.ts";
 import { KEYWORD_PROPERTIES } from "./keywords.ts";
 import {
   borderRadius,
@@ -10,19 +21,9 @@ import {
   lineHeight,
   number,
   position,
+  zIndex,
 } from "./longhands.ts";
-import {
-  background,
-  border,
-  borderStyle,
-  borderWidth,
-  flex,
-  gap,
-  inset,
-  margin,
-  overflow,
-  padding,
-} from "./shorthands.ts";
+import { background, flex, gap, inset, margin, overflow, padding, place } from "./shorthands.ts";
 import {
   transform,
   transition,
@@ -69,7 +70,12 @@ const LENGTH = [
   "font-size",
 ];
 
-const COLOR = ["color", "background-color", "border-color", "-orion-tint"];
+const COLOR = [
+  "color",
+  "background-color",
+  ...SIDES.map((side) => `border-${side}-color`),
+  "-orion-tint",
+];
 const NUMBER = ["flex-grow", "flex-shrink", "opacity"];
 
 const every = (props: string[], expander: Expander): [string, Expander][] =>
@@ -91,6 +97,20 @@ export const PROPERTIES = new Map<string, Expander>([
   ["padding", padding],
   ["inset", inset],
   ["border-width", borderWidth],
+  ["border-color", borderColor],
+  ...SIDES.flatMap((side): [string, Expander][] => [
+    [`border-${side}`, borderSide(side)],
+    [`border-${side}-width`, borderSideWidth],
+    [`border-${side}-style`, borderSideStyle(side)],
+  ]),
+  ["z-index", zIndex],
+  ...every(["grid-template-columns", "grid-template-rows"], gridTemplate),
+  ...every(["grid-auto-columns", "grid-auto-rows"], gridAuto),
+  ["grid-auto-flow", gridAutoFlow],
+  ...every(["grid-column", "grid-row"], gridAxis),
+  ...every(["grid-column-start", "grid-column-end", "grid-row-start", "grid-row-end"], gridLine),
+  ["grid-area", gridArea],
+  ...every(["place-content", "place-items", "place-self"], place),
   ["gap", gap],
   ["overflow", overflow],
   ["flex", flex],

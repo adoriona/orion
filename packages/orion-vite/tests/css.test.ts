@@ -82,7 +82,6 @@ test("shorthands expand through the property table", () => {
   assert.deepEqual(expandDeclaration("position", "static"), [["position", "relative"]]);
   assert.deepEqual(expandDeclaration("line-height", "1.5"), [["line-height", 1.5]]);
   assert.deepEqual(expandDeclaration("border-style", "solid"), []);
-  assert.throws(() => expandDeclaration("border-top", "1px solid red"), /per-side border/);
   assert.throws(() => expandDeclaration("width", "1px 2px"), /width takes one value/);
   assert.deepEqual(expandDeclaration("overflow", "hidden auto"), [
     ["overflow-x", "hidden"],

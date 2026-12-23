@@ -33,7 +33,6 @@ export const OVERFLOW_ARITY = "overflow takes 1 or 2 values";
 export const PER_CORNER_RADIUS_LATER = later("per-corner border-radius");
 export const unsupportedKeyword = (prop: string, keyword: string): string =>
   `${prop}: "${keyword}" is not supported`;
-export const DISPLAY_GRID_LATER = later("display: grid");
 export const unsupportedDisplay = (keyword: string): string =>
   `display: ${keyword} is not supported; use flex, grid or block`;
 export const unsupportedPosition = (keyword: string): string =>
@@ -43,9 +42,30 @@ export const unsupportedBorderStyleProperty = (keyword: string): string =>
 export const unsupportedBorderStyle = (keyword: string): string =>
   `border style ${keyword} is not supported; only solid`;
 export const BACKGROUND_LAYERS_LATER = `${later("background with images or layers")}; use background-color`;
-export const PER_SIDE_BORDER_LATER = later("per-side border");
 export const unknownProperty = (prop: string): string =>
   `unknown or unsupported property "${prop}"`;
+
+export const takesOneOrTwo = (prop: string): string => `${prop} takes 1 or 2 values`;
+export const badZIndex = (token: string): string =>
+  `z-index: "${token}" is not a whole number or auto`;
+
+export const NAMED_LINES_LATER = `${later("named grid lines")}; use line numbers`;
+export const TRACK_LIST_EMPTY = (prop: string): string => `${prop} needs at least one track`;
+export const unknownTrack = (token: string): string =>
+  `"${token}" is not a track size here (use px, %, fr, auto, min-content, max-content, minmax(), fit-content() or repeat())`;
+export const trackArity = (token: string, count: number): string =>
+  `${token} takes ${count} value${count === 1 ? "" : "s"}`;
+export const badRepeatCount = (token: string): string =>
+  `repeat(): "${token}" is not a count (use a whole number, auto-fill or auto-fit)`;
+export const ONE_AUTO_REPEAT = "only one repeat() can use auto-fill or auto-fit";
+export const AUTO_REPEAT_FIXED =
+  "auto-fill and auto-fit need tracks with a fixed size, such as 80px or minmax(80px, 1fr)";
+export const badGridFlow = (text: string): string =>
+  `grid-auto-flow: "${text}" is not supported; use row or column, with or without dense`;
+export const badGridLine = (text: string): string =>
+  `"${text}" is not a grid line (use a number, span and a number, or auto)`;
+export const gridLineArity = (prop: string): string => `${prop} takes a start and an end line`;
+export const gridAreaArity = "grid-area takes up to 4 lines";
 
 export const NEGATIVE_LENGTH = (token: string): string => `"${token}" cannot be negative here`;
 export const badImage = (token: string): string =>

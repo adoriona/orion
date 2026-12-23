@@ -10,6 +10,10 @@ use crate::animate::Motion;
 use crate::dom::{Document, NodeKey, NodeKind};
 use crate::input::InputState;
 
+pub(crate) fn sheets_use_layers(sheets: &[(String, StyleSheet)]) -> bool {
+    sheets.iter().any(|(_, sheet)| sheet.layered)
+}
+
 pub(crate) fn sheets_use_pointer_state(sheets: &[(String, StyleSheet)]) -> bool {
     sheets.iter().any(|(_, sheet)| sheet.uses_pointer_state())
 }

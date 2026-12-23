@@ -153,8 +153,8 @@ test("pictures and frames reach the browser as CSS", () => {
   );
   assert.equal(css("image", { url: 'a "b".png' }), 'url("a \\"b\\".png")');
   assert.equal(css("image", "none"), "none");
-  assert.equal(css("sides", { list: [4, { pct: 25 }, 4, 4, "fill"] }), "4 25% 4 4 fill");
-  assert.equal(css("sides", { list: [1, { px: 6 }, "auto", 1] }), "1 6px auto 1");
+  assert.equal(css("parts", { list: [4, { pct: 25 }, 4, 4, "fill"] }), "4 25% 4 4 fill");
+  assert.equal(css("parts", { list: [1, { px: 6 }, "auto", 1] }), "1 6px auto 1");
 });
 
 test("a tint is a filter on a picture and a recoloured copy on a frame", () => {
@@ -178,4 +178,32 @@ test("a tint is a filter on a picture and a recoloured copy on a frame", () => {
   assert.match(text(true), /filter: url\("data:image\/svg\+xml,.*#t"\);/);
   assert.match(text(true), /overflow: clip;/);
   assert.match(text(false), /border-image-source: url\("1-0.5-0-1\/frame.png"\);/);
+});
+
+test("tracks, lines and layers reach the browser as CSS", () => {
+  const minmax = { call: ["minmax", { px: 60 }, { fr: 1 }] };
+  const repeat = { call: ["repeat", "auto-fill", { list: [minmax, "auto"] }] };
+  assert.equal(
+    css("tracks", { list: [{ pct: 20 }, repeat] }),
+    "20% repeat(auto-fill, minmax(60px, 1fr) auto)",
+  );
+  assert.equal(css("tracks", { list: [] }), "none");
+  assert.equal(css("parts", { call: ["span", 2] }), "span 2");
+  assert.equal(css("parts", -1), "-1");
+  assert.equal(css("parts", "auto"), "auto");
+  assert.equal(css("keyword", "column dense", "grid-auto-flow"), "column dense");
+  assert.equal(css("keyword", "auto", "justify-self"), "auto");
+});
+
+const color = (property: string, red: number) => ({
+  property,
+  kind: "color" as const,
+  value: parseCoreValue({ color: [red, 0, 0, 1] }, property),
+});
+
+test("the last colour of a side wins, alone or with the others", () => {
+  const sides = [color("border-top-color", 1), color("border-color", 0)];
+  const { cssText } = inlineStyle([...sides, color("border-left-color", 1)], element);
+  assert.match(cssText, /border-top-color: rgba\(0, 0, 0, 1\)/);
+  assert.match(cssText, /border-left-color: rgba\(255, 0, 0, 1\)/);
 });
