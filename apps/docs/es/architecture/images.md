@@ -10,7 +10,7 @@ import potion from "./icons/potion.png";
 <img className="icon" src={potion} />;
 ```
 
-- Solo PNG. Vite incrusta los imports como URLs `data:image/png;base64`; los archivos de la
+- Solo PNG. `vite build` escribe los imports en la carpeta `pictures/` del bundle; los archivos de la
   carpeta `public/` de la UI se copian tal cual al bundle y se usan por ruta
   (`src="/icons/sword.png"`).
 - Las rutas son relativas a la carpeta del bundle y no pueden salir de ella. Un archivo que falta o

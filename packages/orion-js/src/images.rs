@@ -10,7 +10,7 @@ use crate::messages;
 /// `<img src="host:name">` pictures come from the host (`Ui::set_image`), never from files.
 pub const HOST_IMAGE_PREFIX: &str = "host:";
 const PNG_EXTENSION: &str = "png";
-/// What Vite inlines for `import icon from "./icon.png"` in a library build.
+/// What Vite inlines for `import icon from "./icon.png?inline"`.
 const DATA_PNG_PREFIX: &str = "data:image/png;base64,";
 const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const BASE64_PAD: u8 = b'=';

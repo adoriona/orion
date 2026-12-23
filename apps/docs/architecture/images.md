@@ -10,7 +10,7 @@ import potion from "./icons/potion.png";
 <img className="icon" src={potion} />;
 ```
 
-- PNG only. Imports are inlined by Vite as `data:image/png;base64` URLs; files in the UI's
+- PNG only. `vite build` writes the imports to the bundle's `pictures/` folder; files in the UI's
   `public/` folder are copied into the bundle as they are and used by path
   (`src="/icons/sword.png"`).
 - Paths are relative to the bundle folder and cannot leave it. A missing or broken file is logged

@@ -20,6 +20,7 @@ import {
   type OrionOptions,
   PERMISSIONS,
 } from "./options.ts";
+import { loadPicture } from "./picture-files.ts";
 import { unknownPermission } from "./messages.ts";
 import { previewMiddleware } from "./preview-server.ts";
 
@@ -67,6 +68,7 @@ export default function orion(options: OrionOptions = {}): Plugin {
     load(id) {
       return (
         loadHostModule(id, root(), host) ??
+        (config.command === "build" ? loadPicture(this, id) : undefined) ??
         loadCssModule(this, id, root(), cssErrors, { contract, fonts })
       );
     },

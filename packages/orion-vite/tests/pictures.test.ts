@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { importedPictures } from "../src/css-pictures.ts";
+import { loadPicture } from "../src/picture-files.ts";
 import { compileCss } from "../src/css/compile-css.ts";
 import { expandDeclaration } from "../src/css/expand-declaration.ts";
 
@@ -88,4 +92,20 @@ test("a picture next to the style sheet becomes an import, once", () => {
   assert.equal(code.match(/"url":picture0/g)?.length, 2);
   assert.match(code, /"url":"host:frame"/);
   assert.match(code, /"url":"frame.png"/);
+});
+
+test("an imported picture is a file of the bundle, with a name any package takes", () => {
+  const folder = mkdtempSync(join(tmpdir(), "orion-pictures-"));
+  const emitted: { fileName: string; source: Uint8Array }[] = [];
+  const emitter = { emitFile: (file: (typeof emitted)[number]) => String(emitted.push(file)) };
+  const file = join(folder, "Arrow-Down.png");
+  try {
+    writeFileSync(file, "pixels");
+    const code = loadPicture(emitter, file);
+    assert.match(emitted[0]?.fileName ?? "", /^pictures\/arrow_down_[\da-f]{8}\.png$/);
+    assert.equal(code, `export default ${JSON.stringify(emitted[0]?.fileName)};`);
+    assert.equal(loadPicture(emitter, join(folder, "app.css")), undefined);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
 });
