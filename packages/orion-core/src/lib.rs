@@ -238,7 +238,6 @@ impl Ui {
                 Walk {
                     doc: &self.doc,
                     layout: &self.layout,
-                    layered: style::sheets_use_layers(&self.sheets),
                 },
                 &self.images,
                 &mut self.fonts,
@@ -255,7 +254,6 @@ impl Ui {
         Walk {
             doc: &self.doc,
             layout: &self.layout,
-            layered: style::sheets_use_layers(&self.sheets),
         }
     }
 

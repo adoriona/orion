@@ -160,9 +160,10 @@ marker.current.style.transform = `translate(${x}px, ${y}px)`;
 
 - **Posición**: `top`, `right`, `bottom`, `left`.
 - **Tamaño**: `width`, `height` y sus formas `min-` y `max-`.
+- **`font-size`** y **`z-index`**, con las mismas reglas que en una hoja de estilos.
 - **`opacity`**, **`transform`**, **`transform-origin`** y **`object-view-box`**.
 - Los nombres van en `camelCase` o con guiones. Un número es una longitud en píxeles (o la
-  opacidad); el texto acepta `px`, `%`, `em` y `rem`, y `auto` donde CSS lo acepta.
+  opacidad o la capa); el texto acepta `px`, `%`, `em` y `rem`, y `auto` donde CSS lo acepta.
 - `null`, `undefined`, `false` y `""` quitan el valor, y vuelven a decidir las hojas de estilo.
 - El estilo propio gana a todas las reglas, y `transition` también se le aplica.
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import fontSizes from "../../orion-core/tests/inline_font_sizes.json" with { type: "json" };
 import { parseCompound } from "../src/dom/compound.ts";
 import { parseCoreValue } from "../src/dom/core-value.ts";
 import { cssValue } from "../src/dom/css-value.ts";
@@ -7,7 +8,7 @@ import { DEFAULT_FONT_SIZE, inlineStyle } from "../src/dom/inline-style.ts";
 import { matchingRules } from "../src/dom/rule-order.ts";
 import { escapeIdent, selectorText } from "../src/dom/selector-text.ts";
 import { keyframesText } from "../src/dom/keyframes.ts";
-import { parseStyleTable } from "../src/dom/style-table.ts";
+import { parseInlineValue, parseStyleTable } from "../src/dom/style-table.ts";
 
 const selector = (compounds: unknown[]): string => selectorText(compounds.map(parseCompound));
 const css = (kind: Parameters<typeof cssValue>[0], json: unknown, property = "width") =>
@@ -117,6 +118,18 @@ test("inline style starts from the reset and resolves font size like the core", 
   const root = inlineStyle([], { ...element, fontFamilies: ["F"], isRoot: true });
   assert.match(root.cssText, /^all: initial;/);
   assert.match(root.cssText, /font-family: "orion f"; width: 100%; height: 100%;$/);
+});
+
+test("own font sizes and layers mean the same as in the core", () => {
+  let parentFontSize = DEFAULT_FONT_SIZE;
+  for (const { value, size } of fontSizes) {
+    const own = parseInlineValue("font-size", value);
+    const style = inlineStyle(own ? [own] : [], { ...element, parentFontSize });
+    assert.equal(style.fontSize, size);
+    parentFontSize = size;
+  }
+  const { cssText } = inlineStyle([parseInlineValue("z-index", 2)!], element);
+  assert.match(cssText, /position: relative;.* z-index: 2;$/);
 });
 
 const rule = (extra: object) => ({ version: 0, rules: [{ selector: [{}], ...extra }] });

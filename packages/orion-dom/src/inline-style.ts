@@ -37,7 +37,7 @@ function parseStyleText(text: string): Record<string, string> {
 const propsOf = (style: StyleProps): Readonly<Record<string, StyleInput>> =>
   typeof style === "string" ? parseStyleText(style) : style || {};
 
-/** The position, size, opacity and transform of one element, on top of its style sheets. */
+/** What one element says of itself, on top of its style sheets: STYLE_PARSERS has the list. */
 class InlineStyle {
   readonly #values = new Map<StyleName, string>();
   readonly #send: Send;

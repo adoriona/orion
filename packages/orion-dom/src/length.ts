@@ -1,6 +1,6 @@
 export type Length = typeof AUTO | { px: number } | { pct: number } | { em: number };
 
-const AUTO = "auto";
+export const AUTO = "auto";
 const REM_PX = 16;
 const LENGTH = /^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)(px|%|em|rem)$/;
 const UNITS: Record<string, (amount: number) => Length> = {

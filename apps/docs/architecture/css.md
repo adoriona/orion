@@ -158,8 +158,9 @@ marker.current.style.transform = `translate(${x}px, ${y}px)`;
 
 - **Position**: `top`, `right`, `bottom`, `left`.
 - **Size**: `width`, `height`, and their `min-` and `max-` forms.
+- **`font-size`** and **`z-index`**, with the same rules as in a style sheet.
 - **`opacity`**, **`transform`**, **`transform-origin`** and **`object-view-box`**.
-- Names in `camelCase` or with dashes. A number is a length in pixels (or the opacity); text takes
+- Names in `camelCase` or with dashes. A number is a length in pixels (or the opacity, or the layer); text takes
   `px`, `%`, `em` and `rem`, and `auto` where CSS does.
 - `null`, `undefined`, `false` and `""` take the value out, and the style sheets decide again.
 - The element's own style wins over every rule, and `transition` applies to it.

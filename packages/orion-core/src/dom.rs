@@ -61,6 +61,8 @@ pub(crate) struct Document {
     root: NodeKey,
     /// A box got its first transform or lost it since the last look at how far boxes reach.
     pub transforms_changed: bool,
+    /// Some box had a `z-index`. Until then the tree order is the painting order.
+    pub layered: bool,
 }
 
 impl Document {
@@ -70,6 +72,7 @@ impl Document {
             ids: HashMap::new(),
             root: NodeKey::default(),
             transforms_changed: false,
+            layered: false,
         };
         let root = doc
             .create(

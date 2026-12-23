@@ -1,4 +1,5 @@
 use orion_core::{DrawItem, StyleSheet, Ui};
+use serde_json::Value;
 
 const STYLES: &str = r#"{
   "version": 0,
@@ -88,6 +89,50 @@ fn own_values_use_the_transitions_of_the_rules() {
     ui.advance(50.0);
     ui.update();
     assert!((fill(&ui).0[0] - 20.0).abs() < 1e-3);
+}
+
+/// The browser preview reads the same table: each box is inside the one before it.
+const FONT_SIZES: &str = include_str!("inline_font_sizes.json");
+
+#[test]
+fn an_own_font_size_reaches_the_boxes_inside() {
+    let mut ui = Ui::new();
+    ui.set_viewport(400.0, 400.0, 1.0);
+    let sheet = r#"{ "version": 0, "rules": [
+        { "selector": [{ "tag": "div" }], "declarations": [["width", {"em": 1}], ["height", {"em": 1}]] }]}"#;
+    ui.set_style_sheet("app.css", StyleSheet::from_json(sheet).unwrap());
+    let levels: Vec<Value> = serde_json::from_str(FONT_SIZES).unwrap();
+    for (id, level) in (1..).zip(&levels) {
+        let parent = id - 1;
+        let value = &level["value"];
+        apply(
+            &mut ui,
+            &format!(r#"["c",{id},"div"],["y",{id},"font-size",{value}],["i",{parent},{id},null]"#),
+        );
+    }
+    let width = |ui: &Ui, id: u32| f64::from(ui.node_box(id).unwrap()[2]);
+    for (id, level) in (1..).zip(&levels) {
+        assert_eq!(width(&ui, id), level["size"].as_f64().unwrap(), "{level}");
+    }
+    apply(&mut ui, r#"["y",1,"font-size",{"px":48}]"#);
+    assert_eq!([2, 3, 4].map(|id| width(&ui, id)), [72.0, 36.0, 32.0]);
+}
+
+#[test]
+fn an_own_layer_needs_no_rule_with_one() {
+    let mut ui = screen();
+    apply(
+        &mut ui,
+        r#"["c",3,"div"],["a",3,"class","fill"],["y",3,"position","absolute"],["i",1,3,2]"#,
+    );
+    let top = |ui: &mut Ui| ui.element_at(10.0, 10.0);
+    assert_eq!(top(&mut ui), Some(FILL));
+    apply(&mut ui, r#"["y",3,"z-index",1]"#);
+    assert_eq!(top(&mut ui), Some(3));
+    apply(&mut ui, r#"["y",2,"z-index",2]"#);
+    assert_eq!(top(&mut ui), Some(FILL));
+    apply(&mut ui, r#"["y",2,"z-index","auto"]"#);
+    assert_eq!(top(&mut ui), Some(3));
 }
 
 #[test]

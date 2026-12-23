@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
+import fontSizes from "../../orion-core/tests/inline_font_sizes.json" with { type: "json" };
 import { document, type StyleInput, takeOps } from "../src/index.ts";
 
 const ops = (): unknown[][] => JSON.parse(takeOps() ?? "[]");
@@ -61,6 +62,18 @@ test("each value reaches the core typed, and only when it changes", () => {
   assert.deepEqual(sent("transformOrigin", "bottom left"), [{ list: [{ pct: 0 }, { pct: 100 }] }]);
   assert.deepEqual(sent("transform", null), [null]);
   assert.deepEqual(sent("transform", ""), []);
+  assert.deepEqual(sent("fontSize", 12), [{ px: 12 }]);
+  assert.deepEqual(sent("zIndex", 3), [3]);
+  assert.deepEqual(sent("z-index", "-2"), [-2]);
+  assert.deepEqual(sent("zIndex", "auto"), ["auto"]);
+});
+
+test("font sizes keep the unit the core inherits them with", () => {
+  for (const { text, value } of fontSizes) {
+    const { id, style } = box();
+    style.fontSize = text;
+    assert.deepEqual(ops(), value === null ? [] : [["y", id, "font-size", value]]);
+  }
 });
 
 test("fields, text and properties are the same style", () => {
@@ -97,6 +110,8 @@ test("names and values outside the list warn once and change nothing", (context)
   style.setProperty("width", "wide");
   style.setProperty("width", -1);
   style.setProperty("left", Number.NaN);
+  style.setProperty("font-size", "auto");
+  style.setProperty("z-index", 1.5);
   style.setProperty("transform", "skew(2deg)");
   style.setProperty("transform-origin", "left right");
   assert.deepEqual(ops(), []);
@@ -106,6 +121,8 @@ test("names and values outside the list warn once and change nothing", (context)
       "[orion] inline style: color is not supported; use a class from a CSS file",
       '[orion] inline style: "wide" is not a value for width',
       '[orion] inline style: "NaN" is not a value for left',
+      '[orion] inline style: "auto" is not a value for font-size',
+      '[orion] inline style: "1.5" is not a value for z-index',
       '[orion] inline style: "skew(2deg)" is not a value for transform',
       '[orion] inline style: "left right" is not a value for transform-origin',
     ],

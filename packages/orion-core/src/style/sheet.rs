@@ -14,8 +14,6 @@ pub const TABLE_VERSION: u64 = 0;
 #[derive(Debug, Clone, Default)]
 pub struct StyleSheet {
     pub(super) rules: Vec<Rule>,
-    /// Some rule sets a `z-index`.
-    pub(super) layered: bool,
     /// What its `url()` values name.
     pub(crate) pictures: Vec<Rc<str>>,
     pub(super) keyframes: Vec<Keyframes>,
@@ -57,7 +55,6 @@ impl StyleSheet {
             .map(Rule::from_json)
             .collect::<Result<Vec<Rule>, _>>()?;
         let declarations = || rules.iter().flat_map(|rule| &rule.declarations);
-        let layered = declarations().any(|d| d.property == Property::ZIndex);
         let picture = |declaration: &Declaration| match &declaration.value {
             Value::Url(url) => Some(Rc::clone(url)),
             _ => None,
@@ -65,7 +62,6 @@ impl StyleSheet {
         let pictures = declarations().filter_map(picture).collect();
         Ok(Self {
             rules,
-            layered,
             pictures,
             keyframes: Keyframes::all_from_json(json)?,
         })

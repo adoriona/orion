@@ -1,4 +1,4 @@
-import { type Length, length, lengthOrAuto } from "./length.ts";
+import { AUTO, type Length, length, lengthOrAuto } from "./length.ts";
 import { transform, transformOrigin, type TransformValue } from "./transform-values.ts";
 
 type Offset = [px: number, pct: number];
@@ -9,10 +9,19 @@ type Parser = (value: string | number) => StyleValue | undefined;
 const NONE = "none";
 const VIEW_BOX = /^(xywh|inset)\(([^()]+)\)$/;
 const BOX_SIDES = 4;
-const size: Parser = (value) => {
-  const parsed = lengthOrAuto(value);
-  const negative = typeof parsed === "object" && Object.values(parsed)[0] < 0;
-  return negative ? undefined : parsed;
+const INTEGER = /^[-+]?\d+$/;
+const orMore =
+  (parse: (value: string | number) => Length | undefined): Parser =>
+  (value) => {
+    const parsed = parse(value);
+    const negative = typeof parsed === "object" && Object.values(parsed)[0] < 0;
+    return negative ? undefined : parsed;
+  };
+const size = orMore(lengthOrAuto);
+
+const zIndex: Parser = (value) => {
+  if (value === AUTO) return AUTO;
+  return INTEGER.test(String(value)) ? Number(value) : undefined;
 };
 
 const opacity: Parser = (value) => {
@@ -53,6 +62,8 @@ export const STYLE_PARSERS = {
   "min-height": size,
   "max-width": size,
   "max-height": size,
+  "font-size": orMore(length),
+  "z-index": zIndex,
   opacity,
   transform,
   "transform-origin": transformOrigin,

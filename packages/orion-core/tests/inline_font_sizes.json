@@ -1,0 +1,8 @@
+[
+  { "text": "24px", "value": { "px": 24 }, "size": 24 },
+  { "text": "1.5em", "value": { "em": 1.5 }, "size": 36 },
+  { "text": "50%", "value": { "pct": 50 }, "size": 18 },
+  { "text": "2rem", "value": { "px": 32 }, "size": 32 },
+  { "text": null, "value": null, "size": 32 },
+  { "text": "0.25em", "value": { "em": 0.25 }, "size": 8 }
+]

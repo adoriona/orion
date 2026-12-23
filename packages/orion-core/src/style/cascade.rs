@@ -10,10 +10,6 @@ use crate::animate::Motion;
 use crate::dom::{Document, NodeKey, NodeKind};
 use crate::input::InputState;
 
-pub(crate) fn sheets_use_layers(sheets: &[(String, StyleSheet)]) -> bool {
-    sheets.iter().any(|(_, sheet)| sheet.layered)
-}
-
 pub(crate) fn sheets_use_pointer_state(sheets: &[(String, StyleSheet)]) -> bool {
     sheets.iter().any(|(_, sheet)| sheet.uses_pointer_state())
 }
@@ -71,6 +67,7 @@ pub(crate) fn restyle(
         node.flags.restyle = false;
         node.styled = true;
         let transformed = node.style.transform.is_none() != style.transform.is_none();
+        let layered = style.z_index.is_some();
         node.style = style;
         if inherited_changed {
             let children = node.children.clone();
@@ -79,6 +76,7 @@ pub(crate) fn restyle(
             }
         }
         doc.transforms_changed |= transformed;
+        doc.layered |= layered;
     }
     layout_changed
 }

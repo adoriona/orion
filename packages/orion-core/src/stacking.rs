@@ -139,8 +139,6 @@ pub(crate) struct Layers {
 pub(crate) struct Walk<'a> {
     pub doc: &'a Document,
     pub layout: &'a Layout,
-    /// False while no style sheet uses `z-index`: the tree order is then the painting order.
-    pub layered: bool,
 }
 
 pub(crate) fn clips(node: &Node) -> bool {
@@ -212,14 +210,14 @@ impl Walk<'_> {
     pub fn in_view(&self, node: &Node, inner: &Frame) -> impl DoubleEndedIterator<Item = NodeKey> {
         let children = node.children.iter().copied();
         children.filter(|&child| {
-            self.reaches(child, inner) && (!self.layered || !is_layer(self.doc.get(child)))
+            self.reaches(child, inner) && (!self.doc.layered || !is_layer(self.doc.get(child)))
         })
     }
 
     /// The boxes with a `z-index` whose stacking context is `key`.
     pub fn layers(&self, key: NodeKey, inner: &Frame) -> Layers {
         let mut layers = Layers::default();
-        if self.layered && starts_context(self.doc.get(key)) {
+        if self.doc.layered && starts_context(self.doc.get(key)) {
             self.collect(key, inner, &mut layers);
             layers.behind.sort_by_key(|layer| layer.level);
             layers.front.sort_by_key(|layer| layer.level);
