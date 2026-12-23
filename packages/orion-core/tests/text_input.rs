@@ -113,7 +113,11 @@ fn the_field_draws_its_value_or_placeholder_and_a_caret() {
     ui.text_input("Jo");
     ui.update();
     assert_eq!(glyph_count(&ui), 2);
-    assert!(caret(&ui).unwrap()[0] > start[0]);
+    let typed = caret(&ui).unwrap();
+    assert!(typed[0] > start[0]);
+    ui.text_input(" ");
+    ui.update();
+    assert!(caret(&ui).unwrap()[0] > typed[0], "a space moves it too");
     ui.apply_ops(&format!(r#"[["a",{NAME},"value","Reset"]]"#))
         .unwrap();
     ui.update();

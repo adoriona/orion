@@ -6,6 +6,7 @@ const WIDTH: f32 = 80.0;
 const LONG: &str = "a long line of text";
 
 struct Drawn {
+    width: f32,
     height: f32,
     lefts: Vec<f32>,
     right: f32,
@@ -32,6 +33,7 @@ fn draw(text: &str, declarations: &str) -> Drawn {
     .unwrap();
     ui.update();
     let mut drawn = Drawn {
+        width: ui.node_box(1).unwrap()[2],
         height: ui.node_box(1).unwrap()[3],
         lefts: Vec::new(),
         right: 0.0,
@@ -69,6 +71,20 @@ fn spaces_join_unless_they_are_kept() {
     assert_eq!(second("pre-line"), second("normal"));
     assert!(second("pre-wrap") > second("normal"));
     assert_eq!(second("pre"), second("pre-wrap"));
+}
+
+#[test]
+fn spaces_at_the_end_take_room_when_they_are_kept() {
+    let room = |text, value| {
+        let style = format!(r#"{}, ["width", "auto"]"#, white_space(value));
+        draw(text, &style).width
+    };
+    for value in ["pre", "pre-wrap"] {
+        assert!(room("a  ", value) > room("a", value), "{value}");
+    }
+    for value in ["normal", "nowrap", "pre-line"] {
+        assert_eq!(room("a  ", value), room("a", value), "{value}");
+    }
 }
 
 const CUT: &str =

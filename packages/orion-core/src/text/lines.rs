@@ -103,6 +103,12 @@ fn paragraph(
     let points = break_points(text);
     layout.breakable |= style.white_space.wraps && points.len() > 1;
     for range in break_lines(text, &points, &prefix, max_width) {
+        let fits = max_width.is_none_or(|max| prefix[range.end] - prefix[range.start] <= max);
+        let keeps_end = style.white_space.keeps_spaces && range.end == text.len() && fits;
+        let range = match keeps_end {
+            true => range,
+            false => trim_end(text, range),
+        };
         layout.lines.push(place_line(&bidi, para, &shaped, range));
     }
 }
@@ -162,7 +168,6 @@ fn place_line(
     shaped: &Shaped,
     range: Range<usize>,
 ) -> TextLine {
-    let range = trim_end(shaped.text, range);
     let mut line = TextLine::default();
     if range.is_empty() {
         return line;
