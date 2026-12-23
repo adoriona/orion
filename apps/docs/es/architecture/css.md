@@ -36,6 +36,7 @@ pero todavía no. Mira [Entrada y foco](./input) para saber cuándo se aplica `:
 | Texto              | `font-size`, `font-family`, `font-weight`, `line-height`, `text-align` (`start`, `end`, `left`, `center`, `right`), `direction` (`ltr`, `rtl`), `white-space` (`normal`, `nowrap`, `pre`, `pre-wrap`, `pre-line`), `text-overflow` (`clip`, `ellipsis`)        |
 | Desbordamiento     | `overflow`, `overflow-x`, `overflow-y` (`visible`, `hidden`, `clip`, `scroll`, `auto`); `scroll` y `auto` recortan y se desplazan con la rueda, sin barras                                                                                                     |
 | Movimiento         | `transition` y sus longhands, `animation` y sus longhands, `@keyframes`, `transform` (funciones translate, scale y rotate), `transform-origin`; ver [Animaciones](./animations)                                                                                |
+| Puntero            | `pointer-events` (`auto`, `none`); ver [Entrada y foco](./input#compartir-el-puntero-con-el-juego)                                                                                                                                                             |
 
 ### Grid
 
@@ -80,13 +81,13 @@ orion({ contract: 0 });
 // overflow-y needs CSS contract 1; this UI pins contract 0
 ```
 
-| Versión | Fase | Agrega                                                                                                                                                                                                                      |
-| ------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0       | O0   | Selectores, flexbox, modelo de caja, bordes, colores, `font-size`, `line-height`, `text-align`                                                                                                                              |
-| 1       | O2   | `direction`, `text-align: start` y `end`, `overflow`, `overflow-x`, `overflow-y`                                                                                                                                            |
-| 2       | O4   | `transition` y sus propiedades sueltas, `transform`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`                                                                                                               |
-| 3       | O5   | `font-family`, `font-weight`                                                                                                                                                                                                |
-| 4       | O5   | `object-view-box`, `border-image` y sus longhands, `-orion-tint`, grid, `z-index`, un borde por lado, `white-space`, `text-overflow`, `scale()` y `rotate()`, `transform-origin`, `animation` y sus longhands, `@keyframes` |
+| Versión | Fase | Agrega                                                                                                                                                                                                                                        |
+| ------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0       | O0   | Selectores, flexbox, modelo de caja, bordes, colores, `font-size`, `line-height`, `text-align`                                                                                                                                                |
+| 1       | O2   | `direction`, `text-align: start` y `end`, `overflow`, `overflow-x`, `overflow-y`                                                                                                                                                              |
+| 2       | O4   | `transition` y sus propiedades sueltas, `transform`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`                                                                                                                                 |
+| 3       | O5   | `font-family`, `font-weight`                                                                                                                                                                                                                  |
+| 4       | O5   | `object-view-box`, `border-image` y sus longhands, `-orion-tint`, grid, `z-index`, un borde por lado, `white-space`, `text-overflow`, `pointer-events`, `scale()` y `rotate()`, `transform-origin`, `animation` y sus longhands, `@keyframes` |
 
 ## Valores
 

@@ -46,8 +46,9 @@ root {
   -orion-tint: #ffffff;
 }
 
-/* The badge hangs over the next slot, which comes later in the tree. */
+/* The badge hangs over the next slot, which comes later in the tree and still gets the click. */
 .count {
+  pointer-events: none;
   position: absolute;
   right: -6px;
   bottom: -4px;

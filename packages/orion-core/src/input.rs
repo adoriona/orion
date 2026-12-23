@@ -83,6 +83,9 @@ fn hit_test(walk: Walk, key: NodeKey, parent: Frame, point: [f32; 2]) -> Option<
             return Some(hit);
         }
     }
+    if !node.style.takes_pointer {
+        return None;
+    }
     let inside = frame.locate(point).is_some_and(|p| contains(rect, p));
     inside.then_some(key)
 }

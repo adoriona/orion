@@ -36,9 +36,18 @@ fn clicking_a_button_runs_the_handler() {
     assert!(unsafe { orion_box_by_class(runtime.0, class.as_ptr(), rect.as_mut_ptr()) });
     let (x, y) = (rect[0] + rect[2] / 2.0, rect[1] + rect[3] / 2.0);
     unsafe {
-        assert_eq!(orion_pointer_move(runtime.0, x, y), OrionStatus::Ok);
-        assert_eq!(orion_pointer_down(runtime.0, x, y), OrionStatus::Ok);
-        assert_eq!(orion_pointer_up(runtime.0, x, y), OrionStatus::Ok);
+        assert_eq!(
+            orion_pointer_move(runtime.0, x, y, ptr::null_mut()),
+            OrionStatus::Ok
+        );
+        assert_eq!(
+            orion_pointer_down(runtime.0, x, y, ptr::null_mut()),
+            OrionStatus::Ok
+        );
+        assert_eq!(
+            orion_pointer_up(runtime.0, x, y, ptr::null_mut()),
+            OrionStatus::Ok
+        );
     }
     frame(&runtime, 16.0);
     assert_eq!(text(&runtime, "count").as_deref(), Some("1"));
@@ -49,14 +58,44 @@ fn gamepad_actions_focus_and_press_buttons() {
     let runtime = counter();
     frame(&runtime, 0.0);
     for action in [ORION_ACTION_DOWN, ORION_ACTION_RIGHT, ORION_ACTION_ACTIVATE] {
-        assert_eq!(unsafe { orion_action(runtime.0, action) }, OrionStatus::Ok);
+        assert_eq!(
+            unsafe { orion_action(runtime.0, action, ptr::null_mut()) },
+            OrionStatus::Ok
+        );
     }
     frame(&runtime, 16.0);
     assert_eq!(text(&runtime, "count").as_deref(), Some("1"));
     assert_eq!(
-        unsafe { orion_action(runtime.0, 99) },
+        unsafe { orion_action(runtime.0, 99, ptr::null_mut()) },
         OrionStatus::InvalidArgument
     );
+}
+
+#[test]
+fn the_host_learns_what_the_ui_took() {
+    let runtime = counter();
+    frame(&runtime, 0.0);
+    let class = CString::new("primary").unwrap();
+    let mut rect = [0.0f32; 4];
+    assert!(unsafe { orion_box_by_class(runtime.0, class.as_ptr(), rect.as_mut_ptr()) });
+    let move_to = |x: f32, y: f32| {
+        let mut over = false;
+        let status = unsafe { orion_pointer_move(runtime.0, x, y, &mut over) };
+        assert_eq!(status, OrionStatus::Ok);
+        over
+    };
+    assert!(move_to(rect[0] + 1.0, rect[1] + 1.0));
+    assert!(!move_to(1.0, 1.0), "only the root is there");
+    let act = |action: u32| {
+        let mut taken = false;
+        let status = unsafe { orion_action(runtime.0, action, &mut taken) };
+        assert_eq!(status, OrionStatus::Ok);
+        taken
+    };
+    assert!(act(ORION_ACTION_DOWN), "it focused the first button");
+    assert!(act(ORION_ACTION_ACTIVATE));
+    assert!(!act(ORION_ACTION_UP), "nothing is above");
+    assert!(!act(ORION_ACTION_CANCEL), "no one listens to it");
 }
 
 #[test]
@@ -68,7 +107,10 @@ fn a_tap_presses_the_button_under_the_finger() {
     assert!(unsafe { orion_box_by_class(runtime.0, class.as_ptr(), rect.as_mut_ptr()) });
     let (x, y) = (rect[0] + rect[2] / 2.0, rect[1] + rect[3] / 2.0);
     unsafe {
-        assert_eq!(orion_touch_start(runtime.0, 3, x, y), OrionStatus::Ok);
+        assert_eq!(
+            orion_touch_start(runtime.0, 3, x, y, ptr::null_mut()),
+            OrionStatus::Ok
+        );
         assert_eq!(orion_touch_end(runtime.0, 3, x, y), OrionStatus::Ok);
     }
     frame(&runtime, 16.0);

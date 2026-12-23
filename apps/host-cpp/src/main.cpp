@@ -64,8 +64,9 @@ class Session {
       return false;
     }
     const orion::Rect& r = *box;
-    runtime_.click(r[0] + r[2] / 2, r[1] + r[3] / 2);
-    return true;
+    if (runtime_.click(r[0] + r[2] / 2, r[1] + r[3] / 2)) return true;
+    std::cerr << messages::not_over(class_name) << '\n';
+    return false;
   }
 
  private:
@@ -159,6 +160,8 @@ int main(int argc, char** argv) {
     host.restock(kRestockId, kRestockCount);
     session.settle();
     if (!session.expect(kRestocked) || !shot(runtime, canvas, shots, "final.ppm")) return 1;
+    if (runtime.action(orion::Action::Cancel)) return 1;
+    std::cout << messages::kCancelFree << '\n';
   } catch (const orion::LimitExceeded& error) {
     std::cerr << messages::kStopped << error.what() << '\n';
     return 1;

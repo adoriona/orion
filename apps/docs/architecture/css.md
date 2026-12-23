@@ -36,6 +36,7 @@ yet. See [Input and focus](./input) for when `:focus-visible` applies.
 | Text                 | `font-size`, `font-family`, `font-weight`, `line-height`, `text-align` (`start`, `end`, `left`, `center`, `right`), `direction` (`ltr`, `rtl`), `white-space` (`normal`, `nowrap`, `pre`, `pre-wrap`, `pre-line`), `text-overflow` (`clip`, `ellipsis`)             |
 | Overflow             | `overflow`, `overflow-x`, `overflow-y` (`visible`, `hidden`, `clip`, `scroll`, `auto`); `scroll` and `auto` clip and scroll with the wheel, without scrollbars                                                                                                      |
 | Motion               | `transition` and its longhands, `animation` and its longhands, `@keyframes`, `transform` (translate, scale and rotate functions), `transform-origin`; see [Animations](./animations)                                                                                |
+| Pointer              | `pointer-events` (`auto`, `none`); see [Input and focus](./input#sharing-the-pointer-with-the-game)                                                                                                                                                                 |
 
 ### Grid
 
@@ -79,13 +80,13 @@ orion({ contract: 0 });
 // overflow-y needs CSS contract 1; this UI pins contract 0
 ```
 
-| Version | Phase | Adds                                                                                                                                                                                                                              |
-| ------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0       | O0    | Selectors, flexbox, box model, borders, colors, `font-size`, `line-height`, `text-align`                                                                                                                                          |
-| 1       | O2    | `direction`, `text-align: start` and `end`, `overflow`, `overflow-x`, `overflow-y`                                                                                                                                                |
-| 2       | O4    | `transition` and its longhands, `transform`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`                                                                                                                             |
-| 3       | O5    | `font-family`, `font-weight`                                                                                                                                                                                                      |
-| 4       | O5    | `object-view-box`, `border-image` and its longhands, `-orion-tint`, grid, `z-index`, a border per side, `white-space`, `text-overflow`, `scale()` and `rotate()`, `transform-origin`, `animation` and its longhands, `@keyframes` |
+| Version | Phase | Adds                                                                                                                                                                                                                                                |
+| ------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0       | O0    | Selectors, flexbox, box model, borders, colors, `font-size`, `line-height`, `text-align`                                                                                                                                                            |
+| 1       | O2    | `direction`, `text-align: start` and `end`, `overflow`, `overflow-x`, `overflow-y`                                                                                                                                                                  |
+| 2       | O4    | `transition` and its longhands, `transform`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`                                                                                                                                               |
+| 3       | O5    | `font-family`, `font-weight`                                                                                                                                                                                                                        |
+| 4       | O5    | `object-view-box`, `border-image` and its longhands, `-orion-tint`, grid, `z-index`, a border per side, `white-space`, `text-overflow`, `pointer-events`, `scale()` and `rotate()`, `transform-origin`, `animation` and its longhands, `@keyframes` |
 
 ## Values
 

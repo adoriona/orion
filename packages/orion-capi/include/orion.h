@@ -176,23 +176,27 @@ OrionStatus orion_set_viewport(OrionRuntime *runtime, float width, float height,
 // `runtime` must be a live runtime; `changed` must be null or writable.
 OrionStatus orion_update(OrionRuntime *runtime, double now_ms, bool *changed);
 
-// Moves the pointer, updating hover state.
+// Moves the pointer, updating hover state. `over` (when not null)
+// receives whether the pointer is over something of the UI: any element inside the root that does
+// not have `pointer-events: none`. The game keeps the input when it is not.
 //
 // # Safety
-// `runtime` must be a live runtime.
-OrionStatus orion_pointer_move(OrionRuntime *runtime, float x, float y);
+// `runtime` must be a live runtime; `over` null or writable.
+OrionStatus orion_pointer_move(OrionRuntime *runtime, float x, float y, bool *over);
 
-// Presses the pointer at (x, y).
+// Presses the pointer at (x, y). `over` as in
+// `orion_pointer_move`.
 //
 // # Safety
-// `runtime` must be a live runtime.
-OrionStatus orion_pointer_down(OrionRuntime *runtime, float x, float y);
+// `runtime` must be a live runtime; `over` null or writable.
+OrionStatus orion_pointer_down(OrionRuntime *runtime, float x, float y, bool *over);
 
-// Releases the pointer at (x, y); a press and release on the same element is a click.
+// Releases the pointer at (x, y); a press and release on the same element is a click. `over` as in
+// `orion_pointer_move`.
 //
 // # Safety
-// `runtime` must be a live runtime.
-OrionStatus orion_pointer_up(OrionRuntime *runtime, float x, float y);
+// `runtime` must be a live runtime; `over` null or writable.
+OrionStatus orion_pointer_up(OrionRuntime *runtime, float x, float y, bool *over);
 
 // Scrolls the innermost scrollable box under (x, y). Returns whether anything moved.
 //
@@ -240,17 +244,23 @@ OrionStatus orion_reply(OrionRuntime *runtime,
 // Feeds one gamepad or keyboard action (`ORION_ACTION_*`): the arrows move focus to the nearest
 // focusable element in that direction, next/previous follow document order, activate clicks the
 // focused element and cancel sends a `cancel` event from it. The first action focuses the
-// `autofocus` element, or the first focusable one.
+// `autofocus` element, or the first focusable one. In a container with `data-focus-wrap` the
+// arrows go round inside it.
+//
+// `taken` (when not null) receives whether the UI did something with it: the focus moved, or a
+// listener heard the `click` or `cancel`. When nothing took a cancel, the host can close the
+// screen.
 //
 // # Safety
-// `runtime` must be a live runtime.
-OrionStatus orion_action(OrionRuntime *runtime, uint32_t action);
+// `runtime` must be a live runtime; `taken` null or writable.
+OrionStatus orion_action(OrionRuntime *runtime, uint32_t action, bool *taken);
 
 // A finger touches the screen at (x, y). Only the first finger counts; `id` tells fingers apart.
+// `over` as in `orion_pointer_move`.
 //
 // # Safety
-// `runtime` must be a live runtime.
-OrionStatus orion_touch_start(OrionRuntime *runtime, uint64_t id, float x, float y);
+// `runtime` must be a live runtime; `over` null or writable.
+OrionStatus orion_touch_start(OrionRuntime *runtime, uint64_t id, float x, float y, bool *over);
 
 // The finger moved. Past a few pixels over a scrollable element the touch becomes a scroll and
 // no longer clicks.

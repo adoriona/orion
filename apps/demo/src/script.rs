@@ -61,7 +61,7 @@ impl Script {
             return;
         };
         let result = match step {
-            Step::Action(action) => runtime.action(*action),
+            Step::Action(action) => runtime.action(*action).map(drop),
             Step::Tap(class) => tap(runtime, class),
             Step::Drag(class, dy) => drag(runtime, class, *dy),
             Step::Type(text) => runtime.text_input(text),

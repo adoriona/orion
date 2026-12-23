@@ -12,6 +12,8 @@ mod types;
 use std::ffi::c_char;
 use std::ptr;
 
+use orion_js::Error;
+
 pub use access::*;
 pub use bridge::*;
 pub use input::*;
@@ -125,55 +127,59 @@ pub unsafe extern "C" fn orion_update(
     }
 }
 
-/// Moves the pointer, updating hover state.
+/// Writes a yes or no for a host that asked for it.
+pub(crate) unsafe fn answer(out: *mut bool, result: Result<bool, Error>) -> Result<(), String> {
+    let value = result.map_err(|e| e.to_string())?;
+    if let Some(out) = unsafe { out.as_mut() } {
+        *out = value;
+    }
+    Ok(())
+}
+
+/// Moves the pointer, updating hover state. `over` (when not null)
+/// receives whether the pointer is over something of the UI: any element inside the root that does
+/// not have `pointer-events: none`. The game keeps the input when it is not.
 ///
 /// # Safety
-/// `runtime` must be a live runtime.
+/// `runtime` must be a live runtime; `over` null or writable.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn orion_pointer_move(
     runtime: *mut OrionRuntime,
     x: f32,
     y: f32,
+    over: *mut bool,
 ) -> OrionStatus {
-    unsafe {
-        with(runtime, |r| {
-            r.runtime.pointer_move(x, y).map_err(|e| e.to_string())
-        })
-    }
+    unsafe { with(runtime, |r| answer(over, r.runtime.pointer_move(x, y))) }
 }
 
-/// Presses the pointer at (x, y).
+/// Presses the pointer at (x, y). `over` as in
+/// `orion_pointer_move`.
 ///
 /// # Safety
-/// `runtime` must be a live runtime.
+/// `runtime` must be a live runtime; `over` null or writable.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn orion_pointer_down(
     runtime: *mut OrionRuntime,
     x: f32,
     y: f32,
+    over: *mut bool,
 ) -> OrionStatus {
-    unsafe {
-        with(runtime, |r| {
-            r.runtime.pointer_down(x, y).map_err(|e| e.to_string())
-        })
-    }
+    unsafe { with(runtime, |r| answer(over, r.runtime.pointer_down(x, y))) }
 }
 
-/// Releases the pointer at (x, y); a press and release on the same element is a click.
+/// Releases the pointer at (x, y); a press and release on the same element is a click. `over` as in
+/// `orion_pointer_move`.
 ///
 /// # Safety
-/// `runtime` must be a live runtime.
+/// `runtime` must be a live runtime; `over` null or writable.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn orion_pointer_up(
     runtime: *mut OrionRuntime,
     x: f32,
     y: f32,
+    over: *mut bool,
 ) -> OrionStatus {
-    unsafe {
-        with(runtime, |r| {
-            r.runtime.pointer_up(x, y).map_err(|e| e.to_string())
-        })
-    }
+    unsafe { with(runtime, |r| answer(over, r.runtime.pointer_up(x, y))) }
 }
 
 /// Scrolls the innermost scrollable box under (x, y). Returns whether anything moved.

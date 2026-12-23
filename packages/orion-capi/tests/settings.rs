@@ -1,4 +1,5 @@
 use std::ffi::{CStr, CString};
+use std::ptr;
 
 use orion_capi::*;
 
@@ -21,9 +22,9 @@ fn typed_text_reaches_the_focused_field() {
     assert!(unsafe { orion_box_by_class(runtime.0, class.as_ptr(), rect.as_mut_ptr()) });
     let (x, y) = (rect[0] + rect[2] / 2.0, rect[1] + rect[3] / 2.0);
     unsafe {
-        orion_pointer_move(runtime.0, x, y);
-        orion_pointer_down(runtime.0, x, y);
-        orion_pointer_up(runtime.0, x, y);
+        orion_pointer_move(runtime.0, x, y, ptr::null_mut());
+        orion_pointer_down(runtime.0, x, y, ptr::null_mut());
+        orion_pointer_up(runtime.0, x, y, ptr::null_mut());
     }
     let mut field = [0.0f32; 4];
     assert!(unsafe { orion_text_input_rect(runtime.0, field.as_mut_ptr()) });

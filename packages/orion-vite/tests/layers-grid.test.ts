@@ -95,3 +95,9 @@ test("layers, line breaks and cut texts", () => {
   assert.throws(failing("white-space", "break-spaces"), /"break-spaces" is not supported/);
   assert.equal(value("text-overflow", "ellipsis"), "ellipsis");
 });
+
+test("a box can let the pointer through", () => {
+  assert.equal(value("pointer-events", "none"), "none");
+  assert.throws(failing("pointer-events", "visible"), /"visible" is not supported/);
+  assert.throws(failing("pointer-events", "none", 3), /pointer-events needs CSS contract 4/);
+});

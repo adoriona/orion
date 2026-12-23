@@ -24,6 +24,10 @@ pub fn unreadable(path: &str, error: impl std::fmt::Display) -> String {
     format!("cannot read {path}: {error}")
 }
 
+pub fn not_over(class: &str) -> String {
+    format!("the UI leaves the pointer to the game at .{class}")
+}
+
 pub fn missing(class: &str) -> String {
     format!("no element .{class}")
 }

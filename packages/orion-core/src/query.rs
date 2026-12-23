@@ -1,5 +1,5 @@
 use crate::dom::NodeKind;
-use crate::{NodeId, Ui};
+use crate::{NodeId, ROOT_ID, Ui};
 
 /// What a host or a test asks about the document.
 impl Ui {
@@ -17,6 +17,17 @@ impl Ui {
     /// How many times the layout ran. A change of only opacity, transform or colours adds none.
     pub fn layout_passes(&self) -> u64 {
         self.layout_passes
+    }
+
+    /// Whether the mouse was over something of the UI in the last pointer call: any element that
+    /// is not the root and takes pointer events.
+    pub fn pointer_over(&self) -> bool {
+        self.input.hover.len() > 1
+    }
+
+    /// The same for any point, such as where a finger lands.
+    pub fn takes_pointer_at(&mut self, x: f32, y: f32) -> bool {
+        self.element_at(x, y).is_some_and(|id| id != ROOT_ID)
     }
 
     pub fn node_box(&self, id: NodeId) -> Option<[f32; 4]> {

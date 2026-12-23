@@ -9,21 +9,28 @@ export function setEventWrapper(wrapper: EventWrapper): void {
   wrapEvent = wrapper;
 }
 
-function propagate(event: OrionEvent, isStopped: () => boolean): void {
+/** Whether a listener heard it. */
+function propagate(event: OrionEvent, isStopped: () => boolean): boolean {
+  let heard = false;
   for (let n: OrionNode | null = event.target; n; n = n.parentNode) {
-    if (isStopped()) return;
+    if (isStopped()) break;
     if (!(n instanceof OrionElement)) continue;
     event.currentTarget = n;
-    for (const fn of n.listenersFor(event.type)) fn.call(n, event);
+    for (const fn of n.listenersFor(event.type)) {
+      heard = true;
+      fn.call(n, event);
+    }
   }
+  return heard;
 }
 
-/** `value` is the field's text after an edit by the core (`input` and `change` events). */
-export function dispatch(id: number, type: string, x: number, y: number, value?: string): void {
+/** Returns whether a listener heard it. `value` is the field's text after an edit by the core (`input` and `change` events). */
+export function dispatch(id: number, type: string, x: number, y: number, value?: string): boolean {
   const target = findNode(id);
-  if (!target) return;
+  if (!target) return false;
   if (value !== undefined && target instanceof OrionElement) target.syncValue(value);
   let stopped = false;
+  let heard = false;
   const event: OrionEvent = {
     type,
     target,
@@ -38,5 +45,8 @@ export function dispatch(id: number, type: string, x: number, y: number, value?:
       event.defaultPrevented = true;
     },
   };
-  wrapEvent(() => propagate(event, () => stopped), type);
+  wrapEvent(() => {
+    heard = propagate(event, () => stopped);
+  }, type);
+  return heard;
 }

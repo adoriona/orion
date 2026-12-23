@@ -123,12 +123,35 @@ class Runtime {
     check(orion_set_viewport(get(), width, height, scale));
   }
 
-  void pointer_move(float x, float y) { check(orion_pointer_move(get(), x, y)); }
-  void pointer_down(float x, float y) { check(orion_pointer_down(get(), x, y)); }
-  void pointer_up(float x, float y) { check(orion_pointer_up(get(), x, y)); }
+  // These return whether the pointer is over something of the UI.
+  bool pointer_move(float x, float y) {
+    bool over = false;
+    check(orion_pointer_move(get(), x, y, &over));
+    return over;
+  }
+  bool pointer_down(float x, float y) {
+    bool over = false;
+    check(orion_pointer_down(get(), x, y, &over));
+    return over;
+  }
+  bool pointer_up(float x, float y) {
+    bool over = false;
+    check(orion_pointer_up(get(), x, y, &over));
+    return over;
+  }
 
-  void action(Action action) { check(orion_action(get(), static_cast<std::uint32_t>(action))); }
-  void touch_start(std::uint64_t id, float x, float y) { check(orion_touch_start(get(), id, x, y)); }
+  // Returns whether the UI took the step; see orion_action.
+  bool action(Action action) {
+    bool taken = false;
+    check(orion_action(get(), static_cast<std::uint32_t>(action), &taken));
+    return taken;
+  }
+
+  bool touch_start(std::uint64_t id, float x, float y) {
+    bool over = false;
+    check(orion_touch_start(get(), id, x, y, &over));
+    return over;
+  }
   void touch_move(std::uint64_t id, float x, float y) { check(orion_touch_move(get(), id, x, y)); }
   void touch_end(std::uint64_t id, float x, float y) { check(orion_touch_end(get(), id, x, y)); }
   void touch_cancel(std::uint64_t id) { check(orion_touch_cancel(get(), id)); }
@@ -149,10 +172,10 @@ class Runtime {
     return json ? std::string(json) : std::string();
   }
 
-  void click(float x, float y) {
+  bool click(float x, float y) {
     pointer_move(x, y);
     pointer_down(x, y);
-    pointer_up(x, y);
+    return pointer_up(x, y);
   }
 
   bool scroll(float x, float y, float dx, float dy) { return orion_scroll(get(), x, y, dx, dy); }

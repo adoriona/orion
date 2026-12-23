@@ -113,7 +113,11 @@ their id; see [Images](./images).
 
 See [Input and focus](./input), [Animations](./animations) and [Accessibility](./accessibility).
 `ORION_ABI_VERSION` is 3: draw items carry the piece of the picture to draw (`source`) and its tint
-(`color`).
+(`color`) and the place of a turned box (`matrix`), and the pointer calls and `orion_action` answer.
+
+The pointer calls take a `bool *over` and `orion_action` a `bool *taken`, both may be null: whether the
+pointer is over the UI, and whether the UI took the step. See
+[Sharing the pointer with the game](./input#sharing-the-pointer-with-the-game).
 
 ## Host bridge
 

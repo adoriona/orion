@@ -24,7 +24,8 @@ errors report them to the panel and keep their valid rules.
   (`root`, `errors`, `fonts`) and `StartPreviewOptions`.
 - `src/error-overlay.ts`: the error panel, one message per source (build, CSS, runtime, load).
 - `src/preview-probes.ts`: `PreviewProbes`, the probe methods tests call on `window.__orionPreview`
-  in both modes (`backend`, `node_count`, `text_by_class`, `box_by_class`).
+  in both modes (`backend`, `node_count`, `text_by_class`, `box_by_class`,
+  `pointer_over`).
 - `src/frame-loop.ts`: per-frame op intake shared by both modes (`FrameTarget`).
 - `src/bridge.ts`: names of the globals shared with orion-dom and the tests.
 - `src/messages.ts`: error and log texts, including the core's op and style table errors.

@@ -3,7 +3,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use rquickjs::context::EvalOptions;
-use rquickjs::{Context, Ctx, Function, Runtime};
+use rquickjs::{Context, Ctx, Function, Runtime, Value};
 
 use crate::bridge;
 use crate::collector::Collector;
@@ -182,7 +182,8 @@ impl JsRuntime {
             .is_some())
     }
 
-    pub fn dispatch(&self, event: &orion_core::UiEvent) -> Result<(), JsError> {
+    /// Whether a listener heard it; bundles made before that answer never say so.
+    pub fn dispatch(&self, event: &orion_core::UiEvent) -> Result<bool, JsError> {
         let args = (
             event.target,
             event.kind.name(),
@@ -190,7 +191,9 @@ impl JsRuntime {
             event.y,
             event.value.clone(),
         );
-        self.call(bridge::DISPATCH, |f| f.call::<_, ()>(args))?;
-        Ok(())
+        let heard = self.call(bridge::DISPATCH, |f| {
+            Ok(f.call::<_, Value>(args)?.as_bool().unwrap_or_default())
+        })?;
+        Ok(heard.unwrap_or_default())
     }
 }

@@ -1,5 +1,6 @@
 mod access;
 mod animate;
+mod directional;
 mod dom;
 mod error;
 mod focus;

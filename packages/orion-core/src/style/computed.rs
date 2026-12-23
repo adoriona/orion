@@ -47,6 +47,7 @@ pub(crate) struct ComputedStyle {
     pub text_align: TextAlign,
     pub white_space: WhiteSpace,
     pub text_overflow: TextOverflow,
+    pub takes_pointer: bool,
     pub z_index: Option<i32>,
     pub direction: Direction,
     pub opacity: f32,
@@ -80,6 +81,7 @@ impl Default for ComputedStyle {
             text_align: TextAlign::Start,
             white_space: WhiteSpace::NORMAL,
             text_overflow: TextOverflow::Clip,
+            takes_pointer: true,
             z_index: None,
             direction: Direction::Ltr,
             opacity: 1.0,
@@ -112,6 +114,7 @@ impl ComputedStyle {
             && self.same_font(other)
             && self.text_align == other.text_align
             && self.white_space == other.white_space
+            && self.takes_pointer == other.takes_pointer
             && self.direction == other.direction
     }
 
@@ -132,6 +135,7 @@ impl ComputedStyle {
             line_height: parent.line_height,
             text_align: parent.text_align,
             white_space: parent.white_space,
+            takes_pointer: parent.takes_pointer,
             direction: parent.direction,
             layout: Style {
                 direction: parent.layout.direction,

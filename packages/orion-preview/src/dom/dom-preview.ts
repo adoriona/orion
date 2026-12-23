@@ -10,6 +10,7 @@ import { escapeIdent, ROOT_ATTRIBUTE } from "./selector-text.ts";
 import type { SheetRule, StyleSheet } from "./style-table.ts";
 
 const BACKEND = "dom";
+const HOVERED = ":hover";
 const CLASS_PREFIX = ".";
 const TEXT_SEPARATOR = "\n";
 
@@ -71,6 +72,10 @@ export class DomPreview implements FrameTarget, PointerTarget, PreviewProbes {
 
   node_count(): number {
     return this.#tree.size;
+  }
+
+  pointer_over(): boolean {
+    return this.#root.querySelector(HOVERED) !== null;
   }
 
   text_by_class(cls: string): string {

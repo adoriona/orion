@@ -9,7 +9,7 @@ export function App() {
   const material = MATERIALS[turn % MATERIALS.length];
   return (
     <div className={`screen ${material.toLowerCase()}`}>
-      <div className="supplies">
+      <div className="supplies" data-focus-wrap="both">
         {SUPPLIES.map((supply) => (
           <button
             key={supply.name}

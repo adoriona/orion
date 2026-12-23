@@ -11,7 +11,7 @@ const material = computed(() => MATERIALS[turn.value % MATERIALS.length]);
 
 <template>
   <div :class="`screen ${material.toLowerCase()}`">
-    <div class="supplies">
+    <div class="supplies" data-focus-wrap="both">
       <button
         v-for="supply in SUPPLIES"
         :key="supply.name"

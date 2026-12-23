@@ -29,6 +29,18 @@ Focus from an action sets `:focus-visible`; a mouse press sets only `:focus`, li
 the pad highlight with `:focus-visible` and both with `:focus`. `:focus-within` matches the
 ancestors of the focused element.
 
+The arrows stop at the last element that way. With `data-focus-wrap="vertical"`, `"horizontal"` or
+`"both"` on a container they go round inside it instead: down from the last row is the first one, and
+right from the end of a row its start. On the axis that wraps, the arrows do not leave the container.
+
+```tsx
+<div className="menu" data-focus-wrap="vertical">
+```
+
+`Ui::action` returns the events it caused, and `UiRuntime::action` (`taken` in C) whether the UI took
+the step: the focus moved, or a listener heard the `click` or the `cancel`. When it did not, the step
+is the host's: it can move on to another window, or close this one on a cancel.
+
 The UI can also move focus itself: `element.focus()` and `blur()` in `@adoriona/orion-dom`, and
 `autoFocus` in React.
 
@@ -38,6 +50,30 @@ The UI can also move focus itself: `element.focus()` and `blur()` in `@adoriona/
   the arrows, A to activate, B to cancel, triggers for next and previous.
 - The preview reads the keyboard only.
 - The example hosts and any other host map their own input to `orion_action`.
+
+## Sharing the pointer with the game
+
+The pointer calls (`pointer_move`, `pointer_down`, `pointer_up` and `touch_start`) return whether the
+pointer is over something of the UI, `over` in C. When it is not, the click belongs to the game
+behind.
+
+Every element inside the root counts, drawn or not, unless its `pointer-events` is `none`. As in CSS
+the value is inherited, so a page that covers the screen lets the pointer through and each panel takes
+it back:
+
+```css
+.page {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.panel {
+  pointer-events: auto;
+}
+```
+
+An element with `none` also lets clicks, hover and touches reach what is under it, such as a badge
+over a button.
 
 ## Touch
 

@@ -3,7 +3,7 @@ use std::ffi::c_char;
 use orion_core::Action;
 
 use crate::runtime::text;
-use crate::{OrionRuntime, OrionStatus, guarded, with};
+use crate::{OrionRuntime, OrionStatus, answer, guarded, with};
 
 pub const ORION_ACTION_UP: u32 = 0;
 pub const ORION_ACTION_DOWN: u32 = 1;
@@ -28,12 +28,21 @@ const ACTIONS: &[(u32, Action)] = &[
 /// Feeds one gamepad or keyboard action (`ORION_ACTION_*`): the arrows move focus to the nearest
 /// focusable element in that direction, next/previous follow document order, activate clicks the
 /// focused element and cancel sends a `cancel` event from it. The first action focuses the
-/// `autofocus` element, or the first focusable one.
+/// `autofocus` element, or the first focusable one. In a container with `data-focus-wrap` the
+/// arrows go round inside it.
+///
+/// `taken` (when not null) receives whether the UI did something with it: the focus moved, or a
+/// listener heard the `click` or `cancel`. When nothing took a cancel, the host can close the
+/// screen.
 ///
 /// # Safety
-/// `runtime` must be a live runtime.
+/// `runtime` must be a live runtime; `taken` null or writable.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn orion_action(runtime: *mut OrionRuntime, action: u32) -> OrionStatus {
+pub unsafe extern "C" fn orion_action(
+    runtime: *mut OrionRuntime,
+    action: u32,
+    taken: *mut bool,
+) -> OrionStatus {
     let Some(action) = ACTIONS
         .iter()
         .find(|(code, _)| *code == action)
@@ -41,29 +50,23 @@ pub unsafe extern "C" fn orion_action(runtime: *mut OrionRuntime, action: u32) -
     else {
         return OrionStatus::InvalidArgument;
     };
-    unsafe {
-        with(runtime, |r| {
-            r.runtime.action(action).map_err(|e| e.to_string())
-        })
-    }
+    unsafe { with(runtime, |r| answer(taken, r.runtime.action(action))) }
 }
 
 /// A finger touches the screen at (x, y). Only the first finger counts; `id` tells fingers apart.
+/// `over` as in `orion_pointer_move`.
 ///
 /// # Safety
-/// `runtime` must be a live runtime.
+/// `runtime` must be a live runtime; `over` null or writable.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn orion_touch_start(
     runtime: *mut OrionRuntime,
     id: u64,
     x: f32,
     y: f32,
+    over: *mut bool,
 ) -> OrionStatus {
-    unsafe {
-        with(runtime, |r| {
-            r.runtime.touch_start(id, x, y).map_err(|e| e.to_string())
-        })
-    }
+    unsafe { with(runtime, |r| answer(over, r.runtime.touch_start(id, x, y))) }
 }
 
 /// The finger moved. Past a few pixels over a scrollable element the touch becomes a scroll and

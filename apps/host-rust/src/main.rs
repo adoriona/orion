@@ -75,9 +75,11 @@ impl Session {
             .ok_or_else(|| messages::missing(class))?;
         let (x, y) = (x + w / 2.0, y + h / 2.0);
         let text = |e: Error| e.to_string();
-        self.runtime.pointer_move(x, y).map_err(text)?;
+        if !self.runtime.pointer_move(x, y).map_err(text)? {
+            return Err(messages::not_over(class));
+        }
         self.runtime.pointer_down(x, y).map_err(text)?;
-        self.runtime.pointer_up(x, y).map_err(text)
+        self.runtime.pointer_up(x, y).map(drop).map_err(text)
     }
 }
 

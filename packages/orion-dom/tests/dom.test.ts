@@ -63,3 +63,15 @@ test("an input event carries the typed value without echoing it back", () => {
   field.remove();
   ops();
 });
+
+test("a dispatch answers whether a listener heard the event", () => {
+  const box = document.createElement("div");
+  const label = document.createElement("span");
+  box.appendChild(label);
+  assert.equal(dispatch(label.id, "click", 0, 0), false);
+  box.addEventListener("click", () => {});
+  assert.equal(dispatch(label.id, "click", 0, 0), true);
+  assert.equal(dispatch(label.id, "cancel", 0, 0), false);
+  box.remove();
+  ops();
+});

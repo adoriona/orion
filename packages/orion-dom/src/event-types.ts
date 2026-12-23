@@ -14,5 +14,5 @@ export interface OrionEvent {
 
 export type Listener = (this: OrionElement, event: OrionEvent) => void;
 export type EventWrapper = (run: () => void, type: string) => void;
-export type Dispatch = (id: number, type: string, x: number, y: number, value?: string) => void;
+export type Dispatch = (id: number, type: string, x: number, y: number, value?: string) => boolean;
 export type TakeOps = () => string | null;

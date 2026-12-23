@@ -220,7 +220,7 @@ impl App {
             touch.location.y as f32 / scale,
         );
         let result = match touch.phase {
-            TouchPhase::Started => runtime.touch_start(touch.id, x, y),
+            TouchPhase::Started => runtime.touch_start(touch.id, x, y).map(drop),
             TouchPhase::Moved => runtime.touch_move(touch.id, x, y),
             TouchPhase::Ended => runtime.touch_end(touch.id, x, y),
             TouchPhase::Cancelled => {
@@ -245,7 +245,7 @@ impl App {
     }
 }
 
-fn report(result: Result<(), orion_js::Error>) {
+fn report<T>(result: Result<T, orion_js::Error>) {
     if let Err(e) = result {
         eprintln!("{e}");
     }

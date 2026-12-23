@@ -1,6 +1,7 @@
 use taffy::Display;
 
 use crate::Ui;
+use crate::directional;
 use crate::dom::{Document, Element, NodeKey, NodeKind};
 use crate::input::{EventKind, UiEvent, chain, mark_state_change};
 use crate::stacking::clips;
@@ -60,9 +61,6 @@ const FOCUSABLE_TAGS: &[&str] = &["button", "input", "select", "textarea", "a"];
 const ATTR_TABINDEX: &str = "tabindex";
 const ATTR_DISABLED: &str = "disabled";
 const ATTR_AUTOFOCUS: &str = "autofocus";
-const ORTHOGONAL_WEIGHT: f32 = 2.0;
-const ALIGNMENT_WEIGHT: f32 = 0.1;
-const AHEAD_EPSILON: f32 = 0.5;
 
 pub(crate) fn attribute<'a>(element: &'a Element, name: &str) -> Option<&'a str> {
     element
@@ -72,7 +70,7 @@ pub(crate) fn attribute<'a>(element: &'a Element, name: &str) -> Option<&'a str>
         .map(|(_, value)| value.as_str())
 }
 
-fn element(doc: &Document, key: NodeKey) -> Option<&Element> {
+pub(crate) fn element(doc: &Document, key: NodeKey) -> Option<&Element> {
     match &doc.get(key).kind {
         NodeKind::Element(element) => Some(element),
         NodeKind::Text(_) => None,
@@ -106,7 +104,7 @@ pub(crate) fn focusable(doc: &Document, key: NodeKey) -> bool {
     tab_order && !is_disabled(doc, key) && rendered(doc, key)
 }
 
-fn focusables(doc: &Document) -> Vec<NodeKey> {
+pub(crate) fn focusables(doc: &Document) -> Vec<NodeKey> {
     doc.preorder()
         .into_iter()
         .filter(|&k| focusable(doc, k))
@@ -142,7 +140,7 @@ pub(crate) fn action(ui: &mut Ui, action: Action) -> Vec<UiEvent> {
     let target = match action {
         Action::Activate => return vec![event_at(ui, from, EventKind::Click)],
         Action::Next | Action::Previous => step(&ui.doc, from, action == Action::Next),
-        _ => spatial(ui, from, action),
+        _ => directional::next(ui, from, action),
     };
     match target {
         Some(k) => set_focus(ui, Some(k), true),
@@ -160,55 +158,6 @@ fn step(doc: &Document, from: NodeKey, forward: bool) -> Option<NodeKey> {
         (index + len - 1) % len
     };
     Some(all[next])
-}
-
-struct Span {
-    start: f32,
-    end: f32,
-    cross_start: f32,
-    cross_end: f32,
-}
-
-fn project(b: [f32; 4], action: Action) -> Span {
-    let (x0, y0, x1, y1) = (b[0], b[1], b[0] + b[2], b[1] + b[3]);
-    let (start, end, cross_start, cross_end) = match action {
-        Action::Down => (y0, y1, x0, x1),
-        Action::Up => (-y1, -y0, x0, x1),
-        Action::Right => (x0, x1, y0, y1),
-        _ => (-x1, -x0, y0, y1),
-    };
-    Span {
-        start,
-        end,
-        cross_start,
-        cross_end,
-    }
-}
-
-fn score(from: &Span, to: &Span) -> Option<(bool, f32)> {
-    let center = |s: &Span| (s.start + s.end) * 0.5;
-    let cross_center = |s: &Span| (s.cross_start + s.cross_end) * 0.5;
-    if center(to) <= center(from) + AHEAD_EPSILON || to.end <= from.end {
-        return None;
-    }
-    let gap = (to.start - from.end).max(0.0);
-    let overlap = to.cross_end.min(from.cross_end) - to.cross_start.max(from.cross_start);
-    let alignment = (cross_center(to) - cross_center(from)).abs();
-    let value = gap + ORTHOGONAL_WEIGHT * (-overlap).max(0.0) + ALIGNMENT_WEIGHT * alignment;
-    Some((overlap <= 0.0, value))
-}
-
-fn spatial(ui: &Ui, from: NodeKey, action: Action) -> Option<NodeKey> {
-    let origin = project(ui.layout.absolute_box(&ui.doc, from), action);
-    focusables(&ui.doc)
-        .into_iter()
-        .filter(|&k| k != from)
-        .filter_map(|k| {
-            let span = project(ui.layout.absolute_box(&ui.doc, k), action);
-            score(&origin, &span).map(|s| (s, k))
-        })
-        .min_by(|a, b| a.0.0.cmp(&b.0.0).then(a.0.1.total_cmp(&b.0.1)))
-        .map(|(_, k)| k)
 }
 
 pub(crate) fn event_at(ui: &Ui, key: NodeKey, kind: EventKind) -> UiEvent {

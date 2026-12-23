@@ -118,7 +118,12 @@ id como clave; ver [Imágenes](./images).
 
 Ver [Entrada y foco](./input), [Animaciones](./animations) y [Accesibilidad](./accessibility).
 `ORION_ABI_VERSION` es 3: los elementos de dibujo llevan el trozo de la imagen que hay que dibujar
-(`source`) y su tinte (`color`).
+(`source`), su tinte (`color`) y el sitio de una caja girada (`matrix`), y las llamadas del puntero y
+`orion_action` responden.
+
+Las llamadas del puntero reciben un `bool *over` y `orion_action` un `bool *taken`, que pueden ser
+nulos: si el puntero está sobre la UI y si la UI usó el paso. Mira
+[Compartir el puntero con el juego](./input#compartir-el-puntero-con-el-juego).
 
 ## Puente con el host
 

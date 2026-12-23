@@ -25,6 +25,7 @@ export const KEYWORD_PROPERTIES = new Map<string, string[]>([
   ["justify-items", ["normal", ...ITEM_ALIGNMENT]],
   ["justify-self", ["auto", ...ITEM_ALIGNMENT]],
   ["white-space", ["normal", "nowrap", "pre", "pre-wrap", "pre-line"]],
+  ["pointer-events", ["auto", "none"]],
   ["text-overflow", ["clip", "ellipsis"]],
   ["text-align", ["left", "center", "right", "start", "end"]],
   ["direction", ["ltr", "rtl"]],

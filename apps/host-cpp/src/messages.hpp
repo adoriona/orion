@@ -15,6 +15,9 @@ inline std::string too_expensive(const std::string& name, int price) {
   return name + " costs " + std::to_string(price);
 }
 inline std::string unreadable(const std::string& path) { return "cannot read " + path; }
+inline std::string not_over(const std::string& class_name) {
+  return "the UI leaves the pointer to the game at ." + class_name;
+}
 inline std::string missing(const std::string& class_name) { return "no element ." + class_name; }
 inline std::string expected(const std::string& class_name, const std::string& want, const std::string& got) {
   return "." + class_name + ": expected \"" + want + "\", got \"" + got + "\"";
@@ -29,6 +32,7 @@ inline std::string permissions(const std::string& what, const std::string& names
 inline const char* const kRequested = "requested";
 inline const char* const kGranted = "granted";
 inline const char* const kPlayerAccepts = "player accepts the requested permissions";
+inline const char* const kCancelFree = "nothing in the UI took the cancel: a game would close the shop now";
 inline const char* const kStopped = "the UI was stopped, falling back to the default screen: ";
 
 }  // namespace messages

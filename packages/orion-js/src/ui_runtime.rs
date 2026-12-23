@@ -1,4 +1,4 @@
-use orion_core::{Action, Key, Ui, UiEvent};
+use orion_core::{Action, EventKind, Key, Ui, UiEvent};
 use serde_json::Value as Json;
 
 use crate::bridge;
@@ -107,45 +107,55 @@ impl UiRuntime {
         self.host_link()?.reply(id, result).map_err(Error::Host)
     }
 
-    pub fn pointer_move(&mut self, x: f32, y: f32) -> Result<(), Error> {
+    /// This and the next two return whether the pointer is over something of the UI.
+    pub fn pointer_move(&mut self, x: f32, y: f32) -> Result<bool, Error> {
         self.guard(|rt| {
             let events = rt.ui.pointer_move(x, y);
-            rt.dispatch_all(&events)
+            let over = rt.ui.pointer_over();
+            rt.dispatch_all(&events)?;
+            Ok(over)
         })
     }
 
-    pub fn pointer_down(&mut self, x: f32, y: f32) -> Result<(), Error> {
+    pub fn pointer_down(&mut self, x: f32, y: f32) -> Result<bool, Error> {
         self.guard(|rt| {
             let events = rt.ui.pointer_down(x, y);
-            rt.dispatch_all(&events)
+            let over = rt.ui.pointer_over();
+            rt.dispatch_all(&events)?;
+            Ok(over)
         })
     }
 
-    pub fn pointer_up(&mut self, x: f32, y: f32) -> Result<(), Error> {
+    pub fn pointer_up(&mut self, x: f32, y: f32) -> Result<bool, Error> {
         self.guard(|rt| {
             let events = rt.ui.pointer_up(x, y);
-            rt.dispatch_all(&events)
+            let over = rt.ui.pointer_over();
+            rt.dispatch_all(&events)?;
+            Ok(over)
         })
     }
 
-    pub fn touch_start(&mut self, id: u64, x: f32, y: f32) -> Result<(), Error> {
+    /// Returns whether the finger is on something of the UI.
+    pub fn touch_start(&mut self, id: u64, x: f32, y: f32) -> Result<bool, Error> {
         self.guard(|rt| {
+            let over = rt.ui.takes_pointer_at(x, y);
             let events = rt.ui.touch_start(id, x, y);
-            rt.dispatch_all(&events)
+            rt.dispatch_all(&events)?;
+            Ok(over)
         })
     }
 
     pub fn touch_move(&mut self, id: u64, x: f32, y: f32) -> Result<(), Error> {
         self.guard(|rt| {
             let events = rt.ui.touch_move(id, x, y);
-            rt.dispatch_all(&events)
+            rt.dispatch_all(&events).map(drop)
         })
     }
 
     pub fn touch_end(&mut self, id: u64, x: f32, y: f32) -> Result<(), Error> {
         self.guard(|rt| {
             let events = rt.ui.touch_end(id, x, y);
-            rt.dispatch_all(&events)
+            rt.dispatch_all(&events).map(drop)
         })
     }
 
@@ -153,24 +163,26 @@ impl UiRuntime {
         self.ui.touch_cancel(id);
     }
 
-    pub fn action(&mut self, action: Action) -> Result<(), Error> {
+    /// Returns whether the UI took the step: the focus moved, or a listener heard it.
+    pub fn action(&mut self, action: Action) -> Result<bool, Error> {
         self.guard(|rt| {
             let events = rt.ui.action(action);
-            rt.dispatch_all(&events)
+            let heard = rt.dispatch_all(&events)?;
+            Ok(heard || events.iter().any(|event| event.kind == EventKind::Focus))
         })
     }
 
     pub fn text_input(&mut self, text: &str) -> Result<(), Error> {
         self.guard(|rt| {
             let events = rt.ui.text_input(text);
-            rt.dispatch_all(&events)
+            rt.dispatch_all(&events).map(drop)
         })
     }
 
     pub fn key(&mut self, key: Key) -> Result<(), Error> {
         self.guard(|rt| {
             let events = rt.ui.key(key);
-            rt.dispatch_all(&events)
+            rt.dispatch_all(&events).map(drop)
         })
     }
 
@@ -234,10 +246,12 @@ impl UiRuntime {
         Ok(())
     }
 
-    fn dispatch_all(&mut self, events: &[UiEvent]) -> Result<(), Error> {
+    /// Whether a listener heard any of them.
+    fn dispatch_all(&mut self, events: &[UiEvent]) -> Result<bool, Error> {
+        let mut heard = false;
         for event in events {
-            self.js.dispatch(event)?;
+            heard |= self.js.dispatch(event)?;
         }
-        Ok(())
+        Ok(heard)
     }
 }

@@ -21,6 +21,7 @@ const LAYERS_AND_GRID = [
   "z-index",
   "white-space",
   "text-overflow",
+  "pointer-events",
   "grid-auto-flow",
   "grid-area",
   "justify-items",

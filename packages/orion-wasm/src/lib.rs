@@ -125,6 +125,10 @@ mod web {
             events_json(self.ui.pointer_up(x, y))
         }
 
+        pub fn pointer_over(&self) -> bool {
+            self.ui.pointer_over()
+        }
+
         pub fn action(&mut self, name: &str) -> String {
             let events = Action::parse(name)
                 .map(|action| self.ui.action(action))

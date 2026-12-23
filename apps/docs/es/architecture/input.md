@@ -31,6 +31,19 @@ El foco que viene de una acción activa `:focus-visible`; una pulsación del rat
 `:focus`, como en un navegador. Da estilo al resalte del mando con `:focus-visible` y a los dos
 con `:focus`. `:focus-within` coincide con los ancestros del elemento enfocado.
 
+Las flechas paran en el último elemento de esa dirección. Con `data-focus-wrap="vertical"`,
+`"horizontal"` o `"both"` en un contenedor dan la vuelta dentro de él: hacia abajo desde la última fila
+se llega a la primera, y hacia la derecha desde el final de una fila a su principio. En el eje que da
+la vuelta, las flechas no salen del contenedor.
+
+```tsx
+<div className="menu" data-focus-wrap="vertical">
+```
+
+`Ui::action` devuelve los eventos que causó, y `UiRuntime::action` (`taken` en C) si la UI usó el paso:
+el foco se movió, o alguien escuchó el `click` o el `cancel`. Si no lo usó, el paso es del host: puede
+pasar a otra ventana, o cerrar esta con un cancel.
+
 La UI también puede mover el foco: `element.focus()` y `blur()` en `@adoriona/orion-dom`, y
 `autoFocus` en React.
 
@@ -40,6 +53,29 @@ La UI también puede mover el foco: `element.focus()` y `blur()` en `@adoriona/o
   para las flechas, A para activar, B para cancelar y los gatillos para siguiente y anterior.
 - La vista previa lee solo el teclado.
 - Los hosts de ejemplo y cualquier otro host asignan su propia entrada a `orion_action`.
+
+## Compartir el puntero con el juego
+
+Las llamadas del puntero (`pointer_move`, `pointer_down`, `pointer_up` y `touch_start`) devuelven si el
+puntero está sobre algo de la UI, `over` en C. Cuando no lo está, el clic es del juego que hay detrás.
+
+Cuenta cualquier elemento dentro de la raíz, se dibuje o no, salvo que su `pointer-events` sea `none`.
+Como en CSS, el valor se hereda, así que una página que cubre la pantalla deja pasar el puntero y cada
+panel lo recupera:
+
+```css
+.page {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.panel {
+  pointer-events: auto;
+}
+```
+
+Un elemento con `none` también deja que los clics, el hover y los toques lleguen a lo que tiene debajo,
+como una insignia encima de un botón.
 
 ## Táctil
 
