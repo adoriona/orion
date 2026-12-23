@@ -16,6 +16,7 @@ and never touches a GPU.
 - `src/text.rs`, `src/text/`: fonts and their fallback chain, shaping, lines and glyph rasterising
 - `src/query.rs`: what a host can ask about the document
 - `src/input.rs`: pointer state, hit testing and the events it raises
+- `src/stacking.rs`: where each box is on screen and in which order they pile up, for paint and hits
 - `src/paint.rs`: the display list (`DisplayList`, `DrawItem`) and glyph uploads
 - `src/messages.rs`, `src/error.rs`: error texts and `Error`
 

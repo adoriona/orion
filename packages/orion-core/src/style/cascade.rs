@@ -70,6 +70,7 @@ pub(crate) fn restyle(
         node.flags.layout_style |= layout_style;
         node.flags.restyle = false;
         node.styled = true;
+        let transformed = node.style.transform.is_none() != style.transform.is_none();
         node.style = style;
         if inherited_changed {
             let children = node.children.clone();
@@ -77,6 +78,7 @@ pub(crate) fn restyle(
                 doc.get_mut(child).flags.restyle = true;
             }
         }
+        doc.transforms_changed |= transformed;
     }
     layout_changed
 }

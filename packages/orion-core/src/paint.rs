@@ -8,10 +8,10 @@ use std::ops::Range;
 
 use crate::Viewport;
 use crate::dom::{NodeKey, NodeKind};
-use crate::geometry::Matrix;
+use crate::geometry::{Matrix, overlap};
 use crate::images::{ImageId, Images};
 use crate::layout::is_text_run;
-use crate::stacking::{Frame, Space, Walk};
+use crate::stacking::{Frame, Walk};
 use crate::text::Fonts;
 
 pub(crate) use field::Field;
@@ -110,13 +110,6 @@ struct Painter<'a> {
     out: &'a mut DisplayList,
 }
 
-fn visible(rect: [f32; 4], clip: [f32; 4]) -> bool {
-    rect[0] < clip[0] + clip[2]
-        && rect[1] < clip[1] + clip[3]
-        && rect[0] + rect[2] > clip[0]
-        && rect[1] + rect[3] > clip[1]
-}
-
 pub(crate) fn build(
     walk: Walk,
     images: &Images,
@@ -137,11 +130,11 @@ pub(crate) fn build(
         field,
         out,
     };
-    painter.node(walk.doc.root(), frame);
+    painter.node(walk.doc.root(), &frame);
 }
 
 impl Painter<'_> {
-    fn node(&mut self, key: NodeKey, parent: Frame) {
+    fn node(&mut self, key: NodeKey, parent: &Frame) {
         let walk = self.walk;
         let Some((frame, rect)) = walk.place(key, parent) else {
             return;
@@ -149,41 +142,41 @@ impl Painter<'_> {
         let node = walk.doc.get(key);
         let first = self.out.items.len();
         if matches!(node.kind, NodeKind::Text(_)) {
-            self.text(key, frame);
-            self.turn(first, frame.space);
+            self.text(key, &frame);
+            self.turn(first, &frame);
             return;
         }
-        if visible(rect, frame.clip) {
-            self.background(key, rect, frame);
-            self.image(key, frame);
-            self.field(key, frame);
-            self.turn(first, frame.space);
+        if overlap(rect, frame.clip) {
+            self.background(key, rect, &frame);
+            self.image(key, &frame);
+            self.field(key, &frame);
+            self.turn(first, &frame);
         }
         let Some(inner) = walk.inside(key, frame, rect) else {
             return;
         };
         if is_text_run(walk.doc, key) {
             let first = self.out.items.len();
-            self.text(key, inner);
-            self.turn(first, inner.space);
+            self.text(key, &inner);
+            self.turn(first, &inner);
             return;
         }
-        let layers = walk.layers(key, inner);
+        let layers = walk.layers(key, &inner);
         for layer in &layers.behind {
-            self.node(layer.key, layer.parent);
+            self.node(layer.key, &layer.parent);
         }
-        for &child in node.children.iter().filter(|&&c| walk.in_tree_order(c)) {
-            self.node(child, inner);
+        for child in walk.in_view(node, &inner) {
+            self.node(child, &inner);
         }
         for layer in &layers.front {
-            self.node(layer.key, layer.parent);
+            self.node(layer.key, &layer.parent);
         }
     }
 
     /// The items from `first` on belong to a turned box.
-    fn turn(&mut self, first: usize, space: Option<Space>) {
+    fn turn(&mut self, first: usize, frame: &Frame) {
         let end = self.out.items.len();
-        let Some(space) = space.filter(|_| end > first) else {
+        let Some(space) = frame.space.as_ref().filter(|_| end > first) else {
             return;
         };
         let turn = Turn {

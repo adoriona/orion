@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use serde_json::Value as Json;
 
 use super::keyframes::Keyframes;
@@ -14,6 +16,8 @@ pub struct StyleSheet {
     pub(super) rules: Vec<Rule>,
     /// Some rule sets a `z-index`.
     pub(super) layered: bool,
+    /// What its `url()` values name.
+    pub(crate) pictures: Vec<Rc<str>>,
     pub(super) keyframes: Vec<Keyframes>,
 }
 
@@ -52,26 +56,23 @@ impl StyleSheet {
             .iter()
             .map(Rule::from_json)
             .collect::<Result<Vec<Rule>, _>>()?;
-        let mut declarations = rules.iter().flat_map(|rule| &rule.declarations);
-        let layered = declarations.any(|d| d.property == Property::ZIndex);
+        let declarations = || rules.iter().flat_map(|rule| &rule.declarations);
+        let layered = declarations().any(|d| d.property == Property::ZIndex);
+        let picture = |declaration: &Declaration| match &declaration.value {
+            Value::Url(url) => Some(Rc::clone(url)),
+            _ => None,
+        };
+        let pictures = declarations().filter_map(picture).collect();
         Ok(Self {
             rules,
             layered,
+            pictures,
             keyframes: Keyframes::all_from_json(json)?,
         })
     }
 
     pub fn rule_count(&self) -> usize {
         self.rules.len()
-    }
-
-    /// The pictures its `url()` values name.
-    pub(crate) fn pictures(&self) -> impl Iterator<Item = &str> {
-        let declarations = self.rules.iter().flat_map(|rule| &rule.declarations);
-        declarations.filter_map(|declaration| match &declaration.value {
-            Value::Url(url) => Some(&**url),
-            _ => None,
-        })
     }
 
     pub(super) fn uses_pointer_state(&self) -> bool {

@@ -272,12 +272,17 @@ impl Ui {
             self.dirty.layout |= layout_changed;
             self.dirty.paint = true;
         }
+        let mut moved = std::mem::take(&mut self.doc.transforms_changed);
         if self.dirty.layout {
+            moved = true;
             self.layout
                 .compute(&mut self.doc, &mut self.fonts, &self.images, self.viewport);
             self.dirty.layout = false;
             self.layout_passes += 1;
             self.dirty.paint = true;
+        }
+        if moved {
+            self.layout.measure_reach(&self.doc);
         }
     }
 

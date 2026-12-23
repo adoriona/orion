@@ -153,7 +153,11 @@ fn move_all(ui: &mut Ui, keys: Vec<NodeKey>, dt_ms: f32) {
             motion.playing.remove(key);
             continue;
         }
-        if motion.advance(key, &mut doc.get_mut(key).style, dt_ms) {
+        let style = &mut doc.get_mut(key).style;
+        let straight = style.transform.is_none();
+        let inherited = motion.advance(key, style, dt_ms);
+        doc.transforms_changed |= straight != style.transform.is_none();
+        if inherited {
             mark_children(doc, key);
             dirty.style = true;
         }

@@ -22,7 +22,7 @@ fn inside(rect: [f32; 4], source: [f32; 4], size: [f32; 2]) -> Option<([f32; 4],
 }
 
 impl Painter<'_> {
-    pub(super) fn image(&mut self, key: NodeKey, frame: Frame) {
+    pub(super) fn image(&mut self, key: NodeKey, frame: &Frame) {
         let Some(src) = images::src(self.walk.doc, key) else {
             return;
         };

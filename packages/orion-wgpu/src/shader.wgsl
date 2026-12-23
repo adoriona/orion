@@ -32,10 +32,10 @@ struct VsOut {
     @builtin(position) pos: vec4<f32>,
     @location(0) local: vec2<f32>,
     @location(1) uv: vec2<f32>,
-    @location(2) color: vec4<f32>,
-    @location(3) border_color: vec4<f32>,
+    @location(2) @interpolate(flat) color: vec4<f32>,
+    @location(3) @interpolate(flat) border_color: vec4<f32>,
     @location(4) @interpolate(flat) params: vec4<f32>,
-    @location(5) size: vec2<f32>,
+    @location(5) @interpolate(flat) size: vec2<f32>,
     @location(6) @interpolate(flat) clip: vec4<f32>,
     @location(7) @interpolate(flat) uv_bounds: vec4<f32>,
     @location(8) @interpolate(flat) widths: vec4<f32>,
@@ -110,6 +110,13 @@ fn inside(p: vec2<f32>, rect: vec4<f32>) -> bool {
     return p.x >= rect.x && p.y >= rect.y && p.x < rect.x + rect.z && p.y < rect.y + rect.w;
 }
 
+// Far from the corners and borders of a box, where only its fill shows: most of its pixels.
+fn deep_inside(in: VsOut) -> bool {
+    let borders = max(max(in.widths.x, in.widths.y), max(in.widths.z, in.widths.w));
+    let rim = max(in.params.x, borders) + 1.0;
+    return all(min(in.local, in.size - in.local) > vec2(rim));
+}
+
 // How much of a pixel of a turned box its clip leaves.
 fn clip_cover(p: vec2<f32>, clip: vec4<f32>) -> f32 {
     let room = min(p - clip.xy, clip.xy + clip.zw - p) + 0.5;
@@ -138,6 +145,9 @@ fn paint(in: VsOut) -> vec4<f32> {
     if in.params.z > 0.5 {
         let a = textureSampleLevel(atlas_tex, atlas_sampler, clamp(in.uv, in.uv_bounds.xy, in.uv_bounds.zw), 0.0).r * in.color.a;
         return vec4(in.color.rgb * a, a);
+    }
+    if deep_inside(in) {
+        return vec4(in.color.rgb * in.color.a, in.color.a);
     }
     let half = in.size * 0.5;
     let r = min(in.params.x, min(half.x, half.y));

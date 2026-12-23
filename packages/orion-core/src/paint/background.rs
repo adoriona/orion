@@ -1,10 +1,11 @@
 use super::{ALL_SIDES, DrawItem, Frame, Painter, faded};
 use crate::dom::NodeKey;
+use crate::style::ComputedStyle;
 
 const SIDES: usize = 4;
 
 impl Painter<'_> {
-    pub(super) fn background(&mut self, key: NodeKey, phys: [f32; 4], frame: Frame) {
+    pub(super) fn background(&mut self, key: NodeKey, phys: [f32; 4], frame: &Frame) {
         let walk = self.walk;
         let style = &walk.doc.get(key).style;
         let mut widths = [0.0; SIDES];
@@ -14,12 +15,6 @@ impl Painter<'_> {
                 .borders(walk.doc, key)
                 .map(|width| width * frame.scale);
         }
-        let colors = style.border_colors;
-        let sides = || (0..SIDES).filter(|&side| widths[side] > 0.0 && colors[side][3] > 0.0);
-        let first = sides().next().map(|side| colors[side]);
-        let uniform = (0..SIDES)
-            .filter(|&side| widths[side] > 0.0)
-            .all(|side| Some(colors[side]) == first);
         let rect = |color, border_widths, border_color, sides| DrawItem::Rect {
             rect: phys,
             color: faded(color, frame.opacity),
@@ -30,24 +25,45 @@ impl Painter<'_> {
             clip: frame.clip,
         };
         let items = &mut self.out.items;
-        if let Some(color) = first.filter(|_| uniform) {
+        let bordered = widths.iter().any(|&width| width > 0.0);
+        let color = bordered.then(|| one_color(style, widths)).flatten();
+        if let Some(color) = color {
             items.push(rect(style.background, widths, color, ALL_SIDES));
-        } else {
-            if style.background[3] > 0.0 {
-                items.push(rect(style.background, [0.0; SIDES], [0.0; 4], ALL_SIDES));
-            }
-            for side in sides() {
-                if sides()
-                    .take_while(|&other| other < side)
-                    .any(|other| colors[other] == colors[side])
-                {
-                    continue;
-                }
-                let same = sides().filter(|&other| colors[other] == colors[side]);
-                let mask = same.fold(0, |mask, other| mask | 1 << other);
-                items.push(rect([0.0; 4], widths, colors[side], mask));
+        } else if style.background[3] > 0.0 {
+            items.push(rect(style.background, [0.0; SIDES], [0.0; 4], ALL_SIDES));
+        }
+        if bordered && color.is_none() {
+            for (color, sides) in colored_sides(style, widths) {
+                items.push(rect([0.0; 4], widths, color, sides));
             }
         }
         self.border_image(key, phys, frame);
     }
+}
+
+fn shown(style: &ComputedStyle, widths: [f32; SIDES], side: usize) -> bool {
+    widths[side] > 0.0 && style.border_colors[side][3] > 0.0
+}
+
+/// The colour of the border when all its sides share it.
+fn one_color(style: &ComputedStyle, widths: [f32; SIDES]) -> Option<[f32; 4]> {
+    let colors = &style.border_colors;
+    let first = (0..SIDES).find(|&side| shown(style, widths, side))?;
+    let mut drawn = (0..SIDES).filter(|&side| widths[side] > 0.0);
+    drawn
+        .all(|side| colors[side] == colors[first])
+        .then_some(colors[first])
+}
+
+/// Each colour of the border with the sides it paints.
+fn colored_sides(style: &ComputedStyle, widths: [f32; SIDES]) -> Vec<([f32; 4], u8)> {
+    let mut groups: Vec<([f32; 4], u8)> = Vec::with_capacity(SIDES);
+    for side in (0..SIDES).filter(|&side| shown(style, widths, side)) {
+        let color = style.border_colors[side];
+        match groups.iter_mut().find(|(other, _)| *other == color) {
+            Some((_, sides)) => *sides |= 1 << side,
+            None => groups.push((color, 1 << side)),
+        }
+    }
+    groups
 }

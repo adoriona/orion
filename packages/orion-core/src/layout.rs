@@ -1,5 +1,6 @@
 mod boxes;
 mod measure;
+mod reach;
 
 use std::rc::Rc;
 
@@ -26,6 +27,7 @@ pub(crate) struct Layout {
     tree: TaffyTree<Leaf>,
     anonymous: SecondaryMap<NodeKey, taffy::NodeId>,
     sizes: TextSizes,
+    reach: SecondaryMap<NodeKey, [f32; 4]>,
 }
 
 // Taffy keeps the absolute children it placed for a box until that box reports a positioning area
@@ -67,6 +69,7 @@ impl Layout {
             tree: TaffyTree::new(),
             anonymous: SecondaryMap::new(),
             sizes: TextSizes::default(),
+            reach: SecondaryMap::new(),
         }
     }
 

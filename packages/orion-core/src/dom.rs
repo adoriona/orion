@@ -59,6 +59,8 @@ pub(crate) struct Document {
     nodes: SlotMap<NodeKey, Node>,
     ids: HashMap<NodeId, NodeKey>,
     root: NodeKey,
+    /// A box got its first transform or lost it since the last look at how far boxes reach.
+    pub transforms_changed: bool,
 }
 
 impl Document {
@@ -67,6 +69,7 @@ impl Document {
             nodes: SlotMap::with_key(),
             ids: HashMap::new(),
             root: NodeKey::default(),
+            transforms_changed: false,
         };
         let root = doc
             .create(

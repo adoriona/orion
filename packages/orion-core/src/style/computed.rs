@@ -98,7 +98,11 @@ impl Default for ComputedStyle {
 }
 
 impl ComputedStyle {
+    #[inline]
     pub fn matrix(&self, size: [f32; 2]) -> Option<Matrix> {
+        if self.transform.is_none() {
+            return None;
+        }
         self.transform.matrix(size, self.transform_origin)
     }
 
@@ -127,7 +131,7 @@ impl ComputedStyle {
     }
 
     pub fn inherit(parent: &ComputedStyle) -> Self {
-        Self {
+        let mut style = Self {
             color: parent.color,
             font_size: parent.font_size,
             font_families: Rc::clone(&parent.font_families),
@@ -137,12 +141,10 @@ impl ComputedStyle {
             white_space: parent.white_space,
             takes_pointer: parent.takes_pointer,
             direction: parent.direction,
-            layout: Style {
-                direction: parent.layout.direction,
-                ..Self::default().layout
-            },
             ..Self::default()
-        }
+        };
+        style.layout.direction = parent.layout.direction;
+        style
     }
 
     /// What the root inherits: the default font size times the player's text scale.

@@ -1,5 +1,6 @@
 mod chain;
 mod itemize;
+mod key_hash;
 mod lines;
 mod shape;
 
@@ -11,6 +12,7 @@ use crate::messages;
 use crate::paint::{GlyphKey, GlyphUpload};
 
 pub(crate) use chain::{NORMAL_WEIGHT, families};
+use key_hash::KeyHash;
 pub(crate) use lines::Direction;
 use shape::ShapePlans;
 
@@ -114,7 +116,7 @@ pub(crate) struct FontFace {
 #[derive(Default)]
 pub(crate) struct Fonts {
     faces: Vec<FontFace>,
-    glyphs: HashMap<GlyphKey, GlyphInfo>,
+    glyphs: HashMap<GlyphKey, GlyphInfo, KeyHash>,
     uploads: Vec<GlyphUpload>,
     layouts: HashMap<LayoutKey, Rc<TextLayout>>,
     chains: HashMap<(Rc<str>, u16), Rc<[u16]>>,

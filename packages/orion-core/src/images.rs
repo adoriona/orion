@@ -120,12 +120,12 @@ pub(crate) fn source(doc: &Document, images: &Images, key: NodeKey) -> Option<[f
 
 fn missing(ui: &Ui) -> Vec<String> {
     let (doc, images) = (&ui.doc, &ui.images);
-    let in_sheets = ui.sheets.iter().flat_map(|(_, sheet)| sheet.pictures());
+    let in_sheets = ui.sheets.iter().flat_map(|(_, sheet)| &sheet.pictures);
     let mut out: Vec<String> = doc
         .preorder()
         .into_iter()
         .filter_map(|key| src(doc, key))
-        .chain(in_sheets)
+        .chain(in_sheets.map(|picture| &**picture))
         .filter(|src| images.id(src).is_none())
         .map(str::to_owned)
         .collect();

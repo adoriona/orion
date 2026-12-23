@@ -4,7 +4,7 @@ use crate::Ui;
 use crate::dom::{Document, NodeId, NodeKey, NodeKind};
 use crate::focus;
 use crate::geometry::contains;
-use crate::stacking::{Frame, Walk};
+use crate::stacking::{Frame, Layer, Walk};
 use crate::style::{pointer_state_reaches_descendants, sheets_use_pointer_state};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,28 +66,31 @@ impl InputState {
     }
 }
 
-/// The box on top at a point: the painting order, backwards.
-fn hit_test(walk: Walk, key: NodeKey, parent: Frame, point: [f32; 2]) -> Option<NodeKey> {
+/// The box on top at a point, of those in `parent`: the painting order, backwards.
+fn hit_test(walk: Walk, key: NodeKey, parent: &Frame, point: [f32; 2]) -> Option<NodeKey> {
     let node = walk.doc.get(key);
-    if !matches!(node.kind, NodeKind::Element(_)) || !shows(&parent, point) {
+    if !matches!(node.kind, NodeKind::Element(_)) {
         return None;
     }
     let (frame, rect) = walk.place(key, parent)?;
-    if let Some(inner) = walk.inside(key, frame, rect) {
-        let layers = walk.layers(key, inner);
-        let in_order = node.children.iter().filter(|&&c| walk.in_tree_order(c));
-        let mut found = (layers.front.iter().rev().map(|l| (l.key, l.parent)))
-            .chain(in_order.rev().map(|&child| (child, inner)))
-            .chain(layers.behind.iter().rev().map(|l| (l.key, l.parent)));
-        if let Some(hit) = found.find_map(|(key, frame)| hit_test(walk, key, frame, point)) {
-            return Some(hit);
-        }
-    }
-    if !node.style.takes_pointer {
-        return None;
-    }
-    let inside = frame.locate(point).is_some_and(|p| contains(rect, p));
-    inside.then_some(key)
+    let over = node.style.takes_pointer && frame.locate(point).is_some_and(|p| contains(rect, p));
+    let inner = walk.inside(key, frame, rect);
+    let below = inner.filter(|inner| shows(inner, point));
+    let found = below.and_then(|inner| hit_inside(walk, key, &inner, point));
+    found.or(over.then_some(key))
+}
+
+fn hit_inside(walk: Walk, key: NodeKey, inner: &Frame, point: [f32; 2]) -> Option<NodeKey> {
+    let layers = walk.layers(key, inner);
+    let hit = |layer: &Layer| {
+        let seen = shows(&layer.parent, point);
+        seen.then(|| hit_test(walk, layer.key, &layer.parent, point))?
+    };
+    let mut in_order = walk.in_view(walk.doc.get(key), inner).rev();
+    let front = layers.front.iter().rev().find_map(hit);
+    front
+        .or_else(|| in_order.find_map(|child| hit_test(walk, child, inner, point)))
+        .or_else(|| layers.behind.iter().rev().find_map(hit))
 }
 
 fn shows(frame: &Frame, point: [f32; 2]) -> bool {
@@ -128,7 +131,11 @@ pub(crate) fn chain(doc: &Document, key: Option<NodeKey>) -> Vec<NodeKey> {
 pub(crate) fn hit(ui: &mut Ui, x: f32, y: f32) -> Option<NodeKey> {
     ui.ensure_layout();
     let frame = Frame::new(ui.viewport.width, ui.viewport.height, 1.0);
-    hit_test(ui.walk(), ui.doc.root(), frame, [x, y])
+    let point = [x, y];
+    if !shows(&frame, point) {
+        return None;
+    }
+    hit_test(ui.walk(), ui.doc.root(), &frame, point)
 }
 
 pub(crate) fn mark_state_change(ui: &mut Ui, changed: Vec<NodeKey>) {
