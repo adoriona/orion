@@ -110,8 +110,7 @@ fn focus_visible_restyles_only_after_navigation() {
     assert!(yellow(&ui));
 }
 
-#[test]
-fn focus_scrolls_the_list_to_keep_the_target_visible() {
+fn list_of_ten() -> Ui {
     let mut ui = Ui::new();
     ui.set_viewport(400.0, 400.0, 1.0);
     ui.set_style_sheet("app.css", StyleSheet::from_json(STYLES).unwrap());
@@ -123,10 +122,27 @@ fn focus_scrolls_the_list_to_keep_the_target_visible() {
     }
     ui.apply_ops(&format!("[{}]", ops.join(","))).unwrap();
     ui.update();
-    press(&mut ui, &[Action::Down; 5]);
-    assert_eq!(ui.focused(), Some(14));
-    let b = ui.node_box(14).unwrap();
-    assert!(b[1] >= 0.0 && b[1] + b[3] <= 100.0, "row 14 at {b:?}");
+    ui
+}
+
+fn top_of(ui: &Ui, id: u32) -> f32 {
+    ui.node_box(id).unwrap()[1]
+}
+
+#[test]
+fn focus_brings_a_row_out_of_view_to_the_middle_of_the_list() {
+    let mut ui = list_of_ten();
+    press(&mut ui, &[Action::Down; 2]);
+    assert_eq!((ui.focused(), top_of(&ui, 11)), (Some(11), 40.0));
+    press(&mut ui, &[Action::Down]);
+    assert_eq!((ui.focused(), top_of(&ui, 12)), (Some(12), 30.0));
+}
+
+#[test]
+fn focus_stops_the_list_at_its_end() {
+    let mut ui = list_of_ten();
+    press(&mut ui, &[Action::Down; 10]);
+    assert_eq!((ui.focused(), top_of(&ui, 19)), (Some(19), 60.0));
 }
 
 #[test]

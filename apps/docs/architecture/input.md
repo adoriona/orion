@@ -23,7 +23,8 @@ Hosts map their buttons and keys to eight actions and call `Ui::action` (`orion_
 With nothing focused, the first action focuses the element with `autofocus`, or else the first
 focusable one. Focusable means `button`, `input`, `select`, `textarea`, `a`, or anything with
 `tabindex="0"` or higher, that is not `disabled` and not inside `display: none`. A newly focused
-element is scrolled into view inside its scroll containers.
+element is scrolled into view inside its scroll containers: one already in view moves nothing, any
+other lands in the middle.
 
 Focus from an action sets `:focus-visible`; a mouse press sets only `:focus`, like a browser. Style
 the pad highlight with `:focus-visible` and both with `:focus`. `:focus-within` matches the

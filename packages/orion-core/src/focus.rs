@@ -207,6 +207,7 @@ pub(crate) fn focus_by_id(ui: &mut Ui, key: Option<NodeKey>) {
     ui.pending.extend(events);
 }
 
+/// A target already in view moves nothing; any other lands in the middle, as browsers do on focus.
 fn scroll_into_view(ui: &mut Ui, key: NodeKey) {
     let mut ancestor = ui.doc.get(key).parent;
     while let Some(p) = ancestor {
@@ -219,10 +220,8 @@ fn scroll_into_view(ui: &mut Ui, key: NodeKey) {
             for axis in 0..2 {
                 let (lo, hi) = (target[axis], target[axis] + target[axis + 2]);
                 let (view_lo, view_hi) = (view[axis], view[axis] + view[axis + 2]);
-                let delta = if lo < view_lo {
-                    lo - view_lo
-                } else if hi > view_hi {
-                    (hi - view_hi).min(lo - view_lo)
+                let delta = if lo < view_lo || hi > view_hi {
+                    f32::midpoint(lo - view_lo, hi - view_hi)
                 } else {
                     0.0
                 };

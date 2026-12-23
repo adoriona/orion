@@ -25,7 +25,8 @@ C):
 Si nada tiene el foco, la primera acción enfoca el elemento con `autofocus` o, si no hay, el
 primero enfocable. Enfocable significa `button`, `input`, `select`, `textarea`, `a` o cualquier
 cosa con `tabindex="0"` o mayor, que no esté `disabled` ni dentro de `display: none`. Un elemento
-recién enfocado se desplaza hasta quedar a la vista dentro de sus contenedores con scroll.
+recién enfocado se desplaza hasta quedar a la vista dentro de sus contenedores con scroll: si ya se
+ve no mueve nada, y si no, queda en el centro.
 
 El foco que viene de una acción activa `:focus-visible`; una pulsación del ratón activa solo
 `:focus`, como en un navegador. Da estilo al resalte del mando con `:focus-visible` y a los dos
