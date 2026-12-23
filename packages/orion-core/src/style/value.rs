@@ -1,6 +1,9 @@
+use std::rc::Rc;
+
 use serde_json::Value as Json;
 use taffy::{Dimension, LengthPercentage, LengthPercentageAuto};
 
+use super::pictures::{Offset, ViewBox};
 use crate::error::Error;
 use crate::messages;
 
@@ -9,6 +12,9 @@ const LIST: &str = "list";
 const MS: &str = "ms";
 const BEZIER: &str = "bezier";
 const TRANSLATE: &str = "translate";
+const URL: &str = "url";
+const VIEW_BOX: &str = "view_box";
+const PERCENT: f32 = 100.0;
 const OPAQUE_BLACK: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -28,6 +34,8 @@ pub(super) enum Value {
     Time(f32),
     Bezier([f32; 4]),
     Translate([Length; 2]),
+    Url(Rc<str>),
+    ViewBox(ViewBox),
     List(Vec<Value>),
 }
 
@@ -62,6 +70,14 @@ impl Value {
         if let Some(axes) = map.get(TRANSLATE).and_then(Json::as_array) {
             return translate(axes, property);
         }
+        if let Some(url) = map.get(URL).and_then(Json::as_str) {
+            return Ok(Value::Url(url.into()));
+        }
+        if let Some(sides) = map.get(VIEW_BOX).and_then(Json::as_array) {
+            return view_box(sides)
+                .map(Value::ViewBox)
+                .ok_or_else(|| Error::new(messages::bad_value(property)));
+        }
         if let Some(rgba) = map.get("color").and_then(Json::as_array) {
             let mut color = OPAQUE_BLACK;
             for (slot, channel) in color.iter_mut().zip(rgba) {
@@ -72,7 +88,7 @@ impl Value {
         let length = if let Some(v) = number("px") {
             Length::Px(v)
         } else if let Some(v) = number("pct") {
-            Length::Percent(v / 100.0)
+            Length::Percent(v / PERCENT)
         } else if let Some(v) = number("em") {
             Length::Em(v)
         } else {
@@ -151,6 +167,24 @@ fn numbers<const N: usize>(items: &[Json]) -> Option<[f32; N]> {
         .map(|v| v.as_f64().map(|v| v as f32))
         .collect::<Option<_>>()?;
     values.try_into().ok()
+}
+
+fn view_box(sides: &[Json]) -> Option<ViewBox> {
+    let offsets: Vec<Offset> = sides
+        .iter()
+        .map(|side| {
+            let [px, percent] = numbers(side.as_array()?)?;
+            Some(Offset {
+                px,
+                fraction: percent / PERCENT,
+            })
+        })
+        .collect::<Option<_>>()?;
+    let [x, y, width, height] = offsets.try_into().ok()?;
+    Some(ViewBox {
+        origin: [x, y],
+        size: [width, height],
+    })
 }
 
 fn translate(axes: &[Json], property: &str) -> Result<Value, Error> {

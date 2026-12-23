@@ -16,6 +16,8 @@ CODE_PACKAGE_GLOBS = (
     "apps/counter",
     "apps/counter-preact",
     "apps/counter-solid",
+    "apps/gallery",
+    "apps/gallery-vue",
     "apps/host-cpp",
     "apps/host-rust",
     "apps/hud",

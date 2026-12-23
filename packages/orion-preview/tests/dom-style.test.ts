@@ -16,7 +16,8 @@ const css = (kind: Parameters<typeof cssValue>[0], json: unknown, property = "wi
     fontFamilies: ["Body", "Signs"],
   });
 
-const element = { parentFontSize: DEFAULT_FONT_SIZE, fontFamilies: [], isRoot: false };
+const tint = { isPicture: false, recoloured: () => undefined };
+const element = { parentFontSize: DEFAULT_FONT_SIZE, fontFamilies: [], isRoot: false, tint };
 
 test("a family list asks for the bundle's fonts only, and then for the rest of them", () => {
   assert.equal(css("fontFamily", { list: ["Signs"] }), '"orion signs", "orion body"');
@@ -137,4 +138,44 @@ test("bad tables fail with the core's messages", () => {
     () => parseStyleTable({ version: 0, rules: [{ selector: [{ pseudo: ["visited"] }] }] }),
     /unsupported pseudo-class Some\("visited"\)/,
   );
+});
+
+test("pictures and frames reach the browser as CSS", () => {
+  const box = [
+    [16, 0],
+    [0, 50],
+    [8, 0],
+    [8, 0],
+  ];
+  assert.equal(
+    css("motion", { view_box: box }),
+    "xywh(calc(16px + 0%) calc(0px + 50%) calc(8px + 0%) calc(8px + 0%))",
+  );
+  assert.equal(css("image", { url: 'a "b".png' }), 'url("a \\"b\\".png")');
+  assert.equal(css("image", "none"), "none");
+  assert.equal(css("sides", { list: [4, { pct: 25 }, 4, 4, "fill"] }), "4 25% 4 4 fill");
+  assert.equal(css("sides", { list: [1, { px: 6 }, "auto", 1] }), "1 6px auto 1");
+});
+
+test("a tint is a filter on a picture and a recoloured copy on a frame", () => {
+  const rules = parseStyleTable({
+    version: 0,
+    rules: [
+      {
+        selector: [{}],
+        declarations: [
+          ["border-image-source", { url: "frame.png" }],
+          ["-orion-tint", { color: [1, 0.5, 0, 1] }],
+        ],
+      },
+    ],
+  });
+  const text = (isPicture: boolean) =>
+    inlineStyle(rules[0].declarations, {
+      ...element,
+      tint: { isPicture, recoloured: (url, rgba) => `${rgba.join("-")}/${url}` },
+    }).cssText;
+  assert.match(text(true), /filter: url\("data:image\/svg\+xml,.*#t"\);/);
+  assert.match(text(true), /overflow: clip;/);
+  assert.match(text(false), /border-image-source: url\("1-0.5-0-1\/frame.png"\);/);
 });

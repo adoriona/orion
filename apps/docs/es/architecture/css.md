@@ -31,6 +31,7 @@ pero todavía no. Mira [Entrada y foco](./input) para saber cuándo se aplica `:
 | Modelo de caja     | `width`, `height`, `min-*` y `max-*`, `margin` y sus lados, `padding` y sus lados                                                                                                |
 | Bordes             | `border`, `border-width` (de 1 a 4 valores), `border-color`, `border-style` (`solid`, `none`), `border-radius` (un valor)                                                        |
 | Color y efectos    | `color`, `background-color`, `background` (un solo color), `opacity`                                                                                                             |
+| Imágenes           | `object-view-box`, `border-image` (`-source`, `-slice`, `-width`, `-repeat`), `-orion-tint`; ver [Imágenes](./images)                                                            |
 | Texto              | `font-size`, `font-family`, `font-weight`, `line-height`, `text-align` (`start`, `end`, `left`, `center`, `right`), `direction` (`ltr`, `rtl`)                                   |
 | Desbordamiento     | `overflow`, `overflow-x`, `overflow-y` (`visible`, `hidden`, `clip`, `scroll`, `auto`); `scroll` y `auto` recortan y se desplazan con la rueda, sin barras                       |
 | Movimiento         | `transition` y sus longhands, `transform` (`translate()`, `translateX()`, `translateY()`); ver [Animaciones](./animations)                                                       |
@@ -53,6 +54,7 @@ orion({ contract: 0 });
 | 1       | O2   | `direction`, `text-align: start` y `end`, `overflow`, `overflow-x`, `overflow-y`                              |
 | 2       | O4   | `transition` y sus propiedades sueltas, `transform`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled` |
 | 3       | O5   | `font-family`, `font-weight`                                                                                  |
+| 4       | O5   | `object-view-box`, `border-image` y sus longhands, `-orion-tint`                                              |
 
 ## Valores
 
@@ -60,6 +62,7 @@ orion({ contract: 0 });
 - Colores: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()` y los nombres
   `transparent`, `black`, `white`, `red`, `green`, `blue`, `yellow`, `orange`, `purple`, `gray`
   y `grey`.
+- Imágenes: `url()` con una ruta, una URL `data:` o un nombre `host:`.
 - Números para `flex-grow`, `flex-shrink`, `opacity` y `line-height` sin unidad.
 
 ## Errores
@@ -67,7 +70,7 @@ orion({ contract: 0 });
 Hay tres tipos:
 
 - **Fuera del subconjunto**, con la alternativa: `float`, `clear`, layout en columnas,
-  `border-image`, `filter` y `backdrop-filter`, unidades físicas como `cm` o `pt`, bordes
+  `filter` y `backdrop-filter`, unidades físicas como `cm` o `pt`, bordes
   punteados o discontinuos, `!important`.
 - **Previsto, todavía no implementado**: por ejemplo `display: grid`, `z-index`,
   `animation`, `box-shadow`, `vw` y
@@ -124,7 +127,7 @@ marker.current.style.transform = `translate(${x}px, ${y}px)`;
 
 - **Posición**: `top`, `right`, `bottom`, `left`.
 - **Tamaño**: `width`, `height` y sus formas `min-` y `max-`.
-- **`opacity`** y **`transform`**.
+- **`opacity`**, **`transform`** y **`object-view-box`**.
 - Los nombres van en `camelCase` o con guiones. Un número es una longitud en píxeles (o la
   opacidad); el texto acepta `px`, `%`, `em` y `rem`, y `auto` donde CSS lo acepta.
 - `null`, `undefined`, `false` y `""` quitan el valor, y vuelven a decidir las hojas de estilo.

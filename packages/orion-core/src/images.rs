@@ -107,11 +107,25 @@ pub(crate) fn is_image(doc: &Document, key: NodeKey) -> bool {
     matches!(&doc.get(key).kind, NodeKind::Element(e) if e.tag == IMG_TAG)
 }
 
-pub(crate) fn missing(doc: &Document, images: &Images) -> Vec<String> {
+/// The piece of the picture an `<img>` shows, in pixels of the picture.
+pub(crate) fn source(doc: &Document, images: &Images, key: NodeKey) -> Option<[f32; 4]> {
+    let size = images.size(src(doc, key)?)?;
+    let Some(view) = doc.get(key).style.view_box else {
+        return Some([0.0, 0.0, size[0], size[1]]);
+    };
+    let [x, y] = [0, 1].map(|axis| view.origin[axis].of(size[axis]));
+    let [width, height] = [0, 1].map(|axis| view.size[axis].of(size[axis]).max(0.0));
+    Some([x, y, width, height])
+}
+
+fn missing(ui: &Ui) -> Vec<String> {
+    let (doc, images) = (&ui.doc, &ui.images);
+    let in_sheets = ui.sheets.iter().flat_map(|(_, sheet)| sheet.pictures());
     let mut out: Vec<String> = doc
         .preorder()
         .into_iter()
         .filter_map(|key| src(doc, key))
+        .chain(in_sheets)
         .filter(|src| images.id(src).is_none())
         .map(str::to_owned)
         .collect();
@@ -148,9 +162,10 @@ impl Ui {
         Ok(id)
     }
 
-    /// `src` values used by `<img>` elements that have no picture yet; the runtime loads them.
+    /// Pictures that `<img>` elements and style sheets name and nobody gave yet; the runtime
+    /// loads them.
     pub fn missing_images(&self) -> Vec<String> {
-        missing(&self.doc, &self.images)
+        missing(self)
     }
 
     pub fn take_image_uploads(&mut self) -> Vec<ImageUpload> {

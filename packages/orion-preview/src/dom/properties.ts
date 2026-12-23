@@ -10,10 +10,14 @@ export type ValueKind =
   | "fontSize"
   | "fontFamily"
   | "lineHeight"
-  | "motion";
+  | "motion"
+  | "image"
+  | "sides";
 
 type Entry = [string, ValueKind];
 
+export const TINT = "-orion-tint";
+export const BORDER_IMAGE_SOURCE = "border-image-source";
 const SIDES = ["top", "right", "bottom", "left"];
 const AXES = ["width", "height"];
 
@@ -52,6 +56,11 @@ export const PROPERTY_KINDS: ReadonlyMap<string, ValueKind> = new Map<string, Va
   ["transition-timing-function", "motion"],
   ["transition-delay", "motion"],
   ["transform", "motion"],
+  ["object-view-box", "motion"],
+  [TINT, "color"],
+  [BORDER_IMAGE_SOURCE, "image"],
+  ["border-image-slice", "sides"],
+  ["border-image-width", "sides"],
   ...each(SIDES, (side) => `margin-${side}`, "lengthPercentageAuto"),
   ...each(SIDES, (side) => `padding-${side}`, "lengthPercentage"),
   ...each(SIDES, (side) => `border-${side}-width`, "lengthPercentage"),

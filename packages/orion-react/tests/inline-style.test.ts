@@ -1,10 +1,15 @@
 import { takeOps } from "@adoriona/orion-dom";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setImmediate } from "node:timers/promises";
 import { type CSSProperties, createElement } from "react";
 import { createRoot } from "../src/index.ts";
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+// Turns of the event loop, not milliseconds: on a busy machine a timer can beat the render.
+const TURNS = 20;
+const settle = async () => {
+  for (let turn = 0; turn < TURNS; turn++) await setImmediate();
+};
 const sent = () =>
   (JSON.parse(takeOps() ?? "[]") as unknown[][])
     .filter(([name]) => name === "y")

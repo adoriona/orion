@@ -1,4 +1,4 @@
-import { AUTO, type CoreValue, keywordOf, textOf } from "./core-value.ts";
+import { AUTO, type CoreValue, keywordOf, partText, textOf } from "./core-value.ts";
 import { fontFamilyText } from "./fonts.ts";
 import { AUTO_LENGTH, KEYWORDS, UNKNOWN_KEYWORD } from "./keywords.ts";
 import type { ValueKind } from "./properties.ts";
@@ -79,6 +79,13 @@ const keyword: Convert = (value, { property }) =>
 
 const motion: Convert = (value) => textOf(value);
 
+const image: Convert = (value) =>
+  value.kind === "url" ? `url(${JSON.stringify(value.url)})` : textOf(value);
+
+/** Four sides, then keywords, with spaces between them. */
+const sides: Convert = (value) =>
+  value.kind === "list" ? value.items.map(partText).join(" ") : partText(value);
+
 const CONVERTERS: Record<ValueKind, Convert> = {
   keyword,
   dimension: lengthPercentageAuto,
@@ -92,6 +99,8 @@ const CONVERTERS: Record<ValueKind, Convert> = {
   fontFamily,
   lineHeight,
   motion,
+  image,
+  sides,
 };
 
 export const cssValue = (kind: ValueKind, value: CoreValue, context: ValueContext) =>

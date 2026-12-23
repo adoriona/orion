@@ -1,5 +1,7 @@
 type Length = "auto" | { px: number } | { pct: number } | { em: number };
-export type StyleValue = number | Length | { translate: Length[] };
+type Offset = [px: number, pct: number];
+export type StyleValue =
+  number | Length | typeof NONE | { translate: Length[] } | { view_box: Offset[] };
 type Parser = (value: string | number) => StyleValue | undefined;
 
 const AUTO = "auto";
@@ -7,6 +9,8 @@ const NONE = "none";
 const REM_PX = 16;
 const LENGTH = /^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)(px|%|em|rem)$/;
 const TRANSLATE = /^translate([XY]?)\(([^()]+)\)$/;
+const VIEW_BOX = /^(xywh|inset)\(([^()]+)\)$/;
+const BOX_SIDES = 4;
 const ZERO: Length = { px: 0 };
 const UNITS: Record<string, (amount: number) => Length> = {
   px: (amount) => ({ px: amount }),
@@ -48,6 +52,28 @@ const transform: Parser = (value) => {
   return { translate: axis === "Y" ? [ZERO, first] : [first, second] };
 };
 
+const offset = (text: string): Offset | undefined => {
+  const parsed = length(text);
+  if (typeof parsed !== "object" || "em" in parsed) return undefined;
+  return "px" in parsed ? [parsed.px, 0] : [0, parsed.pct];
+};
+
+const rest = (before: Offset, after: Offset): Offset => [
+  -before[0] - after[0],
+  100 - before[1] - after[1],
+];
+
+const objectViewBox: Parser = (value) => {
+  if (value === NONE) return NONE;
+  const [, shape, body = ""] = VIEW_BOX.exec(String(value)) ?? [];
+  const sides = body.trim().split(/\s+/).map(offset);
+  const [a, b = a, c = a, d = b] = sides;
+  if (!a || !b || !c || !d || sides.includes(undefined) || sides.length > BOX_SIDES)
+    return undefined;
+  if (shape === "inset") return { view_box: [d, a, rest(d, b), rest(a, c)] };
+  return sides.length === BOX_SIDES ? { view_box: [a, b, c, d] } : undefined;
+};
+
 export const STYLE_PARSERS = {
   top: lengthOrAuto,
   right: lengthOrAuto,
@@ -61,4 +87,5 @@ export const STYLE_PARSERS = {
   "max-height": size,
   opacity,
   transform,
+  "object-view-box": objectViewBox,
 } satisfies Record<string, Parser>;

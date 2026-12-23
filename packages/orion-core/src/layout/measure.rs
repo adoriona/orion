@@ -101,8 +101,8 @@ fn image_size(
     known: Size<Option<f32>>,
     available: Size<AvailableSpace>,
 ) -> Size<f32> {
-    let [width, height] = images::src(doc, key)
-        .and_then(|src| images.size(src))
+    let [width, height] = images::source(doc, images, key)
+        .map(|[_, _, width, height]| [width, height])
         .unwrap_or([0.0, 0.0]);
     let ratio = if width > 0.0 { height / width } else { 0.0 };
     let content = |known: Option<f32>, available: AvailableSpace| {

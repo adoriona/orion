@@ -33,21 +33,83 @@ The host registers it with `Ui::set_image(src, width, height, pixels)` (`orion_s
 - With no pixels, Orion only lays out the box, and the display list carries an image item with that
   id; the host draws its own texture there (`ORION_DRAW_KIND_IMAGE`).
 
-`Ui::missing_images()` lists the `src` values that have no picture yet, so a host can load them on
-demand.
+`Ui::missing_images()` lists the pictures that an `<img>` or a style sheet names and nobody has
+given yet, so a host can load them on demand.
+
+## A piece of a picture
+
+A sheet holds many icons in one file. `object-view-box` shows one of them, and gives the element
+the size of that piece:
+
+```css
+.key {
+  object-view-box: xywh(96px 0 32px 32px);
+}
+```
+
+- `xywh(x y width height)` or `inset(top right bottom left)`, in pixels of the picture or `%` of
+  its side. `none` shows the whole picture.
+- A cell that comes from data goes in the element's own style:
+
+  ```tsx
+  <img src={icons} style={{ objectViewBox: "xywh(96px 0 32px 32px)" }} />
+  ```
+
+  Moving to a cell of the same size runs no
+  layout, so an animated sprite is cheap.
+
+- What falls outside the picture stays empty. The neighbours never bleed in, whatever the scale.
+
+## Frames
+
+`border-image` cuts a picture in nine: the corners keep their shape, the sides and the middle
+stretch. One small drawing makes a frame of any size.
+
+```css
+.panel {
+  border-image: url("./art/frame.png") 16 fill / 12px;
+}
+```
+
+- The slices are pixels of the picture (no unit) or `%`. `fill` also draws the middle.
+- The width after `/` is a length, a number that multiplies the border's width, or `auto` for the
+  size of the slice. It takes no room in the layout: use `padding` for that.
+- A path is relative to the style sheet, like an `import`. `url("/frames/panel.png")` is a file of
+  `public/`, and `url("host:frame")` a picture of the host.
+- The frame takes the place of the border, over `background-color`. `border-radius` does not cut it.
+- The sides stretch. `repeat`, `round`, `space` and `border-image-outset` are not there yet.
+
+## Tint
+
+CSS has no property that multiplies a picture by a colour, so this one carries Orion's prefix:
+
+```css
+.gold .icon {
+  -orion-tint: #ffd25e;
+}
+```
+
+White leaves the picture as it is; a drawing in white and greys takes any colour. It applies to an
+`<img>` and to the frame of `border-image`, it is not inherited, and `transition` can animate it.
+
+`apps/gallery` (React) and `apps/gallery-vue` use the three together.
 
 ## Drawing
 
-Image items come with the rest of the display list in paint order. New pictures arrive once each
+Image items come with the rest of the display list in paint order, each with the piece of the
+picture to draw (`source`, in its pixels) and the colour that multiplies it. A frame is up to nine
+of them. New pictures arrive once each
 through `take_image_uploads` (`orion_take_image_uploads`), premultiplied, like glyph masks. The GPU
 renderer keeps them in an atlas; the C++ example host samples them with the rounded clip.
 
 ## In the preview
 
 The canvas preview fetches bundle pictures from the dev server and shows a flat 64 px square for
-`host:` names. The DOM mode uses a real `<img>`.
+`host:` names. The DOM mode uses a real `<img>` and the browser's own
+`object-view-box` (Chromium only) and `border-image`; it shows a tint with an SVG filter, without
+its transition.
 
 ## Not yet
 
-Other formats, sprite-sheet cells (`object-view-box`), `image-rendering: pixelated` (the GPU
-filters linearly), nine-slice panels and bitmap fonts.
+Other formats, `image-rendering: pixelated` (the GPU filters linearly), `object-fit`, frames that
+repeat their sides, and bitmap fonts.

@@ -108,7 +108,8 @@ id como clave; ver [Imágenes](./images).
 | `orion_accessibility_json`, `orion_set_text_scale`                               | lectores de pantalla y tamaño del texto           |
 
 Ver [Entrada y foco](./input), [Animaciones](./animations) y [Accesibilidad](./accessibility).
-`ORION_ABI_VERSION` es 2 desde que las imágenes entraron en los elementos de dibujo.
+`ORION_ABI_VERSION` es 3: los elementos de dibujo llevan el trozo de la imagen que hay que dibujar
+(`source`) y su tinte (`color`).
 
 ## Puente con el host
 

@@ -3,6 +3,7 @@ import type { PreviewProbes } from "../preview-probes.ts";
 import { MirrorTree } from "./mirror-tree.ts";
 import { applyOps, type OpTarget } from "./op-handlers.ts";
 import type { PointerTarget } from "./pointer-input.ts";
+import { RecolouredPictures } from "./recoloured-pictures.ts";
 import { restyle } from "./restyle.ts";
 import { escapeIdent, ROOT_ATTRIBUTE } from "./selector-text.ts";
 import type { SheetRule } from "./style-table.ts";
@@ -18,6 +19,9 @@ export class DomPreview implements FrameTarget, PointerTarget, PreviewProbes {
   readonly #sheets = new Map<string, SheetRule[]>();
   readonly #written = new WeakMap<Element, string>();
   readonly #target: OpTarget;
+  readonly #recoloured = new RecolouredPictures(() => {
+    this.#dirty = true;
+  });
   #dirty = true;
 
   constructor(root: HTMLElement, fontFamilies: readonly string[]) {
@@ -45,6 +49,7 @@ export class DomPreview implements FrameTarget, PointerTarget, PreviewProbes {
       fontFamilies: this.#fontFamilies,
       inline: (element) => this.#tree.inlineDeclarations(element),
       written: this.#written,
+      recoloured: (url, rgba) => this.#recoloured.get(url, rgba),
     });
     return true;
   }

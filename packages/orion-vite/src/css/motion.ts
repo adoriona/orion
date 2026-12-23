@@ -11,6 +11,7 @@ import {
   unknownTransform,
   unsupportedTransition,
 } from "./messages.ts";
+import { parseFunction, splitTopLevel } from "./parse-function.ts";
 import { parseLength } from "./parse-length.ts";
 import { parseNumber } from "./parse-number.ts";
 import { splitValue } from "./split-value.ts";
@@ -21,7 +22,6 @@ const MS_PER_UNIT = new Map([
   ["ms", 1],
   ["s", 1000],
 ]);
-const FUNCTION = /^([a-zA-Z-]+)\((.*)\)$/;
 const CUBIC_BEZIER = "cubic-bezier";
 const BEZIER_POINTS = 4;
 const LONGHANDS = {
@@ -41,22 +41,6 @@ const TRANSLATE_ARITY = new Map([
   ["translateY", [1, 1]],
 ]);
 
-const commaList = (value: string): string[] => {
-  const out: string[] = [];
-  let depth = 0;
-  let current = "";
-  for (const ch of value) {
-    if (ch === "(") depth++;
-    if (ch === ")") depth--;
-    if (ch === "," && depth === 0) {
-      out.push(current.trim());
-      current = "";
-    } else current += ch;
-  }
-  out.push(current.trim());
-  return out;
-};
-
 const isTime = (token: string): boolean => TIME.test(token);
 
 function parseTime(token: string): Value {
@@ -74,9 +58,9 @@ function parseDuration(token: string): Value {
 function parseEasing(token: string): Value | undefined {
   const keyword = EASINGS.get(token);
   if (keyword) return { bezier: keyword };
-  const match = FUNCTION.exec(token);
-  if (!match || match[1] !== CUBIC_BEZIER) return undefined;
-  const points = commaList(match[2]).map(parseNumber);
+  const call = parseFunction(token);
+  if (call?.name !== CUBIC_BEZIER) return undefined;
+  const points = splitTopLevel(call.body).map(parseNumber);
   if (points.length !== BEZIER_POINTS) fail(bezierArity(token));
   return { bezier: points };
 }
@@ -91,19 +75,22 @@ const list = (items: Value[]): Value => ({ list: items });
 export const transitionProperty: Expander = ({ prop, tokens }) => {
   const raw = tokens.join(" ");
   if (raw === NONE) return [[prop, list([])]];
-  return [[prop, list(commaList(raw).map(parseProperty))]];
+  return [[prop, list(splitTopLevel(raw).map(parseProperty))]];
 };
 
 export const transitionDuration: Expander = ({ prop, tokens }) => [
-  [prop, list(commaList(tokens.join(" ")).map(parseDuration))],
+  [prop, list(splitTopLevel(tokens.join(" ")).map(parseDuration))],
 ];
 
 export const transitionDelay: Expander = ({ prop, tokens }) => [
-  [prop, list(commaList(tokens.join(" ")).map(parseTime))],
+  [prop, list(splitTopLevel(tokens.join(" ")).map(parseTime))],
 ];
 
 export const transitionTimingFunction: Expander = ({ prop, tokens }) => [
-  [prop, list(commaList(tokens.join(" ")).map((t) => parseEasing(t) ?? fail(unknownEasing(t))))],
+  [
+    prop,
+    list(splitTopLevel(tokens.join(" ")).map((t) => parseEasing(t) ?? fail(unknownEasing(t)))),
+  ],
 ];
 
 interface TransitionItem {
@@ -139,7 +126,7 @@ function transitionItem(item: string): TransitionItem {
 export const transition: Expander = ({ tokens }) => {
   const raw = tokens.join(" ");
   const none = raw === NONE;
-  const items = none ? [ITEM_DEFAULTS()] : commaList(raw).map(transitionItem);
+  const items = none ? [ITEM_DEFAULTS()] : splitTopLevel(raw).map(transitionItem);
   const column = (key: keyof TransitionItem): Value => list(items.map((item) => item[key]));
   return [
     [LONGHANDS.property, none ? list([]) : column("property")],
@@ -154,13 +141,13 @@ export const transform: Expander = ({ prop, tokens }) => {
     return [[prop, { translate: [{ px: 0 }, { px: 0 }] }]];
   }
   if (tokens.length !== 1) fail(ONE_TRANSFORM);
-  const match = FUNCTION.exec(tokens[0]);
-  if (!match) return fail(unknownTransform(tokens[0]));
-  const [, name, body] = match;
+  const call = parseFunction(tokens[0]);
+  if (!call) return fail(unknownTransform(tokens[0]));
+  const { name, body } = call;
   const axes = TRANSLATE_AXES.get(name);
   if (!axes)
     return TRANSFORMS_LATER.has(name) ? fail(later(`${name}()`)) : fail(unknownTransform(name));
-  const args = commaList(body).map((arg) => parseLength(arg));
+  const args = splitTopLevel(body).map((arg) => parseLength(arg));
   const [min, max] = TRANSLATE_ARITY.get(name) ?? [1, 1];
   if (args.length < min || args.length > max) fail(unknownTransform(tokens[0]));
   const declaration: Declaration = [prop, { translate: axes(args) }];

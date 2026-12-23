@@ -102,7 +102,7 @@ void Canvas::glyph(const OrionDrawItem& item) {
   }
 }
 
-// Nearest texel of the premultiplied picture, faded by opacity and masked by the rounded corners.
+// Nearest texel of the piece of the premultiplied picture, tinted, faded by opacity and masked by the rounded corners.
 void Canvas::image(const OrionDrawItem& item) {
   auto found = pictures_.find(item.image);
   if (found == pictures_.end() || item.rect[2] <= 0 || item.rect[3] <= 0) return;
@@ -116,12 +116,14 @@ void Canvas::image(const OrionDrawItem& item) {
     for (int x = box[0]; x < box[2]; ++x) {
       float px = x + 0.5f - item.rect[0];
       float py = y + 0.5f - item.rect[1];
-      auto tx = std::min(picture.width - 1, std::uint32_t(px / item.rect[2] * picture.width));
-      auto ty = std::min(picture.height - 1, std::uint32_t(py / item.rect[3] * picture.height));
+      float sx = item.source[0] + px / item.rect[2] * item.source[2];
+      float sy = item.source[1] + py / item.rect[3] * item.source[3];
+      auto tx = std::min(picture.width - 1, std::uint32_t(std::max(sx, 0.0f)));
+      auto ty = std::min(picture.height - 1, std::uint32_t(std::max(sy, 0.0f)));
       const std::uint8_t* texel = &picture.rgba[(std::size_t(ty) * picture.width + tx) * kRgba];
       float fade = item.color[3] * coverage(rounded_box(px - hx, py - hy, hx, hy, r));
       float rgb[kChannels];
-      for (int c = 0; c < kChannels; ++c) rgb[c] = texel[c] / kMaxByte * fade;
+      for (int c = 0; c < kChannels; ++c) rgb[c] = texel[c] / kMaxByte * item.color[c] * fade;
       blend(x, y, rgb, texel[3] / kMaxByte * fade);
     }
   }

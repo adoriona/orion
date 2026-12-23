@@ -65,13 +65,14 @@ impl Instance {
             DrawItem::Image {
                 rect,
                 image,
-                opacity,
+                source,
+                color,
                 radius,
                 clip,
             } => image_uv(image).map(|uv| Instance {
                 rect: *rect,
-                uv,
-                color: [1.0, 1.0, 1.0, *opacity],
+                uv: [uv[0] + source[0], uv[1] + source[1], source[2], source[3]],
+                color: *color,
                 border_color: NO_COLOR,
                 params: [*radius, 0.0, IMAGE_FLAG, 0.0],
                 clip: *clip,

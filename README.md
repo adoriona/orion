@@ -29,6 +29,7 @@ packages/tooling/dev.sh check      # everything CI runs
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `apps/demo`                                   | Runs a built UI natively, in a window or headless                                                                                                      |
 | `apps/counter`                                | A small React counter                                                                                                                                  |
+| `apps/gallery`, `apps/gallery-vue`            | One screen in React and in Vue: icon sheets, frames and tint                                                                                           |
 | `apps/hud`, `apps/inventory`, `apps/settings` | React examples that talk to the demo's sample host                                                                                                     |
 | `apps/docs`                                   | The documentation site                                                                                                                                 |
 | `packages/orion-*`                            | Crates `orion-core`, `orion-js`, `orion-wgpu`, `orion-wasm`, `orion-capi`; npm `orion-dom`, `orion-react`, `orion-host`, `orion-vite`, `orion-preview` |

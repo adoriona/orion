@@ -3,11 +3,13 @@ use std::rc::Rc;
 use taffy::{Display, Position, Style};
 
 use super::motion::{TransitionSpec, Translate};
+use super::pictures::{BorderImage, ViewBox};
 use crate::text::{Direction, NORMAL_WEIGHT};
 
 const DEFAULT_FONT_SIZE: f32 = 16.0;
 const DEFAULT_LINE_HEIGHT: f32 = 1.25;
 const OPAQUE_BLACK: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
+const UNTINTED: [f32; 4] = [1.0; 4];
 const TRANSPARENT: [f32; 4] = [0.0; 4];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -36,6 +38,9 @@ pub(crate) struct ComputedStyle {
     pub opacity: f32,
     pub translate: Translate,
     pub transition: TransitionSpec,
+    pub view_box: Option<ViewBox>,
+    pub tint: [f32; 4],
+    pub border_image: Option<Rc<BorderImage>>,
 }
 
 impl Default for ComputedStyle {
@@ -59,6 +64,9 @@ impl Default for ComputedStyle {
             opacity: 1.0,
             translate: Translate::default(),
             transition: TransitionSpec::default(),
+            view_box: None,
+            tint: UNTINTED,
+            border_image: None,
         }
     }
 }
@@ -83,7 +91,10 @@ impl ComputedStyle {
     }
 
     pub fn same_layout(&self, other: &Self) -> bool {
-        self.layout == other.layout && self.same_font(other) && self.direction == other.direction
+        self.layout == other.layout
+            && self.same_font(other)
+            && self.direction == other.direction
+            && self.view_box.map(|v| v.size) == other.view_box.map(|v| v.size)
     }
 
     pub fn inherit(parent: &ComputedStyle) -> Self {

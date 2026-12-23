@@ -1,6 +1,6 @@
 export const TABLE_VERSION = 0;
 
-export const CONTRACT_VERSION = 3;
+export const CONTRACT_VERSION = 4;
 
 export const PROPERTY_SINCE = new Map([
   ["direction", 1],
@@ -15,6 +15,13 @@ export const PROPERTY_SINCE = new Map([
   ["transform", 2],
   ["font-family", 3],
   ["font-weight", 3],
+  ["object-view-box", 4],
+  ["border-image", 4],
+  ["border-image-source", 4],
+  ["border-image-slice", 4],
+  ["border-image-width", 4],
+  ["border-image-repeat", 4],
+  ["-orion-tint", 4],
 ]);
 
 export const CONTRACT_LATER = new Set([
@@ -27,6 +34,10 @@ export const CONTRACT_LATER = new Set([
   "z-index",
   "aspect-ratio",
   "background-image",
+  "border-image-outset",
+  "object-fit",
+  "object-position",
+  "image-rendering",
   "box-shadow",
   "outline",
   "animation",
@@ -84,7 +95,14 @@ export const ROOT_TAG = "root";
 
 export const NONE = "none";
 export const ALL_PROPERTIES = "all";
-export const ANIMATABLE = ["opacity", "color", "background-color", "border-color", "transform"];
+export const ANIMATABLE = [
+  "opacity",
+  "color",
+  "background-color",
+  "border-color",
+  "transform",
+  "-orion-tint",
+];
 export const EASE = [0.25, 0.1, 0.25, 1];
 export const EASINGS = new Map([
   ["ease", EASE],

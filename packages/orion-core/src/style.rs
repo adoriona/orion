@@ -3,6 +3,7 @@ mod cascade;
 mod computed;
 mod keywords;
 mod motion;
+mod pictures;
 mod property;
 mod selector;
 mod sheet;
@@ -11,7 +12,8 @@ mod value;
 pub(crate) use cascade::{pointer_state_reaches_descendants, restyle, sheets_use_pointer_state};
 pub(crate) use computed::{ComputedStyle, TextAlign};
 pub(crate) use motion::{AnimValue, Animatable, Easing, Timing};
+pub(crate) use pictures::{BorderImage, FrameWidth};
 pub(crate) use sheet::Declaration;
 pub use sheet::StyleSheet;
 
-pub const CSS_CONTRACT: u32 = 3;
+pub const CSS_CONTRACT: u32 = 4;

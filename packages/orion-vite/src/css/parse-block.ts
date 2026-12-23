@@ -2,6 +2,7 @@ import { expandDeclaration } from "./expand-declaration.ts";
 import { lintFonts, type PlacedDeclaration } from "./fonts.ts";
 import { catchLintError } from "./lint-error.ts";
 import { expectedDeclaration } from "./messages.ts";
+import { splitOutside } from "./parse-function.ts";
 import { parseSelector } from "./parse-selector.ts";
 import type { CompileTarget, Compound, Declaration, Reporter } from "./types.ts";
 
@@ -54,7 +55,7 @@ export function parseDeclarationList(
 ): Declaration[] {
   const placed: PlacedDeclaration[] = [];
   let at = offset;
-  for (const chunk of text.split(";")) {
+  for (const chunk of splitOutside(text, ";")) {
     const start = at + leadingSpace(chunk);
     at += chunk.length + 1;
     if (!chunk.trim()) continue;

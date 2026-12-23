@@ -74,17 +74,16 @@ impl Layout {
             .unwrap_or([0.0, 0.0])
     }
 
-    pub fn border(&self, doc: &Document, key: NodeKey) -> f32 {
+    /// Border widths, in CSS order: top, right, bottom, left.
+    pub fn borders(&self, doc: &Document, key: NodeKey) -> [f32; 4] {
         doc.get(key)
             .layout
             .and_then(|id| self.tree.layout(id).ok())
-            .map(|l| {
-                l.border
-                    .top
-                    .max(l.border.left)
-                    .max(l.border.right)
-                    .max(l.border.bottom)
-            })
-            .unwrap_or(0.0)
+            .map(|l| [l.border.top, l.border.right, l.border.bottom, l.border.left])
+            .unwrap_or_default()
+    }
+
+    pub fn border(&self, doc: &Document, key: NodeKey) -> f32 {
+        self.borders(doc, key).into_iter().fold(0.0, f32::max)
     }
 }

@@ -37,7 +37,7 @@
 
 #define ORION_KEY_ENTER 6
 
-#define ORION_ABI_VERSION 2
+#define ORION_ABI_VERSION 3
 
 #define ORION_PERMISSION_STATE_READ (1 << 0)
 
@@ -104,6 +104,7 @@ typedef struct {
 typedef struct {
   OrionDrawKind kind;
   float rect[4];
+  // For pictures, what multiplies them: the tint and the opacity.
   float color[4];
   float clip[4];
   float radius;
@@ -111,6 +112,8 @@ typedef struct {
   float border_color[4];
   OrionGlyphKey glyph;
   uint32_t image;
+  // The piece of the picture to stretch over `rect`, in pixels of the picture.
+  float source[4];
 } OrionDrawItem;
 
 typedef struct {

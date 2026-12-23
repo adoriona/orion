@@ -11,22 +11,23 @@ export type CoreValue =
   | { kind: "keyword"; keyword: string }
   | { kind: "color"; rgba: number[] }
   | { kind: "text"; text: string }
+  | { kind: "url"; url: string }
   | { kind: "list"; items: CoreValue[] };
 
 const LIST_SEPARATOR = ", ";
 const UNIT_SUFFIX = { px: "px", pct: "%", em: "em", number: "" } as const;
 
 /** CSS text of a list, time, easing or translate value; the browser animates it in DOM mode. */
-function motionText(value: CoreValue): string {
+export function partText(value: CoreValue): string {
   if (value.kind === "text") return value.text;
-  if (value.kind === "list") return value.items.map(motionText).join(LIST_SEPARATOR);
+  if (value.kind === "list") return value.items.map(partText).join(LIST_SEPARATOR);
   if (value.kind in UNIT_SUFFIX && "amount" in value)
     return `${value.amount}${UNIT_SUFFIX[value.kind]}`;
   return keywordOf(value);
 }
 
 const text = (items: unknown[], property: string): string[] =>
-  items.map((item) => motionText(parseCoreValue(item, property)));
+  items.map((item) => partText(parseCoreValue(item, property)));
 
 function parseMotion(map: Record<string, unknown>, property: string): CoreValue | undefined {
   if (Array.isArray(map.list))
@@ -40,8 +41,12 @@ function parseMotion(map: Record<string, unknown>, property: string): CoreValue 
       text: `translate(${text(map.translate, property).join(LIST_SEPARATOR)})`,
     };
   }
+  if (Array.isArray(map.view_box)) return { kind: "text", text: viewBoxText(map.view_box) };
   return undefined;
 }
+
+const viewBoxText = (sides: [px: number, pct: number][]): string =>
+  `xywh(${sides.map(([px, pct]) => `calc(${px}px + ${pct}%)`).join(" ")})`;
 
 function parseColor(channels: unknown[]): CoreValue {
   const rgba = OPAQUE_BLACK.map((fallback, i) => {
@@ -53,6 +58,7 @@ function parseColor(channels: unknown[]): CoreValue {
 
 function parseObject(map: Record<string, unknown>, property: string): CoreValue {
   if (Array.isArray(map.color)) return parseColor(map.color);
+  if (typeof map.url === "string") return { kind: "url", url: map.url };
   const motion = parseMotion(map, property);
   if (motion) return motion;
   const unit = LENGTH_UNITS.find((key) => typeof map[key] === "number");
@@ -69,9 +75,7 @@ export function parseCoreValue(json: unknown, property: string): CoreValue {
 }
 
 export const textOf = (value: CoreValue): string | undefined =>
-  value.kind === "text" || value.kind === "list"
-    ? motionText(value)
-    : keywordOf(value) || undefined;
+  value.kind === "text" || value.kind === "list" ? partText(value) : keywordOf(value) || undefined;
 
 export function keywordOf(value: CoreValue): string {
   if (value.kind === "keyword") return value.keyword;

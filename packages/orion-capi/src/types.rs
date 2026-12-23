@@ -2,7 +2,7 @@ use std::ffi::{c_char, c_void};
 
 use orion_core::{DrawItem, GlyphKey, GlyphUpload, ImageUpload};
 
-pub const ORION_ABI_VERSION: u32 = 2;
+pub const ORION_ABI_VERSION: u32 = 3;
 
 pub const ORION_PERMISSION_STATE_READ: u32 = 1 << 0;
 pub const ORION_PERMISSION_COMMAND_UI: u32 = 1 << 1;
@@ -71,6 +71,7 @@ pub struct OrionGlyphKey {
 pub struct OrionDrawItem {
     pub kind: OrionDrawKind,
     pub rect: [f32; 4],
+    /// For pictures, what multiplies them: the tint and the opacity.
     pub color: [f32; 4],
     pub clip: [f32; 4],
     pub radius: f32,
@@ -78,6 +79,8 @@ pub struct OrionDrawItem {
     pub border_color: [f32; 4],
     pub glyph: OrionGlyphKey,
     pub image: u32,
+    /// The piece of the picture to stretch over `rect`, in pixels of the picture.
+    pub source: [f32; 4],
 }
 
 #[repr(C)]
@@ -133,6 +136,7 @@ impl From<&DrawItem> for OrionDrawItem {
                 border_color,
                 glyph: OrionGlyphKey::default(),
                 image: 0,
+                source: [0.0; 4],
             },
             DrawItem::Glyph {
                 rect,
@@ -149,23 +153,26 @@ impl From<&DrawItem> for OrionDrawItem {
                 border_color: [0.0; 4],
                 glyph: key.into(),
                 image: 0,
+                source: [0.0; 4],
             },
             DrawItem::Image {
                 rect,
                 image,
-                opacity,
+                source,
+                color,
                 radius,
                 clip,
             } => Self {
                 kind: OrionDrawKind::Image,
                 rect,
-                color: [1.0, 1.0, 1.0, opacity],
+                color,
                 clip,
                 radius,
                 border_width: 0.0,
                 border_color: [0.0; 4],
                 glyph: OrionGlyphKey::default(),
                 image,
+                source,
             },
         }
     }

@@ -6,6 +6,7 @@ import type { CssErrorSink } from "./css-errors.ts";
 import { compileCss } from "./css/compile-css.ts";
 import { formatErrors } from "./css/format-errors.ts";
 import type { CompileTarget, StyleTable } from "./css/types.ts";
+import { importedPictures } from "./css-pictures.ts";
 import { cssLintFailed } from "./messages.ts";
 
 // The virtual id must not end in .css, or Vite's own CSS plugins would take it.
@@ -36,12 +37,15 @@ export function resolveCssImport(source: string, importer: string | undefined): 
 
 function styleModuleCode(
   key: string,
+  folder: string,
   table: StyleTable,
   notify: string | null | undefined,
 ): string {
   const name = JSON.stringify(key);
+  const { imports, code } = importedPictures(table, folder);
   return [
-    `const table = ${JSON.stringify(table)};`,
+    ...imports,
+    `const table = ${code};`,
     `(globalThis.${STYLES_GLOBAL} ??= new Map()).set(${name}, table);`,
     `(globalThis.${STYLES_DIRTY_GLOBAL} ??= new Set()).add(${name});`,
     ...(notify === undefined
@@ -71,7 +75,7 @@ export function loadCssModule(
   }
   if (text) sink.diagnostics.set(key, text);
   if (text && sink.mode === "notify") context.warn(cssLintFailed(text));
-  return styleModuleCode(key, table, sink.mode === "notify" ? text : undefined);
+  return styleModuleCode(key, dirname(file), table, sink.mode === "notify" ? text : undefined);
 }
 
 export function cssHotUpdate(moduleGraph: EnvironmentModuleGraph, file: string) {

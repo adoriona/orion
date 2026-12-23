@@ -28,6 +28,27 @@ test("each value reaches the core typed, and only when it changes", () => {
   ]);
   assert.deepEqual(sent("transform", "translateY(4px)"), [{ translate: [{ px: 0 }, { px: 4 }] }]);
   assert.deepEqual(sent("transform", "none"), [{ translate: [{ px: 0 }, { px: 0 }] }]);
+  assert.deepEqual(sent("objectViewBox", "xywh(8px 0 16px 50%)"), [
+    {
+      view_box: [
+        [8, 0],
+        [0, 0],
+        [16, 0],
+        [0, 50],
+      ],
+    },
+  ]);
+  assert.deepEqual(sent("objectViewBox", "inset(1px 2px)"), [
+    {
+      view_box: [
+        [2, 0],
+        [1, 0],
+        [-4, 100],
+        [-2, 100],
+      ],
+    },
+  ]);
+  assert.deepEqual(sent("objectViewBox", "none"), ["none"]);
   assert.deepEqual(sent("transform", null), [null]);
   assert.deepEqual(sent("transform", ""), []);
 });

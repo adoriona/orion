@@ -50,6 +50,11 @@ pub(super) enum Property {
     TransitionTimingFunction,
     TransitionDelay,
     Transform,
+    ObjectViewBox,
+    Tint,
+    BorderImageSource,
+    BorderImageSlice,
+    BorderImageWidth,
 }
 
 const SINGLE: &[(&str, Property)] = &[
@@ -87,6 +92,11 @@ const SINGLE: &[(&str, Property)] = &[
     ),
     ("transition-delay", Property::TransitionDelay),
     ("transform", Property::Transform),
+    ("object-view-box", Property::ObjectViewBox),
+    ("-orion-tint", Property::Tint),
+    ("border-image-source", Property::BorderImageSource),
+    ("border-image-slice", Property::BorderImageSlice),
+    ("border-image-width", Property::BorderImageWidth),
 ];
 
 const SIDES: &[(&str, Side)] = &[

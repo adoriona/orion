@@ -1,0 +1,92 @@
+root {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #1b2233;
+  color: #e8ecf5;
+  font-size: 16px;
+}
+
+.screen {
+  display: flex;
+  gap: 20px;
+  padding: 28px;
+  border-image: url("./art/frame.png") 16 fill / 16px;
+}
+
+.supplies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 310px;
+}
+
+.slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 70px;
+  height: 70px;
+  border-image: url("./art/frame.png") 16 fill / 12px;
+  -orion-tint: #6f7a94;
+  transition: -orion-tint 150ms;
+}
+
+.slot:hover,
+.slot:focus {
+  -orion-tint: #a9b8dc;
+}
+
+.slot.selected {
+  -orion-tint: #ffffff;
+}
+
+.icon {
+  width: 40px;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 200px;
+}
+
+.portrait {
+  width: 96px;
+}
+
+.name {
+  font-size: 24px;
+}
+
+.material {
+  color: #9aa6c0;
+}
+
+.primary {
+  margin-top: auto;
+  padding: 14px 20px;
+  border-image: url("./art/frame.png") 16 fill / 12px;
+}
+
+.primary:hover,
+.primary:focus {
+  -orion-tint: #a9d4ff;
+}
+
+.gold .icon,
+.gold .portrait {
+  -orion-tint: #ffd25e;
+}
+
+.copper .icon,
+.copper .portrait {
+  -orion-tint: #f09a6b;
+}
+
+.jade .icon,
+.jade .portrait {
+  -orion-tint: #7be0a6;
+}

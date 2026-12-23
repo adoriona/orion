@@ -1,3 +1,4 @@
+mod border_image;
 mod field;
 mod image;
 
@@ -47,7 +48,10 @@ pub enum DrawItem {
     Image {
         rect: [f32; 4],
         image: ImageId,
-        opacity: f32,
+        /// The piece of the picture to stretch over `rect`, in its pixels.
+        source: [f32; 4],
+        /// Multiplies the picture: its tint, and how opaque it is.
+        color: [f32; 4],
         radius: f32,
         clip: [f32; 4],
     },
@@ -195,16 +199,18 @@ impl Painter<'_> {
     fn background(&mut self, key: NodeKey, phys: [f32; 4], frame: Frame) {
         let style = &self.doc.get(key).style;
         let border = self.layout.border(self.doc, key);
-        if style.background[3] > 0.0 || (border > 0.0 && style.border_color[3] > 0.0) {
+        let framed = self.has_border_image(style);
+        if style.background[3] > 0.0 || (!framed && border > 0.0 && style.border_color[3] > 0.0) {
             self.out.items.push(DrawItem::Rect {
                 rect: phys,
                 color: faded(style.background, frame.opacity),
                 radius: style.border_radius * self.scale,
-                border_width: border * self.scale,
+                border_width: if framed { 0.0 } else { border * self.scale },
                 border_color: faded(style.border_color, frame.opacity),
                 clip: frame.clip,
             });
         }
+        self.border_image(key, phys, frame);
     }
 
     fn text(&mut self, key: NodeKey, frame: Frame) {

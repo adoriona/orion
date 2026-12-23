@@ -23,6 +23,8 @@ smoke_runs=(
   "inventory-vue|60|message=Used Small potion (+0)"
   "settings|30|volume=100"
   "menu|50|title=Main menu"
+  "gallery|50|material=Copper"
+  "gallery-vue|50|material=Copper"
   "list|60|status=Selected: Iron sword #1|row"
 )
 list_down15="down,down,down,down,down,down,down,down,down,down,down,down,down,down,down"
@@ -35,6 +37,8 @@ script_runs=(
   "inventory-vue|100|10|down,activate,right,right,right,activate|message=Used Small potion (+0)"
   "settings|100|10|down,down,activate,activate,activate|volume=100"
   "menu|60|10|down,activate,activate|title=Main menu"
+  "gallery|80|10|right,right,right,activate|name=Coin"
+  "gallery-vue|80|10|right,right,right,activate|name=Coin"
   "list|200|10|$list_down15,activate|status=Selected: Iron sword #15"
   "counter|60|10|tap:primary,tap:primary,tap:primary|count=3"
   "counter-solid|30|10|tap:primary|count=1"

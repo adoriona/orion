@@ -1,0 +1,19 @@
+{
+  "name": "@adoriona/orion-example-gallery-vue",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@adoriona/orion-vue": "workspace:*",
+    "vue": "3.5.47"
+  },
+  "devDependencies": {
+    "@adoriona/orion-preview": "workspace:*",
+    "@adoriona/orion-vite": "workspace:*",
+    "@vitejs/plugin-vue": "6.1.1",
+    "vite": "^8.4.4"
+  }
+}

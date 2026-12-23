@@ -10,6 +10,7 @@ pub(crate) enum Animatable {
     BackgroundColor,
     BorderColor,
     Transform,
+    Tint,
 }
 
 pub(super) const ALL_PROPERTIES: &str = "all";
@@ -20,15 +21,17 @@ const ANIMATABLE: &[(&str, Animatable)] = &[
     ("background-color", Animatable::BackgroundColor),
     ("border-color", Animatable::BorderColor),
     ("transform", Animatable::Transform),
+    ("-orion-tint", Animatable::Tint),
 ];
 
 impl Animatable {
-    pub const EVERY: [Animatable; 5] = [
+    pub const EVERY: [Animatable; 6] = [
         Animatable::Opacity,
         Animatable::Color,
         Animatable::BackgroundColor,
         Animatable::BorderColor,
         Animatable::Transform,
+        Animatable::Tint,
     ];
 
     pub(super) fn parse(name: &str) -> Option<Self> {
@@ -49,6 +52,7 @@ impl Animatable {
             Animatable::BackgroundColor => AnimValue::Color(style.background),
             Animatable::BorderColor => AnimValue::Color(style.border_color),
             Animatable::Transform => AnimValue::Translate(style.translate),
+            Animatable::Tint => AnimValue::Color(style.tint),
         }
     }
 
@@ -59,6 +63,7 @@ impl Animatable {
             (Animatable::BackgroundColor, AnimValue::Color(c)) => style.background = c,
             (Animatable::BorderColor, AnimValue::Color(c)) => style.border_color = c,
             (Animatable::Transform, AnimValue::Translate(t)) => style.translate = t,
+            (Animatable::Tint, AnimValue::Color(c)) => style.tint = c,
             _ => {}
         }
     }

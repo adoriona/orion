@@ -103,7 +103,8 @@ their id; see [Images](./images).
 | `orion_accessibility_json`, `orion_set_text_scale`                               | screen readers and text size                     |
 
 See [Input and focus](./input), [Animations](./animations) and [Accessibility](./accessibility).
-`ORION_ABI_VERSION` is 2 since images were added to the draw items.
+`ORION_ABI_VERSION` is 3: draw items carry the piece of the picture to draw (`source`) and its tint
+(`color`).
 
 ## Host bridge
 

@@ -68,7 +68,7 @@ fn fs(in: VsOut) -> @location(0) vec4<f32> {
         let r = min(in.params.x, min(half.x, half.y));
         let mask = clamp(0.5 - rounded_box(in.local - half, half, r), 0.0, 1.0);
         let uv = clamp(in.uv, in.uv_bounds.xy, in.uv_bounds.zw);
-        return textureSampleLevel(image_tex, image_sampler, uv, 0.0) * (in.color.a * mask);
+        return textureSampleLevel(image_tex, image_sampler, uv, 0.0) * vec4(in.color.rgb, 1.0) * (in.color.a * mask);
     }
     if in.params.z > 0.5 {
         let a = textureSampleLevel(atlas_tex, atlas_sampler, in.uv, 0.0).r * in.color.a;

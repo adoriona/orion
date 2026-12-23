@@ -11,7 +11,6 @@ export const UNSUPPORTED_PROPERTIES = new Map<string, string>([
   ["column-count", "multi-column layout is not supported; use display: grid or flex"],
   ["filter", "filter is not supported (optional in O4)"],
   ["backdrop-filter", "backdrop-filter is not supported (optional in O4)"],
-  ["border-image", "border-image is not supported"],
 ]);
 
 export const AUTO_NOT_VALID = "auto is not valid here";
@@ -48,6 +47,22 @@ export const PER_SIDE_BORDER_LATER = later("per-side border");
 export const unknownProperty = (prop: string): string =>
   `unknown or unsupported property "${prop}"`;
 
+export const NEGATIVE_LENGTH = (token: string): string => `"${token}" cannot be negative here`;
+export const badImage = (token: string): string =>
+  `"${token}" is not a picture; use url("file.png")`;
+export const emptyUrl = (token: string): string => `"${token}" names no file`;
+export const badSlice = (token: string): string =>
+  `border-image-slice: "${token}" is not a number of picture pixels or a percentage`;
+export const BORDER_IMAGE_PARTS =
+  "border-image takes one picture, then slice / width (for example url(frame.png) 12 fill / 12px)";
+export const BORDER_IMAGE_OUTSET_LATER = later("border-image-outset");
+export const borderImageRepeatLater = (keyword: string): string =>
+  `${later(`border-image-repeat: ${keyword}`)}; use stretch`;
+export const viewBoxShape = (text: string): string =>
+  `object-view-box: cannot read "${text}"; use xywh(x y width height) or inset() with px or %`;
+export const viewBoxArity = (text: string): string =>
+  `${text} has the wrong number of values (xywh takes 4, inset 1 to 4)`;
+
 export const RELATIVE_WEIGHT =
   "font-weight: bolder and lighter are not supported; use normal, bold or a number";
 export const fontWeightRange = (token: string): string =>
@@ -62,7 +77,7 @@ export const weightWithoutFile = (weight: string, known: number[], family?: stri
 export const notATime = (token: string): string => `"${token}" is not a time (use ms or s)`;
 export const NEGATIVE_DURATION = "a transition duration cannot be negative";
 export const unsupportedTransition = (prop: string): string =>
-  `transitions on "${prop}" are not supported; use opacity, color, background-color, border-color or transform`;
+  `transitions on "${prop}" are not supported; use opacity, color, background-color, border-color, transform or -orion-tint`;
 export const unknownEasing = (token: string): string =>
   `"${token}" is not an easing (use ease, linear, ease-in, ease-out, ease-in-out or cubic-bezier())`;
 export const bezierArity = (token: string): string => `${token} needs 4 numbers`;

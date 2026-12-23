@@ -16,6 +16,8 @@ export type Value =
   | { ms: number }
   | { bezier: number[] }
   | { translate: [Value, Value] }
+  | { url: string }
+  | { view_box: [px: number, pct: number][] }
   | { list: Value[] };
 
 export type Declaration = [string, Value];

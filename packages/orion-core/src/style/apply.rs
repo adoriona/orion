@@ -3,6 +3,7 @@ use taffy::{Rect, Size};
 use super::computed::ComputedStyle;
 use super::keywords::{self, lookup};
 use super::motion::{ALL_PROPERTIES, Animatable, Easing, Translate};
+use super::pictures;
 use super::property::{Axis, Property, Side};
 use super::sheet::Declaration;
 use super::value::{Length, Value};
@@ -156,6 +157,11 @@ fn apply_motion(style: &mut ComputedStyle, property: Property, value: &Value, em
                 style.translate = translate(axes, em);
             }
         }
+        Property::ObjectViewBox
+        | Property::Tint
+        | Property::BorderImageSource
+        | Property::BorderImageSlice
+        | Property::BorderImageWidth => pictures::apply(style, property, value, em),
         _ => {}
     }
 }

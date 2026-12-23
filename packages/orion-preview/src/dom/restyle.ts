@@ -1,8 +1,10 @@
 import { type CoreDeclaration, DEFAULT_FONT_SIZE, inlineStyle } from "./inline-style.ts";
 import { matchingRules } from "./rule-order.ts";
 import type { SheetRule } from "./style-table.ts";
+import type { TintTarget } from "./tint.ts";
 
 const STYLE_ATTRIBUTE = "style";
+const PICTURE_TAG = "IMG";
 
 export interface RestyleInput {
   root: HTMLElement;
@@ -11,6 +13,7 @@ export interface RestyleInput {
   /** What the UI set with `style` on that element; it wins over the rules. */
   inline: (element: Element) => CoreDeclaration[];
   written: WeakMap<Element, string>;
+  recoloured: TintTarget["recoloured"];
 }
 
 function styleElement(input: RestyleInput, element: Element, parentFontSize: number): number {
@@ -20,6 +23,7 @@ function styleElement(input: RestyleInput, element: Element, parentFontSize: num
     parentFontSize,
     fontFamilies: input.fontFamilies,
     isRoot: element === input.root,
+    tint: { isPicture: element.tagName === PICTURE_TAG, recoloured: input.recoloured },
   });
   if (input.written.get(element) !== cssText) {
     element.setAttribute(STYLE_ATTRIBUTE, cssText);

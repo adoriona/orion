@@ -55,6 +55,15 @@ impl StyleSheet {
         self.rules.len()
     }
 
+    /// The pictures its `url()` values name.
+    pub(crate) fn pictures(&self) -> impl Iterator<Item = &str> {
+        let declarations = self.rules.iter().flat_map(|rule| &rule.declarations);
+        declarations.filter_map(|declaration| match &declaration.value {
+            Value::Url(url) => Some(&**url),
+            _ => None,
+        })
+    }
+
     pub(super) fn uses_pointer_state(&self) -> bool {
         self.rules.iter().any(|r| has_pointer_state(&r.selector))
     }

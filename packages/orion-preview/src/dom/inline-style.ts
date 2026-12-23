@@ -2,6 +2,7 @@ import type { CoreValue } from "./core-value.ts";
 import { cssValue, fontSizePixels } from "./css-value.ts";
 import { fontFamilyText } from "./fonts.ts";
 import type { ValueKind } from "./properties.ts";
+import { type TintTarget, tintEntries } from "./tint.ts";
 
 export interface CoreDeclaration {
   property: string;
@@ -13,6 +14,7 @@ export interface ElementContext {
   parentFontSize: number;
   fontFamilies: readonly string[];
   isRoot: boolean;
+  tint: TintTarget;
 }
 
 export interface InlineStyle {
@@ -20,7 +22,7 @@ export interface InlineStyle {
   fontSize: number;
 }
 
-type Entry = [string, string];
+export type Entry = [string, string];
 
 export const DEFAULT_FONT_SIZE = 16;
 const DEFAULT_LINE_HEIGHT = 1.25;
@@ -46,6 +48,12 @@ const ROOT_RESET: Entry[] = [
   ["direction", "ltr"],
   ["font-weight", "400"],
   ["font-synthesis", "none"],
+];
+
+/** Without these, the rest of the sheet shows around the piece in `object-view-box`. */
+const PICTURE_CLIP: Entry[] = [
+  ["overflow", "clip"],
+  ["overflow-clip-margin", "content-box"],
 ];
 
 const ROOT_SIZE: Entry[] = [
@@ -75,6 +83,10 @@ export function inlineStyle(declarations: CoreDeclaration[], context: ElementCon
     const text = cssValue(kind, value, { property, fontSize, fontFamilies });
     if (text !== undefined) entries.set(property, text);
   }
+  for (const [property, text] of tintEntries(declarations, context.tint))
+    entries.set(property, text);
+  if (context.tint.isPicture)
+    for (const [property, text] of PICTURE_CLIP) entries.set(property, text);
   if (isRoot) for (const [property, text] of ROOT_SIZE) entries.set(property, text);
   const cssText = [...entries].map(([property, text]) => `${property}: ${text};`).join(" ");
   return { cssText, fontSize };

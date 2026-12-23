@@ -31,6 +31,14 @@ import {
   transitionProperty,
   transitionTimingFunction,
 } from "./motion.ts";
+import {
+  borderImage,
+  borderImageRepeat,
+  borderImageSlice,
+  borderImageSource,
+  borderImageWidth,
+  objectViewBox,
+} from "./pictures.ts";
 import type { Expander } from "./types.ts";
 
 const LENGTH_OR_AUTO = [
@@ -61,7 +69,7 @@ const LENGTH = [
   "font-size",
 ];
 
-const COLOR = ["color", "background-color", "border-color"];
+const COLOR = ["color", "background-color", "border-color", "-orion-tint"];
 const NUMBER = ["flex-grow", "flex-shrink", "opacity"];
 
 const every = (props: string[], expander: Expander): [string, Expander][] =>
@@ -95,4 +103,10 @@ export const PROPERTIES = new Map<string, Expander>([
   ["transition-timing-function", transitionTimingFunction],
   ["transition-delay", transitionDelay],
   ["transform", transform],
+  ["object-view-box", objectViewBox],
+  ["border-image", borderImage],
+  ["border-image-source", borderImageSource],
+  ["border-image-slice", borderImageSlice],
+  ["border-image-width", borderImageWidth],
+  ["border-image-repeat", borderImageRepeat],
 ]);
