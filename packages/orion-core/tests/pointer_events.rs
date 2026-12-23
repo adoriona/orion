@@ -102,6 +102,19 @@ fn each_element_hears_the_pointer_enter_and_leave_once() {
 }
 
 #[test]
+fn a_pointer_that_has_not_moved_hovers_and_tells_nobody() {
+    let mut ui = ui();
+    ui.pointer_rest(50.0, 50.0);
+    assert!(ui.pointer_over());
+    assert_eq!(crossed(&mut ui, 51.0, 50.0), []);
+    let back = [
+        (EventKind::PointerLeave, PANEL),
+        (EventKind::PointerLeave, PAGE),
+    ];
+    assert_eq!(crossed(&mut ui, 300.0, 300.0), back);
+}
+
+#[test]
 fn a_pointer_at_rest_is_over_what_moves_below_it() {
     let mut ui = ui();
     ui.pointer_move(300.0, 300.0);

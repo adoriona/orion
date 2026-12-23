@@ -119,6 +119,7 @@ mod tests {
                 orion_update(runtime, 16.0, ptr::null_mut()),
                 orion_set_viewport(runtime, 10.0, 10.0, 1.0),
                 orion_pointer_move(runtime, 1.0, 1.0, ptr::null_mut()),
+                orion_pointer_rest(runtime, 1.0, 1.0),
                 orion_pointer_down(runtime, 1.0, 1.0, ptr::null_mut()),
                 orion_pointer_up(runtime, 1.0, 1.0, ptr::null_mut()),
                 orion_action(runtime, ORION_ACTION_DOWN, ptr::null_mut()),

@@ -166,6 +166,11 @@ impl Ui {
         input::pointer_move(self, x, y)
     }
 
+    /// Says where the pointer is without a movement of it: only the styles follow.
+    pub fn pointer_rest(&mut self, x: f32, y: f32) {
+        input::pointer_rest(self, x, y);
+    }
+
     pub fn pointer_down(&mut self, x: f32, y: f32) -> Vec<UiEvent> {
         input::pointer_down(self, x, y)
     }

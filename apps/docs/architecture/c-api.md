@@ -109,6 +109,7 @@ their id; see [Images](./images).
 | Function                                                                         | For                                              |
 | -------------------------------------------------------------------------------- | ------------------------------------------------ |
 | `orion_pointer_move`, `orion_pointer_down`, `orion_pointer_up`, `orion_scroll`   | the mouse                                        |
+| `orion_pointer_rest`                                                             | where the mouse is before it first moves         |
 | `orion_action` with `ORION_ACTION_*`                                             | gamepad and keyboard navigation                  |
 | `orion_touch_start`, `orion_touch_move`, `orion_touch_end`, `orion_touch_cancel` | one call per finger                              |
 | `orion_text_input`, `orion_key` with `ORION_KEY_*`, `orion_text_input_rect`      | text fields and the soft keyboard                |

@@ -186,6 +186,13 @@ OrionStatus orion_update(OrionRuntime *runtime, double now_ms, bool *changed);
 // `runtime` must be a live runtime; `over` null or writable.
 OrionStatus orion_pointer_move(OrionRuntime *runtime, float x, float y, bool *over);
 
+// Says where the pointer is before it first moves: what is under it takes its hover style, and no
+// element hears of it until the pointer does move.
+//
+// # Safety
+// `runtime` must be a live runtime.
+OrionStatus orion_pointer_rest(OrionRuntime *runtime, float x, float y);
+
 // Presses the pointer at (x, y). `over` as in
 // `orion_pointer_move`.
 //

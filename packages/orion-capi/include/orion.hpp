@@ -123,6 +123,9 @@ class Runtime {
     check(orion_set_viewport(get(), width, height, scale));
   }
 
+  // Where the pointer is before it first moves: only the styles follow.
+  void pointer_rest(float x, float y) { check(orion_pointer_rest(get(), x, y)); }
+
   // These return whether the pointer is over something of the UI.
   bool pointer_move(float x, float y) {
     bool over = false;

@@ -107,6 +107,11 @@ impl UiRuntime {
         self.host_link()?.reply(id, result).map_err(Error::Host)
     }
 
+    /// Where the pointer is before it first moves: no event tells of it.
+    pub fn pointer_rest(&mut self, x: f32, y: f32) {
+        self.ui.pointer_rest(x, y);
+    }
+
     /// This and the next two return whether the pointer is over something of the UI.
     pub fn pointer_move(&mut self, x: f32, y: f32) -> Result<bool, Error> {
         self.guard(|rt| {

@@ -57,6 +57,9 @@ La UI también puede mover el foco: `element.focus()` y `blur()` en `@adoriona/o
 
 ## Compartir el puntero con el juego
 
+Una ventana puede abrirse con el ratón ya dentro. `pointer_rest` dice dónde está, así que lo que tiene
+debajo toma su estilo de `:hover`, mientras que `onPointerEnter` espera a que se mueva de verdad a otra cosa.
+
 Las llamadas del puntero (`pointer_move`, `pointer_down`, `pointer_up` y `touch_start`) devuelven si el
 puntero está sobre algo de la UI, `over` en C. Cuando no lo está, el clic es del juego que hay detrás.
 

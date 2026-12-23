@@ -114,6 +114,7 @@ id como clave; ver [Imágenes](./images).
 | Función                                                                          | Para                                              |
 | -------------------------------------------------------------------------------- | ------------------------------------------------- |
 | `orion_pointer_move`, `orion_pointer_down`, `orion_pointer_up`, `orion_scroll`   | el ratón                                          |
+| `orion_pointer_rest`                                                             | dónde está el ratón antes de moverse              |
 | `orion_action` con `ORION_ACTION_*`                                              | navegación con mando y teclado                    |
 | `orion_touch_start`, `orion_touch_move`, `orion_touch_end`, `orion_touch_cancel` | una llamada por dedo                              |
 | `orion_text_input`, `orion_key` con `ORION_KEY_*`, `orion_text_input_rect`       | campos de texto y teclado en pantalla             |

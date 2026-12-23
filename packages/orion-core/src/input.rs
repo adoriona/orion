@@ -202,6 +202,13 @@ pub(crate) fn pointer_move(ui: &mut Ui, x: f32, y: f32) -> Vec<UiEvent> {
     events
 }
 
+/// Where the pointer is before it first moves: what is under it looks hovered and hears nothing.
+pub(crate) fn pointer_rest(ui: &mut Ui, x: f32, y: f32) {
+    ui.input.pointer = Some([x, y]);
+    refresh_hover(ui);
+    ui.input.entered.clone_from(&ui.input.hover);
+}
+
 /// What the pointer left, from the inside out, and then what it entered, from the outside in.
 fn crossings(ui: &Ui, over: &[NodeKey], [x, y]: [f32; 2]) -> Vec<UiEvent> {
     let before = &ui.input.entered;

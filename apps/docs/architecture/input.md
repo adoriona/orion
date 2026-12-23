@@ -54,6 +54,9 @@ The UI can also move focus itself: `element.focus()` and `blur()` in `@adoriona/
 
 ## Sharing the pointer with the game
 
+A window can open with the mouse already inside. `pointer_rest` tells the UI where, so what is under it
+takes its hover style, while `onPointerEnter` waits for the first real movement to something else.
+
 The pointer calls (`pointer_move`, `pointer_down`, `pointer_up` and `touch_start`) return whether the
 pointer is over something of the UI, `over` in C. When it is not, the click belongs to the game
 behind.

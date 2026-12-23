@@ -152,6 +152,25 @@ pub unsafe extern "C" fn orion_pointer_move(
     unsafe { with(runtime, |r| answer(over, r.runtime.pointer_move(x, y))) }
 }
 
+/// Says where the pointer is before it first moves: what is under it takes its hover style, and no
+/// element hears of it until the pointer does move.
+///
+/// # Safety
+/// `runtime` must be a live runtime.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn orion_pointer_rest(
+    runtime: *mut OrionRuntime,
+    x: f32,
+    y: f32,
+) -> OrionStatus {
+    unsafe {
+        with(runtime, |r| {
+            r.runtime.pointer_rest(x, y);
+            Ok(())
+        })
+    }
+}
+
 /// Presses the pointer at (x, y). `over` as in
 /// `orion_pointer_move`.
 ///
