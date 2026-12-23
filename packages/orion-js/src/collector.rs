@@ -3,7 +3,8 @@ use std::cell::Cell;
 use rquickjs::Runtime;
 
 const ROOM_BYTES: usize = 8 * 1024 * 1024;
-const CHANGES_BEFORE_COLLECT: u32 = 32;
+// They leave about 600 KB, far from the room.
+const CHANGES_BEFORE_COLLECT: u32 = 256;
 
 /// Runs the garbage collector on updates where nothing happens, so a pass does not add to the time
 /// of an update that changes something. The engine still collects by itself when the script fills
