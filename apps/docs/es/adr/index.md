@@ -15,6 +15,7 @@ aceptado, un registro no se edita; uno posterior puede reemplazarlo.
 | [0008](./0008-repository-layout)             | Estructura del repositorio: `apps/` y `packages/` | Aceptada                |
 | [0009](./0009-host-bridge-protocol)          | Protocolo del puente y `host.d.ts`                | Aceptada                |
 | [0010](./0010-spatial-focus-model)           | Modelo de foco espacial                           | Aceptada                |
+| [0011](./0011-pixel-pictures)                | Imágenes de píxeles                               | Propuesta               |
 
 ## Registros nuevos
 
