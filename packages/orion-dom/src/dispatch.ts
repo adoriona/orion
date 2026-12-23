@@ -3,6 +3,9 @@ import type { EventWrapper, OrionEvent } from "./event-types.ts";
 import { findNode } from "./node-registry.ts";
 import type { OrionNode } from "./node.ts";
 
+/** As in the DOM, each element hears its own. */
+const NOT_BUBBLING = new Set(["pointerenter", "pointerleave"]);
+
 let wrapEvent: EventWrapper = (run) => run();
 
 export function setEventWrapper(wrapper: EventWrapper): void {
@@ -20,6 +23,7 @@ function propagate(event: OrionEvent, isStopped: () => boolean): boolean {
       heard = true;
       fn.call(n, event);
     }
+    if (NOT_BUBBLING.has(event.type)) break;
   }
   return heard;
 }

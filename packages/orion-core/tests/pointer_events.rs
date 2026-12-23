@@ -14,7 +14,9 @@ fn ui() -> Ui {
         ["width", {"px": 100}], ["height", {"px": 100}], ["pointer-events", "auto"]] },
       { "selector": [{ "classes": ["badge"] }], "declarations": [
         ["position", "absolute"], ["left", {"px": 80}], ["top", {"px": 80}],
-        ["width", {"px": 40}], ["height", {"px": 40}], ["pointer-events", "none"]] }
+        ["width", {"px": 40}], ["height", {"px": 40}], ["pointer-events", "none"]] },
+      { "selector": [{ "classes": ["away"] }], "declarations": [
+        ["position", "absolute"], ["left", {"px": 250}], ["top", {"px": 250}]] }
     ] }"#;
     let mut ui = Ui::new();
     ui.set_viewport(400.0, 400.0, 1.0);
@@ -75,4 +77,42 @@ fn a_child_takes_it_from_its_parent_until_it_says_otherwise() {
     ui.update();
     ui.pointer_move(1.0, 1.0);
     assert!(!ui.pointer_over(), "none is inherited");
+}
+
+fn crossed(ui: &mut Ui, x: f32, y: f32) -> Vec<(EventKind, u32)> {
+    let events = ui.pointer_move(x, y);
+    events.iter().map(|e| (e.kind, e.target)).collect()
+}
+
+#[test]
+fn each_element_hears_the_pointer_enter_and_leave_once() {
+    let mut ui = ui();
+    crossed(&mut ui, 300.0, 300.0);
+    let panel_and_page = [
+        (EventKind::PointerEnter, PAGE),
+        (EventKind::PointerEnter, PANEL),
+    ];
+    assert_eq!(crossed(&mut ui, 50.0, 50.0), panel_and_page);
+    assert_eq!(crossed(&mut ui, 60.0, 60.0), []);
+    let back = [
+        (EventKind::PointerLeave, PANEL),
+        (EventKind::PointerLeave, PAGE),
+    ];
+    assert_eq!(crossed(&mut ui, 300.0, 300.0), back);
+}
+
+#[test]
+fn a_pointer_at_rest_is_over_what_moves_below_it() {
+    let mut ui = ui();
+    ui.pointer_move(300.0, 300.0);
+    assert!(!ui.pointer_over());
+    ui.apply_ops(&format!(r#"[["a",{PANEL},"class","panel away"]]"#))
+        .unwrap();
+    ui.update();
+    assert!(ui.pointer_over());
+    let entered = [
+        (EventKind::PointerEnter, PAGE),
+        (EventKind::PointerEnter, PANEL),
+    ];
+    assert_eq!(crossed(&mut ui, 301.0, 300.0), entered, "with the pointer");
 }

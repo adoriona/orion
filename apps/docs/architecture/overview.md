@@ -108,11 +108,12 @@ handshake. Example batch:
 
 ## Events
 
-Input goes the other way. The host passes pointer moves, presses and releases to the core, which
-hit tests the laid-out tree and updates `:hover` and `:active`. The resulting events
-(`pointerdown`, `pointerup`, `click`) go back into JS through `dispatch(id, type, x, y)`.
-Bubbling happens in JS, along `parentNode`, so `stopPropagation` and `preventDefault` behave as
-expected. React handlers `onClick`, `onPointerDown` and `onPointerUp` map onto those events.
+Input goes the other way. The host passes pointer moves, presses and releases to the core, which hit
+tests the laid-out tree and updates `:hover` and `:active`. The resulting events (`pointerenter`,
+`pointerleave`, `pointerdown`, `pointerup`, `click`) go back into JS through
+`dispatch(id, type, x, y)`. Bubbling happens in JS, along `parentNode`, so `stopPropagation` and
+`preventDefault` behave as expected; `pointerenter` and `pointerleave` do not bubble. React handlers
+such as `onClick` and `onPointerEnter` map onto those events.
 
 ## Measurements
 

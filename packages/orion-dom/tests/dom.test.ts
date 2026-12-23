@@ -64,6 +64,19 @@ test("an input event carries the typed value without echoing it back", () => {
   ops();
 });
 
+test("the pointer entering an element does not bubble", () => {
+  const box = document.createElement("div");
+  const label = document.createElement("span");
+  box.appendChild(label);
+  const heard: string[] = [];
+  box.addEventListener("pointerenter", () => heard.push("box"));
+  label.addEventListener("pointerenter", () => heard.push("label"));
+  assert.equal(dispatch(label.id, "pointerenter", 0, 0), true);
+  assert.deepEqual(heard, ["label"]);
+  box.remove();
+  ops();
+});
+
 test("a dispatch answers whether a listener heard the event", () => {
   const box = document.createElement("div");
   const label = document.createElement("span");

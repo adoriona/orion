@@ -115,10 +115,10 @@ ningún intercambio previo. Un lote de ejemplo:
 
 El input va en sentido contrario. El host le pasa al núcleo los movimientos, pulsaciones y
 liberaciones del puntero; el núcleo hace hit testing sobre el árbol ya maquetado y actualiza
-`:hover` y `:active`. Los eventos resultantes (`pointerdown`, `pointerup`, `click`) vuelven a JS
-con `dispatch(id, type, x, y)`. El burbujeo ocurre en JS, siguiendo `parentNode`, así que
-`stopPropagation` y `preventDefault` se comportan como se espera. Los handlers de React
-`onClick`, `onPointerDown` y `onPointerUp` se mapean a esos eventos.
+`:hover` y `:active`. Los eventos resultantes (`pointerenter`, `pointerleave`, `pointerdown`,
+`pointerup`, `click`) vuelven a JS con `dispatch(id, type, x, y)`. El burbujeo ocurre en JS,
+siguiendo `parentNode`, así que `stopPropagation` y `preventDefault` se comportan como se espera;
+`pointerenter` y `pointerleave` no burbujean. Los handlers de React como `onClick` y `onPointerEnter` se mapean a esos eventos.
 
 ## Mediciones
 

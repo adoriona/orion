@@ -75,6 +75,14 @@ it back:
 An element with `none` also lets clicks, hover and touches reach what is under it, such as a badge
 over a button.
 
+`:hover` also follows a page that moves under a pointer at rest: a list that scrolls, or a window
+that opens. The `pointerenter` and `pointerleave` events wait for the pointer to move, so a UI that
+selects what the pointer enters keeps the selection of the pad or the keyboard until then:
+
+```tsx
+<button onPointerEnter={(event) => event.currentTarget.focus()}>
+```
+
 ## Touch
 
 `Ui::touch_start`, `touch_move`, `touch_end` and `touch_cancel` take one call per finger (an id

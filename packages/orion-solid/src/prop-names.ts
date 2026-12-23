@@ -2,6 +2,8 @@ export const IGNORED_PROPS = new Set(["children", "ref"]);
 
 export const EVENT_PROPS: Record<string, string> = {
   onClick: "click",
+  onPointerEnter: "pointerenter",
+  onPointerLeave: "pointerleave",
   onPointerDown: "pointerdown",
   onPointerUp: "pointerup",
   onFocus: "focus",

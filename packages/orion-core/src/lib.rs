@@ -232,6 +232,8 @@ impl Ui {
             return false;
         }
         self.ensure_layout();
+        input::refresh_hover(self);
+        self.ensure_layout();
         if self.dirty.paint {
             let field = paint::Field::of(self);
             paint::build(

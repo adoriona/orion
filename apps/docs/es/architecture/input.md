@@ -77,6 +77,15 @@ panel lo recupera:
 Un elemento con `none` también deja que los clics, el hover y los toques lleguen a lo que tiene debajo,
 como una insignia encima de un botón.
 
+`:hover` también sigue a una página que se mueve debajo de un puntero quieto: una lista que se
+desplaza o una ventana que se abre. Los eventos `pointerenter` y `pointerleave` esperan a que el
+puntero se mueva, así que una UI que selecciona lo que el puntero toca conserva hasta entonces la
+selección del mando o del teclado:
+
+```tsx
+<button onPointerEnter={(event) => event.currentTarget.focus()}>
+```
+
 ## Táctil
 
 `Ui::touch_start`, `touch_move`, `touch_end` y `touch_cancel` reciben una llamada por dedo (un id

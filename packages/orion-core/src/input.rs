@@ -9,6 +9,8 @@ use crate::style::{pointer_state_reaches_descendants, sheets_use_pointer_state};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EventKind {
+    PointerEnter,
+    PointerLeave,
     PointerDown,
     PointerUp,
     Click,
@@ -22,6 +24,8 @@ pub enum EventKind {
 impl EventKind {
     pub fn name(self) -> &'static str {
         match self {
+            EventKind::PointerEnter => "pointerenter",
+            EventKind::PointerLeave => "pointerleave",
             EventKind::PointerDown => "pointerdown",
             EventKind::PointerUp => "pointerup",
             EventKind::Click => "click",
@@ -51,12 +55,17 @@ pub(crate) struct InputState {
     pub focus: Option<NodeKey>,
     pub focus_visible: bool,
     pressed: Option<NodeKey>,
+    /// Where the pointer is; none before it first moves and after a finger.
+    pointer: Option<[f32; 2]>,
+    /// The elements that last heard the pointer enter.
+    entered: Vec<NodeKey>,
 }
 
 impl InputState {
     pub fn forget(&mut self, key: NodeKey) {
         self.hover.retain(|&k| k != key);
         self.active.retain(|&k| k != key);
+        self.entered.retain(|&k| k != key);
         if self.pressed == Some(key) {
             self.pressed = None;
         }
@@ -179,6 +188,7 @@ pub(crate) fn cancel_press(ui: &mut Ui) {
 }
 
 pub(crate) fn clear_pointer_state(ui: &mut Ui) {
+    ui.input.pointer = None;
     set_pointer_state(ui, Vec::new(), Vec::new());
 }
 
@@ -186,8 +196,40 @@ pub(crate) fn pointer_move(ui: &mut Ui, x: f32, y: f32) -> Vec<UiEvent> {
     let target = hit(ui, x, y);
     let hover = chain(&ui.doc, target);
     let active = ui.input.active.clone();
+    let events = crossings(ui, &hover, [x, y]);
+    ui.input.pointer = Some([x, y]);
+    ui.input.entered.clone_from(&hover);
     set_pointer_state(ui, hover, active);
-    Vec::new()
+    events
+}
+
+/// What the pointer left, from the inside out, and then what it entered, from the outside in.
+fn crossings(ui: &Ui, over: &[NodeKey], [x, y]: [f32; 2]) -> Vec<UiEvent> {
+    let before = &ui.input.entered;
+    let left = before.iter().filter(|k| !over.contains(k));
+    let entered = over.iter().rev().filter(|k| !before.contains(k));
+    left.map(|k| (k, EventKind::PointerLeave))
+        .chain(entered.map(|k| (k, EventKind::PointerEnter)))
+        .map(|(&key, kind)| UiEvent {
+            target: ui.doc.get(key).js_id,
+            kind,
+            x,
+            y,
+            value: None,
+        })
+        .collect()
+}
+
+/// Looks again at what is under a pointer at rest, after the page moved below it. Only the styles
+/// follow: the events wait for the pointer to move.
+pub(crate) fn refresh_hover(ui: &mut Ui) {
+    let Some([x, y]) = ui.input.pointer else {
+        return;
+    };
+    let target = hit(ui, x, y);
+    let hover = chain(&ui.doc, target);
+    let active = ui.input.active.clone();
+    set_pointer_state(ui, hover, active);
 }
 
 pub(crate) fn pointer_down(ui: &mut Ui, x: f32, y: f32) -> Vec<UiEvent> {

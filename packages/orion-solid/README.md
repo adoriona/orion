@@ -2,9 +2,9 @@
 
 Solid renderer for Orion. It is a `solid-js/universal` renderer that builds the tree in
 `@adoriona/orion-dom`: elements become Orion elements, `class` and other props become attributes,
-and `onClick`, `onPointerDown` and `onPointerUp` become event listeners. Solid's JSX compiler
-imports the renderer from this package when `vite-plugin-solid` is set to
-`{ generate: "universal", moduleName: "@adoriona/orion-solid" }`. It also has host primitives
+and `onClick`, `onPointerEnter`, `onPointerLeave`, `onPointerDown` and `onPointerUp` become event
+listeners. Solid's JSX compiler imports the renderer from this package when `vite-plugin-solid` is
+set to `{ generate: "universal", moduleName: "@adoriona/orion-solid" }`. It also has host primitives
 (`useHostState` returns a signal accessor, `useHostEvent`, `useHostCommand`) over
 `@adoriona/orion-host`. How it compares with the other adapters:
 [frameworks](../../apps/docs/architecture/frameworks.md).

@@ -1,5 +1,7 @@
 export const EVENT_PROPS: Record<string, string> = {
   onClick: "click",
+  onPointerenter: "pointerenter",
+  onPointerleave: "pointerleave",
   onPointerdown: "pointerdown",
   onPointerup: "pointerup",
   onFocus: "focus",
