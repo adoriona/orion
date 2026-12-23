@@ -29,6 +29,11 @@ orion_runtime_free(ui);
 `abi_version` must match the header the host was built with. A bundle that needs a newer CSS
 contract or another host API version is refused here, with the reason in `error`.
 
+| Version | What changed for a host                                                                        |
+| ------- | ---------------------------------------------------------------------------------------------- |
+| 4       | `OrionDrawItem` has `pixelated`. The struct is larger: build the host again with this header   |
+| 3       | `OrionDrawItem` has `source` and `matrix`; the pointer calls and `orion_action` give an answer |
+
 ## One frame
 
 ```c
@@ -112,7 +117,7 @@ their id; see [Images](./images).
 | `orion_accessibility_json`, `orion_set_text_scale`                               | screen readers and text size                     |
 
 See [Input and focus](./input), [Animations](./animations) and [Accessibility](./accessibility).
-`ORION_ABI_VERSION` is 3: draw items carry the piece of the picture to draw (`source`) and its tint
+`ORION_ABI_VERSION` is 4. Since 3, draw items carry the piece of the picture to draw (`source`) and its tint
 (`color`) and the place of a turned box (`matrix`), and the pointer calls and `orion_action` answer.
 
 The pointer calls take a `bool *over` and `orion_action` a `bool *taken`, both may be null: whether the

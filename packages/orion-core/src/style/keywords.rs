@@ -80,6 +80,8 @@ pub(super) const GRID_FLOW: &[(&str, GridAutoFlow)] = &[
 
 pub(super) const POINTER_EVENTS: &[(&str, bool)] = &[("auto", true), ("none", false)];
 
+pub(super) const IMAGE_RENDERING: &[(&str, bool)] = &[("auto", false), ("pixelated", true)];
+
 pub(super) const WHITE_SPACE: &[(&str, WhiteSpace)] = &[
     ("normal", WhiteSpace::NORMAL),
     ("nowrap", WhiteSpace::NOWRAP),

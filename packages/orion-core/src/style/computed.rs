@@ -75,6 +75,8 @@ pub(crate) struct ComputedStyle {
     pub animation: Option<Rc<AnimationLists>>,
     pub view_box: Option<ViewBox>,
     pub tint: [f32; 4],
+    /// Pictures keep their texels as flat squares.
+    pub pixelated: bool,
     pub border_image: Option<Rc<BorderImage>>,
 }
 
@@ -108,6 +110,7 @@ impl Default for ComputedStyle {
             animation: None,
             view_box: None,
             tint: UNTINTED,
+            pixelated: false,
             border_image: None,
         }
     }
@@ -135,6 +138,7 @@ impl ComputedStyle {
             && self.text_align == other.text_align
             && self.white_space == other.white_space
             && self.takes_pointer == other.takes_pointer
+            && self.pixelated == other.pixelated
             && self.direction == other.direction
     }
 
@@ -156,6 +160,7 @@ impl ComputedStyle {
             text_align: parent.text_align,
             white_space: parent.white_space,
             takes_pointer: parent.takes_pointer,
+            pixelated: parent.pixelated,
             direction: parent.direction,
             ..Self::default()
         };

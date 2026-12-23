@@ -1,6 +1,6 @@
 # 0011. Pixel pictures
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-23
 
 ## Context
@@ -26,7 +26,8 @@ pixel wider than others, and the picture shimmers when it moves.
   ```
 
 - An image item carries the answer: `pixelated` in `DrawItem::Image` and in `OrionDrawItem`. It is a
-  request: a host without a way to do it draws the picture smooth. The C interface goes up a version.
+  request: a host without a way to do it draws the picture smooth. The C interface goes up a version,
+  and a host built for another one is refused with a message that says to build it again.
 - Every host keeps its samples inside `source`, half a texel from its edge. The GPU renderer already
   does; the docs for hosts say so, and the C++ example does it.
 - The canvas preview uses the GPU renderer. The DOM mode leaves the property to the browser.
@@ -35,6 +36,6 @@ pixel wider than others, and the picture shimmers when it moves.
 
 - A screen written for a browser keeps its look, with no names of our own.
 - Hosts with their own drawing need one flag per draw, or two sampler states.
-- A picture drawn under its own size should stay `auto`: `pixelated` drops texels.
+- A picture drawn under its own size gains nothing from `pixelated`: browsers drop texels there.
 - Tests: the style in the core, an item in the C interface, and one picture at 3 and 2.5 times its
   size in the GPU renderer, with a neighbour of another colour that must not appear.

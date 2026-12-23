@@ -126,9 +126,15 @@ fn a_tap_presses_the_button_under_the_finger() {
 fn wrong_abi_version_is_refused_with_a_message() {
     let dir = CString::new(COUNTER_DIST).unwrap();
     let mut config = config(&dir);
-    config.abi_version = ORION_ABI_VERSION + 1;
-    let error = create(&config).err().unwrap();
-    assert!(error.contains("abi_version"), "{error}");
+    for version in [ORION_ABI_VERSION - 1, ORION_ABI_VERSION + 1] {
+        config.abi_version = version;
+        let error = create(&config).err().unwrap();
+        assert!(
+            error.contains(&format!("abi_version is {version}")),
+            "{error}"
+        );
+        assert!(error.contains("build the host again"), "{error}");
+    }
 }
 
 #[test]

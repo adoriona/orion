@@ -12,5 +12,8 @@ bytemuck.workspace = true
 orion-core.workspace = true
 wgpu.workspace = true
 
+[dev-dependencies]
+pollster.workspace = true
+
 [lints]
 workspace = true

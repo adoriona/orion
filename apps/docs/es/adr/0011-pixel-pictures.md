@@ -1,6 +1,6 @@
 # 0011. Imágenes de píxeles
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
 - **Fecha:** 2026-12-23
 
 ## Contexto
@@ -26,7 +26,8 @@ que otros y la imagen tiembla al moverse.
   ```
 
 - Cada imagen dibujada lleva la respuesta: `pixelated` en `DrawItem::Image` y en `OrionDrawItem`. Es
-  una petición: un anfitrión que no pueda la dibuja suavizada. La interfaz C sube de versión.
+  una petición: un anfitrión que no pueda la dibuja suavizada. La interfaz C sube de versión, y un
+  anfitrión compilado para otra se rechaza con un mensaje que pide compilarlo de nuevo.
 - Todo anfitrión toma sus muestras dentro de `source`, a medio téxel del borde. El dibujo por GPU ya
   lo hace; la guía para anfitriones lo dice y el ejemplo de C++ lo cumple.
 - La vista previa en canvas usa el dibujo por GPU. El modo DOM deja la propiedad al navegador.
@@ -35,6 +36,6 @@ que otros y la imagen tiembla al moverse.
 
 - Una pantalla escrita para un navegador conserva su aspecto, sin nombres propios.
 - Un anfitrión con su propio dibujo necesita una marca por dibujo, o dos muestreadores.
-- Una imagen dibujada por debajo de su tamaño debe seguir en `auto`: `pixelated` pierde téxeles.
+- Una imagen dibujada por debajo de su tamaño no gana nada con `pixelated`: ahí el navegador pierde téxeles.
 - Pruebas: el estilo en el núcleo, un elemento en la interfaz C, y una imagen a 3 y a 2,5 veces su
   tamaño en el dibujo por GPU, con un vecino de otro color que no debe aparecer.

@@ -15,7 +15,7 @@ Records are not edited once accepted; a later record can replace an earlier one.
 | [0008](./0008-repository-layout)             | Repository layout: `apps/` and `packages/` | Accepted                |
 | [0009](./0009-host-bridge-protocol)          | Host bridge protocol and `host.d.ts`       | Accepted                |
 | [0010](./0010-spatial-focus-model)           | Spatial focus model                        | Accepted                |
-| [0011](./0011-pixel-pictures)                | Pixel pictures                             | Proposed                |
+| [0011](./0011-pixel-pictures)                | Pixel pictures                             | Accepted                |
 
 ## New records
 

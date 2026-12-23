@@ -102,6 +102,31 @@ fn a_tint_multiplies_the_opacity() {
 }
 
 #[test]
+fn pictures_inherit_how_they_are_drawn() {
+    let nested = |rendering: &str| {
+        let ops = format!(
+            r#"[["c",2,"div"],["a",2,"class","box"],["c",1,"img"],["a",1,"src","{SHEET}"],["i",2,1,null],["i",0,2,null]]"#
+        );
+        let ui = ui(
+            &rule("box", &format!(r#"["image-rendering", "{rendering}"]"#)),
+            1.0,
+            &ops,
+        );
+        ui.display_list().items.iter().any(|item| {
+            matches!(
+                item,
+                DrawItem::Image {
+                    pixelated: true,
+                    ..
+                }
+            )
+        })
+    };
+    assert!(nested("pixelated"));
+    assert!(!nested("auto"));
+}
+
+#[test]
 fn a_frame_is_drawn_in_nine_pieces() {
     let slices = r#"["border-image-slice", {"list": [4, 4, 4, 4, "fill"]}],
                     ["border-image-width", {"list": ["auto", {"px": 6}, "auto", "auto"]}]"#;

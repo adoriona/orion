@@ -48,6 +48,7 @@ export const KEYWORDS: ReadonlyMap<string, KeywordMap> = new Map([
   ["grid-auto-flow", same(["row", "column", "row dense", "column dense"])],
   ["white-space", same(["normal", "nowrap", "pre", "pre-wrap", "pre-line"])],
   ["pointer-events", same(["auto", "none"])],
+  ["image-rendering", same(["auto", "pixelated"])],
   ["text-overflow", same(["clip", "ellipsis"])],
   [
     "text-align",

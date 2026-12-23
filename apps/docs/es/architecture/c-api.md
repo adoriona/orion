@@ -31,6 +31,11 @@ orion_runtime_free(ui);
 contrato CSS más nuevo u otra versión de la API del host se rechaza aquí, con el motivo en
 `error`.
 
+| Versión | Qué cambia para un host                                                                        |
+| ------- | ---------------------------------------------------------------------------------------------- |
+| 4       | `OrionDrawItem` tiene `pixelated`. La estructura es mayor: compila el host con esta cabecera   |
+| 3       | `OrionDrawItem` tiene `source` y `matrix`; las llamadas del puntero y `orion_action` responden |
+
 ## Un frame
 
 ```c
@@ -117,7 +122,7 @@ id como clave; ver [Imágenes](./images).
 | `orion_accessibility_json`, `orion_set_text_scale`                               | lectores de pantalla y tamaño del texto           |
 
 Ver [Entrada y foco](./input), [Animaciones](./animations) y [Accesibilidad](./accessibility).
-`ORION_ABI_VERSION` es 3: los elementos de dibujo llevan el trozo de la imagen que hay que dibujar
+`ORION_ABI_VERSION` es 4. Desde la 3, los elementos de dibujo llevan el trozo de la imagen que hay que dibujar
 (`source`), su tinte (`color`) y el sitio de una caja girada (`matrix`), y las llamadas del puntero y
 `orion_action` responden.
 

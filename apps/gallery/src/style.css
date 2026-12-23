@@ -95,6 +95,7 @@ root {
 
 .portrait {
   width: 96px;
+  image-rendering: pixelated;
   animation: appear 350ms ease-out;
 }
 

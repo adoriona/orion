@@ -2,7 +2,7 @@ use std::ffi::{c_char, c_void};
 
 use orion_core::{DrawItem, GlyphKey, GlyphUpload, ImageUpload, Turn};
 
-pub const ORION_ABI_VERSION: u32 = 3;
+pub const ORION_ABI_VERSION: u32 = 4;
 
 pub const ORION_PERMISSION_STATE_READ: u32 = 1 << 0;
 pub const ORION_PERMISSION_COMMAND_UI: u32 = 1 << 1;
@@ -86,6 +86,8 @@ pub struct OrionDrawItem {
     pub source: [f32; 4],
     /// A piece of a frame: when it is turned, its edges touch the next one and are not smoothed.
     pub joined: bool,
+    /// Its texels are flat squares, without smoothing. A host that only smooths may ignore it.
+    pub pixelated: bool,
     /// Its box is turned, flipped or stretched: `rect` and `clip` are as before that.
     pub turned: bool,
     /// `a, b, c, d, e, f` of the CSS `matrix()`, from there to the screen.
@@ -144,6 +146,7 @@ const STILL: OrionDrawItem = OrionDrawItem {
     image: 0,
     source: [0.0; 4],
     joined: false,
+    pixelated: false,
     turned: false,
     matrix: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
     screen_clip: [0.0; 4],
@@ -205,6 +208,7 @@ impl OrionDrawItem {
                 color,
                 radius,
                 joined,
+                pixelated,
                 clip,
             } => Self {
                 kind: OrionDrawKind::Image,
@@ -215,6 +219,7 @@ impl OrionDrawItem {
                 image,
                 source,
                 joined,
+                pixelated,
                 ..STILL
             },
         }

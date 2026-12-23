@@ -107,9 +107,29 @@ renderer keeps them in an atlas; the C++ example host samples them with the roun
 The canvas preview fetches bundle pictures from the dev server and shows a flat 64 px square for
 `host:` names. The DOM mode uses a real `<img>` and the browser's own
 `object-view-box` (Chromium only) and `border-image`; it shows a tint with an SVG filter, without
-its transition.
+its transition. With `image-rendering: pixelated` both modes look the same at whole sizes; at others the
+browser takes the nearest pixel, without mixing the ones on an edge.
+
+## Pixel pictures
+
+A small picture drawn larger comes out soft. `image-rendering` keeps its pixels, as in a browser:
+
+```css
+.icon {
+  width: 96px;
+  image-rendering: pixelated;
+}
+```
+
+- `auto`, the default, smooths. `pixelated` draws each pixel of the picture as a flat square. At a
+  size that is not a whole multiple, only the screen pixel an edge crosses mixes two of them, so
+  nothing shimmers when it moves.
+- It is inherited, so one rule can cover a screen, and it applies to `<img>` and `border-image`.
+- A host that draws the list reads `pixelated` in the image item; one that can only smooth may
+  ignore it. In both cases it should keep its samples half a pixel inside `source`, or a line of the
+  neighbour shows at the edge of a piece.
 
 ## Not yet
 
-Other formats, `image-rendering: pixelated` (the GPU filters linearly), `object-fit`, frames that
+Other formats, `object-fit`, frames that
 repeat their sides, and bitmap fonts.

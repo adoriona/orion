@@ -19,5 +19,8 @@ pub fn bad_json(error: impl Display) -> String {
 }
 
 pub fn abi_mismatch(found: u32) -> String {
-    format!("config.abi_version is {found}, this library implements {ORION_ABI_VERSION}")
+    format!(
+        "config.abi_version is {found}, this library implements {ORION_ABI_VERSION}: \
+         build the host again with the orion.h of this library"
+    )
 }

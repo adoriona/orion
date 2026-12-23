@@ -110,9 +110,30 @@ de ejemplo en C++ las muestrea con el recorte redondeado.
 La vista previa en canvas pide las imágenes del bundle al servidor de desarrollo y muestra un
 cuadrado plano de 64 px para los nombres `host:`. El modo DOM usa un `<img>` real y los
 `object-view-box` (solo en Chromium) y `border-image` del navegador; el tinte lo muestra con un
-filtro SVG, sin su transición.
+filtro SVG, sin su transición. Con `image-rendering: pixelated` los dos modos se ven igual en tamaños enteros; en los
+demás, el navegador toma el píxel más cercano, sin mezclar los de un borde.
+
+## Imágenes de píxeles
+
+Una imagen pequeña dibujada más grande sale borrosa. `image-rendering` conserva sus píxeles, como en
+un navegador:
+
+```css
+.icon {
+  width: 96px;
+  image-rendering: pixelated;
+}
+```
+
+- `auto`, el valor por defecto, suaviza. `pixelated` dibuja cada píxel de la imagen como un cuadrado
+  liso. Si el tamaño no es un múltiplo entero, solo el píxel de pantalla que cruza un borde mezcla
+  dos de ellos, así que nada tiembla al moverse.
+- Se hereda, de modo que una regla puede cubrir una pantalla, y vale para `<img>` y `border-image`.
+- Un host que dibuja la lista lee `pixelated` en el elemento de imagen; uno que solo sabe suavizar
+  puede ignorarlo. En ambos casos debe tomar sus muestras medio píxel por dentro de `source`, o se
+  ve una línea del vecino en el borde de un trozo.
 
 ## Todavía no
 
-Otros formatos, `image-rendering: pixelated` (la GPU filtra de forma lineal), `object-fit`, marcos
+Otros formatos, `object-fit`, marcos
 que repiten sus lados y fuentes bitmap.

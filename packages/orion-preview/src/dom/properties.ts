@@ -80,6 +80,7 @@ export const PROPERTY_KINDS: ReadonlyMap<string, ValueKind> = new Map<string, Va
   ["white-space", "keyword"],
   ["text-overflow", "keyword"],
   ["pointer-events", "keyword"],
+  ["image-rendering", "keyword"],
   ["justify-items", "keyword"],
   ["justify-self", "keyword"],
   ["grid-auto-flow", "keyword"],

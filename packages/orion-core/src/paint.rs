@@ -62,6 +62,8 @@ pub enum DrawItem {
         radius: f32,
         /// It continues in the next piece of the frame, so its edges are not smoothed.
         joined: bool,
+        /// Its texels are flat squares, without smoothing.
+        pixelated: bool,
         clip: [f32; 4],
     },
 }

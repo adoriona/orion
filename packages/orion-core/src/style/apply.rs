@@ -138,6 +138,10 @@ fn apply_paint(style: &mut ComputedStyle, property: Property, value: &Value, em:
             &mut style.text_overflow,
             lookup(keywords::TEXT_OVERFLOW, value.keyword()),
         ),
+        Property::ImageRendering => set(
+            &mut style.pixelated,
+            lookup(keywords::IMAGE_RENDERING, value.keyword()),
+        ),
         Property::PointerEvents => set(
             &mut style.takes_pointer,
             lookup(keywords::POINTER_EVENTS, value.keyword()),

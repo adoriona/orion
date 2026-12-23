@@ -8,6 +8,7 @@ pub(crate) const ATTRIBUTES: [wgpu::VertexAttribute; 9] = wgpu::vertex_attr_arra
 
 const GLYPH_FLAG: f32 = 1.0;
 const IMAGE_FLAG: f32 = 2.0;
+const PIXEL_IMAGE_FLAG: f32 = 3.0;
 /// Turned, with its edges smoothed.
 const TURNED: f32 = 1.0;
 /// Turned, with edges that touch the next piece.
@@ -109,6 +110,7 @@ impl Instance {
                 source,
                 color,
                 radius,
+                pixelated,
                 clip,
                 ..
             } => image_uv(image).map(|uv| Instance {
@@ -116,11 +118,19 @@ impl Instance {
                 uv: [uv[0] + source[0], uv[1] + source[1], source[2], source[3]],
                 color: *color,
                 border_color: NONE,
-                params: [*radius, 0.0, IMAGE_FLAG, 0.0],
+                params: [*radius, 0.0, image_flag(*pixelated), 0.0],
                 clip: *clip,
                 ..Self::STILL
             }),
         }
+    }
+}
+
+fn image_flag(pixelated: bool) -> f32 {
+    if pixelated {
+        PIXEL_IMAGE_FLAG
+    } else {
+        IMAGE_FLAG
     }
 }
 

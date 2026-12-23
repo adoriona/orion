@@ -20,6 +20,7 @@ const GRID_LINES = ["column", "row"].flatMap((axis) => [
 const LAYERS_AND_GRID = [
   "z-index",
   "white-space",
+  "image-rendering",
   "text-overflow",
   "pointer-events",
   "grid-auto-flow",
@@ -85,7 +86,6 @@ export const CONTRACT_LATER = new Set([
   "border-image-outset",
   "object-fit",
   "object-position",
-  "image-rendering",
   "box-shadow",
   "outline",
   "grid",

@@ -101,3 +101,8 @@ test("a box can let the pointer through", () => {
   assert.throws(failing("pointer-events", "visible"), /"visible" is not supported/);
   assert.throws(failing("pointer-events", "none", 3), /pointer-events needs CSS contract 4/);
 });
+
+test("a picture keeps its pixels", () => {
+  assert.equal(value("image-rendering", "pixelated"), "pixelated");
+  assert.throws(failing("image-rendering", "crisp-edges"), /"crisp-edges" is not supported/);
+});

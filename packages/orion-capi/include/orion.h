@@ -37,7 +37,7 @@
 
 #define ORION_KEY_ENTER 6
 
-#define ORION_ABI_VERSION 3
+#define ORION_ABI_VERSION 4
 
 #define ORION_PERMISSION_STATE_READ (1 << 0)
 
@@ -119,6 +119,8 @@ typedef struct {
   float source[4];
   // A piece of a frame: when it is turned, its edges touch the next one and are not smoothed.
   bool joined;
+  // Its texels are flat squares, without smoothing. A host that only smooths may ignore it.
+  bool pixelated;
   // Its box is turned, flipped or stretched: `rect` and `clip` are as before that.
   bool turned;
   // `a, b, c, d, e, f` of the CSS `matrix()`, from there to the screen.

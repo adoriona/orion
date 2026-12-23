@@ -68,6 +68,7 @@ impl Painter<'_> {
                     color,
                     radius: 0.0,
                     joined: true,
+                    pixelated: style.pixelated,
                     clip: frame.clip,
                 });
             }

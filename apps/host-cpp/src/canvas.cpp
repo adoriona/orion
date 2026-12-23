@@ -15,6 +15,12 @@ constexpr float kMaxByte = 255.0f;
 
 Canvas::Key key_of(const OrionGlyphKey& key) { return {key.font, key.glyph, key.size}; }
 
+// The nearest one of the piece: a pixel at its edge never takes the neighbour's.
+std::uint32_t texel_inside(float at, float from, float length, std::uint32_t size) {
+  float last = std::max(from, std::ceil(from + length) - 1);
+  return std::min(size - 1, std::uint32_t(std::clamp(at, std::max(from, 0.0f), std::max(last, 0.0f))));
+}
+
 }  // namespace
 
 Canvas::Canvas(std::uint32_t width, std::uint32_t height)
@@ -82,8 +88,8 @@ void Canvas::image(const OrionDrawItem& item) {
   Placement(item, int(width_), int(height_)).each([&](const Pixel& at) {
     float sx = item.source[0] + at.across / item.rect[2] * item.source[2];
     float sy = item.source[1] + at.down / item.rect[3] * item.source[3];
-    auto tx = std::min(picture.width - 1, std::uint32_t(std::max(sx, 0.0f)));
-    auto ty = std::min(picture.height - 1, std::uint32_t(std::max(sy, 0.0f)));
+    std::uint32_t tx = texel_inside(sx, item.source[0], item.source[2], picture.width);
+    std::uint32_t ty = texel_inside(sy, item.source[1], item.source[3], picture.height);
     const std::uint8_t* texel = &picture.rgba[(std::size_t(ty) * picture.width + tx) * kRgba];
     float distance = outer_distance(item, at.across, at.down);
     float edge = item.turned && item.joined ? float(distance <= 0) : coverage(distance);

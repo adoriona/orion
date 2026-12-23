@@ -42,6 +42,8 @@ struct VsOut {
     // Where it is before it turns.
     @location(9) at: vec2<f32>,
     @location(10) @interpolate(flat) screen_clip: vec4<f32>,
+    // Of a picture, along each side of a screen pixel.
+    @location(11) @interpolate(flat) texels: vec2<f32>,
 };
 
 @vertex
@@ -73,6 +75,8 @@ fn vs(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
     let inset = select(-0.5, 0.5, inst.params.z > 1.5);
     out.uv_bounds = vec4(inst.uv.xy + vec2(inset), inst.uv.xy + inst.uv.zw - vec2(inset)) / globals.atlas.xyxy;
     out.widths = inst.uv;
+    let stretch = select(vec2(1.0), vec2(length(inst.linear.xy), length(inst.linear.zw)), inst.params.w > 0.5);
+    out.texels = inst.uv.zw / max(size * stretch, vec2(1e-6));
     return out;
 }
 
@@ -133,13 +137,23 @@ fn fs(in: VsOut) -> @location(0) vec4<f32> {
     return paint(in) * cover;
 }
 
+// Each texel is a flat square, and only the pixel its edge crosses mixes two: the linear sampler
+// moves to the middle of the texel, except half a pixel around its edges.
+fn flat_texel(uv: vec2<f32>, texels: vec2<f32>) -> vec2<f32> {
+    let atlas = vec2<f32>(textureDimensions(image_tex));
+    let at = uv * atlas;
+    let edge = floor(at + 0.5);
+    return (edge + clamp((at - edge) / texels, vec2(-0.5), vec2(0.5))) / atlas;
+}
+
 fn paint(in: VsOut) -> vec4<f32> {
     if in.params.z > 1.5 {
         let half = in.size * 0.5;
         let r = min(in.params.x, min(half.x, half.y));
         let edge = clamp(0.5 - rounded_box(in.local - half, half, r), 0.0, 1.0);
         let mask = select(edge, 1.0, in.params.w == TURNED_JOINED);
-        let uv = clamp(in.uv, in.uv_bounds.xy, in.uv_bounds.zw);
+        let at = select(in.uv, flat_texel(in.uv, in.texels), in.params.z > 2.5);
+        let uv = clamp(at, in.uv_bounds.xy, in.uv_bounds.zw);
         return textureSampleLevel(image_tex, image_sampler, uv, 0.0) * vec4(in.color.rgb, 1.0) * (in.color.a * mask);
     }
     if in.params.z > 0.5 {

@@ -44,6 +44,7 @@ impl Painter<'_> {
             color: faded(style.tint, frame.opacity),
             radius: style.border_radius * frame.scale,
             joined: false,
+            pixelated: style.pixelated,
             clip: frame.clip,
         });
     }
