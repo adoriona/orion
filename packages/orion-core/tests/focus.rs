@@ -36,6 +36,13 @@ fn grid() -> Ui {
     ui
 }
 
+fn yellow(ui: &Ui) -> bool {
+    ui.display_list()
+        .items
+        .iter()
+        .any(|i| matches!(i, DrawItem::Rect { color, .. } if *color == YELLOW))
+}
+
 fn press(ui: &mut Ui, actions: &[Action]) -> Option<u32> {
     for &action in actions {
         ui.action(action);
@@ -97,12 +104,6 @@ fn focus_visible_restyles_only_after_navigation() {
     ui.pointer_up(10.0, 10.0);
     ui.update();
     assert_eq!(ui.focused(), Some(10));
-    let yellow = |ui: &Ui| {
-        ui.display_list()
-            .items
-            .iter()
-            .any(|i| matches!(i, DrawItem::Rect { color, .. } if *color == YELLOW))
-    };
     assert!(!yellow(&ui), "pointer focus is not focus-visible");
     ui.action(Action::Right);
     ui.update();
@@ -136,4 +137,18 @@ fn focus_op_moves_focus_and_queues_events() {
     assert_eq!(ui.take_events()[0].kind, EventKind::Focus);
     ui.apply_ops(r#"[["f",null]]"#).unwrap();
     assert_eq!(ui.focused(), None);
+}
+
+#[test]
+fn an_element_out_of_the_tab_order_still_loses_the_look_of_the_focus() {
+    let mut ui = grid();
+    press(&mut ui, &[Action::Right]);
+    ui.update();
+    assert!(yellow(&ui));
+    ui.take_events();
+    ui.apply_ops(r#"[["a",10,"tabindex","-1"],["f",null]]"#)
+        .unwrap();
+    ui.update();
+    assert!(!yellow(&ui));
+    assert_eq!(ui.take_events()[0].kind, EventKind::Blur);
 }

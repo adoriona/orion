@@ -172,7 +172,8 @@ pub(crate) fn event_at(ui: &Ui, key: NodeKey, kind: EventKind) -> UiEvent {
 }
 
 pub(crate) fn set_focus(ui: &mut Ui, next: Option<NodeKey>, visible: bool) -> Vec<UiEvent> {
-    let previous = current(ui);
+    // Not `current`: an element that can no longer take the focus still wears its look.
+    let previous = ui.input.focus.filter(|&k| ui.doc.contains(k));
     let mut events = Vec::new();
     if previous != next || ui.input.focus_visible != visible {
         let mut changed = chain(&ui.doc, previous);
