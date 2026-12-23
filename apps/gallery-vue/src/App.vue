@@ -24,7 +24,12 @@ const material = computed(() => MATERIALS[turn.value % MATERIALS.length]);
       <span class="total">{{ PIECES }}</span>
     </div>
     <div class="details">
-      <img class="portrait" :src="icons" :style="{ objectViewBox: cellBox(selected.cell) }" />
+      <img
+        :key="selected.name"
+        class="portrait"
+        :src="icons"
+        :style="{ objectViewBox: cellBox(selected.cell) }"
+      />
       <span class="name">{{
         `${material} ${selected.name.toLowerCase()} of the old workshop`
       }}</span>

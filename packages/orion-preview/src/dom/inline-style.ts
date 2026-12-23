@@ -1,8 +1,8 @@
 import type { CoreValue } from "./core-value.ts";
 import { cssValue, fontSizePixels } from "./css-value.ts";
 import { fontFamilyText } from "./fonts.ts";
-import { LONGHANDS, type ValueKind } from "./properties.ts";
-import { type TintTarget, tintEntries } from "./tint.ts";
+import { ANIMATION_NAME, LONGHANDS, type ValueKind } from "./properties.ts";
+import { pictureAnimations, type TintTarget, tintEntries } from "./tint.ts";
 
 export interface CoreDeclaration {
   property: string;
@@ -75,6 +75,12 @@ function resetFor({ isRoot, fontFamilies }: ElementContext): Entry[] {
   return [...ROOT_RESET, ["font-family", fontFamilyText([], fontFamilies)]];
 }
 
+function adaptToPicture(entries: Map<string, string>): void {
+  for (const [property, text] of PICTURE_CLIP) entries.set(property, text);
+  const names = entries.get(ANIMATION_NAME);
+  if (names) entries.set(ANIMATION_NAME, pictureAnimations(names));
+}
+
 export function inlineStyle(declarations: CoreDeclaration[], context: ElementContext): InlineStyle {
   const fontSize = computedFontSize(declarations, context.parentFontSize);
   const { fontFamilies, isRoot } = context;
@@ -86,8 +92,7 @@ export function inlineStyle(declarations: CoreDeclaration[], context: ElementCon
   }
   for (const [property, text] of tintEntries(declarations, context.tint))
     entries.set(property, text);
-  if (context.tint.isPicture)
-    for (const [property, text] of PICTURE_CLIP) entries.set(property, text);
+  if (context.tint.isPicture) adaptToPicture(entries);
   if (isRoot) for (const [property, text] of ROOT_SIZE) entries.set(property, text);
   const cssText = [...entries].map(([property, text]) => `${property}: ${text};`).join(" ");
   return { cssText, fontSize };

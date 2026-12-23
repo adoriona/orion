@@ -1,8 +1,8 @@
-use super::text::{Ink, glyph_size};
+use super::text::Ink;
 use super::{ALL_SIDES, DrawItem, Frame, Painter, faded};
 use crate::Ui;
 use crate::dom::NodeKey;
-use crate::stacking::intersect;
+use crate::geometry::intersect;
 use crate::text_input::{self, CARET_WIDTH, PLACEHOLDER_ALPHA, field_style};
 
 /// The focused `<input>` and its caret (byte index into the value).
@@ -28,7 +28,6 @@ impl Painter<'_> {
         if !text_input::is_input(self.walk.doc, key) {
             return;
         }
-        let origin = frame.origin;
         let node = self.walk.doc.get(key);
         let style = field_style(&node.style);
         let content = self.walk.layout.content_box(self.walk.doc, key);
@@ -37,42 +36,24 @@ impl Painter<'_> {
         let caret_x = caret.map_or(0.0, |i| {
             text_input::prefix_width(self.fonts, &style, text_input::value(self.walk.doc, key), i)
         });
-        let left = origin[0] + content[0] - text_input::scroll(caret_x, content[2]);
-        let top = origin[1] + content[1];
+        let left = content[0] - text_input::scroll(caret_x, content[2]);
         let layout = self.fonts.layout(text, &style, None);
-        let line_top = top + (content[3] - layout.line_height) * 0.5;
-        let scale = self.walk.scale;
-        let clip = intersect(
-            frame.clip,
-            [
-                (origin[0] + content[0]) * scale,
-                top * scale,
-                content[2] * scale,
-                content[3] * scale,
-            ],
-        );
+        let line_top = content[1] + (content[3] - layout.line_height) * 0.5;
+        let clip = intersect(frame.clip, frame.rect(content));
         let color = faded(node.style.color, frame.opacity);
         let ink = match placeholder {
             true => [color[0], color[1], color[2], color[3] * PLACEHOLDER_ALPHA],
             false => color,
         };
-        let baseline = ((line_top + layout.baseline) * scale).round();
         if let Some(line) = layout.lines.first() {
-            let ink = Ink {
-                size: glyph_size(style.size, scale),
-                color: ink,
-                clip,
-            };
-            self.line(&line.glyphs, [left, baseline], ink);
+            let ink = Ink::new(style.size, ink, Frame { clip, ..frame });
+            self.line(&line.glyphs, [left, line_top + layout.baseline], ink);
         }
         if caret.is_some() {
+            let caret = [left + caret_x, line_top, CARET_WIDTH, layout.line_height];
+            let [x, y, width, height] = frame.rect(caret);
             self.out.items.push(DrawItem::Rect {
-                rect: [
-                    ((left + caret_x) * scale).round(),
-                    (line_top * scale).round(),
-                    (CARET_WIDTH * scale).max(1.0),
-                    (layout.line_height * scale).round(),
-                ],
+                rect: [x.round(), y.round(), width.max(1.0), height.round()],
                 color,
                 radius: 0.0,
                 border_widths: [0.0; 4],

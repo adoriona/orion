@@ -1,10 +1,10 @@
 import { expandDeclaration } from "./expand-declaration.ts";
-import { lintFonts, type PlacedDeclaration } from "./fonts.ts";
+import { lintFonts } from "./fonts.ts";
 import { catchLintError } from "./lint-error.ts";
 import { expectedDeclaration } from "./messages.ts";
 import { splitOutside } from "./parse-function.ts";
 import { parseSelector } from "./parse-selector.ts";
-import type { CompileTarget, Compound, Declaration, Reporter } from "./types.ts";
+import type { CompileTarget, Compound, Declaration, PlacedDeclaration, Reporter } from "./types.ts";
 
 const leadingSpace = (text: string): number => text.length - text.trimStart().length;
 
@@ -47,12 +47,12 @@ function parseDeclaration(
   return declarations;
 }
 
-export function parseDeclarationList(
+export function parseDeclarations(
   text: string,
   offset: number,
   report: Reporter,
-  { contract, fonts }: CompileTarget,
-): Declaration[] {
+  contract?: number,
+): PlacedDeclaration[] {
   const placed: PlacedDeclaration[] = [];
   let at = offset;
   for (const chunk of splitOutside(text, ";")) {
@@ -62,6 +62,16 @@ export function parseDeclarationList(
     for (const declaration of parseDeclaration(chunk, start, report, contract))
       placed.push({ declaration, at: start });
   }
+  return placed;
+}
+
+export function parseRuleBody(
+  text: string,
+  offset: number,
+  report: Reporter,
+  { contract, fonts }: CompileTarget,
+): PlacedDeclaration[] {
+  const placed = parseDeclarations(text, offset, report, contract);
   if (fonts) lintFonts(placed, fonts, report);
-  return placed.map(({ declaration }) => declaration);
+  return placed;
 }

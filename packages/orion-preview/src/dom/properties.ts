@@ -19,6 +19,16 @@ type Entry = [string, ValueKind];
 
 export const TINT = "-orion-tint";
 export const BORDER_IMAGE_SOURCE = "border-image-source";
+export const ANIMATION_NAME = "animation-name";
+const ANIMATION_PARTS = [
+  "duration",
+  "timing-function",
+  "delay",
+  "iteration-count",
+  "direction",
+  "fill-mode",
+  "play-state",
+];
 const SIDES = ["top", "right", "bottom", "left"];
 const AXES = ["width", "height"];
 const GRID_AXES = ["column", "row"];
@@ -57,7 +67,10 @@ export const PROPERTY_KINDS: ReadonlyMap<string, ValueKind> = new Map<string, Va
   ["transition-duration", "motion"],
   ["transition-timing-function", "motion"],
   ["transition-delay", "motion"],
-  ["transform", "motion"],
+  ["transform", "parts"],
+  ["transform-origin", "parts"],
+  [ANIMATION_NAME, "motion"],
+  ...each(ANIMATION_PARTS, (part) => `animation-${part}`, "motion"),
   ["object-view-box", "motion"],
   [TINT, "color"],
   [BORDER_IMAGE_SOURCE, "image"],

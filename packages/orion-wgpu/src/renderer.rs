@@ -65,11 +65,10 @@ impl Renderer {
     pub fn prepare_list(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, list: &DisplayList) {
         let (atlas, images) = (&self.atlas, &self.images);
         self.scratch.clear();
-        self.scratch.extend(
-            list.items.iter().filter_map(|item| {
-                Instance::from_item(item, |k| atlas.slot(k), |id| images.slot(id))
-            }),
-        );
+        self.scratch
+            .extend(list.placed().filter_map(|(item, turn)| {
+                Instance::from_item(item, turn, |k| atlas.slot(k), |id| images.slot(id))
+            }));
         if self.scratch.len() > self.capacity {
             self.capacity = self.scratch.len().next_power_of_two();
             self.instances = instance_buffer(device, self.capacity);

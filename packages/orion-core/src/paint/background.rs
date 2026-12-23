@@ -12,7 +12,7 @@ impl Painter<'_> {
             widths = walk
                 .layout
                 .borders(walk.doc, key)
-                .map(|width| width * walk.scale);
+                .map(|width| width * frame.scale);
         }
         let colors = style.border_colors;
         let sides = || (0..SIDES).filter(|&side| widths[side] > 0.0 && colors[side][3] > 0.0);
@@ -23,7 +23,7 @@ impl Painter<'_> {
         let rect = |color, border_widths, border_color, sides| DrawItem::Rect {
             rect: phys,
             color: faded(color, frame.opacity),
-            radius: style.border_radius * walk.scale,
+            radius: style.border_radius * frame.scale,
             border_widths,
             border_color: faded(border_color, frame.opacity),
             sides,

@@ -1,24 +1,96 @@
 use taffy::{Display, Overflow};
 
 use crate::dom::{Document, Node, NodeKey};
+use crate::geometry::{Matrix, contains, intersect};
 use crate::layout::Layout;
 
-/// What the children of a box start from. Pixels are the walk's: physical to paint, logical to
-/// find what is under a point.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Frame {
-    pub origin: [f32; 2],
-    pub opacity: f32,
+const FLAT: f32 = 1e-6;
+
+/// Where a box turned, flipped or stretched by `transform` lands.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Space {
+    pub to_screen: Matrix,
+    /// What can be seen of it, on screen.
     pub clip: [f32; 4],
 }
 
+/// What the children of a box start from, in pixels of its space (the screen when it has none).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Frame {
+    pub origin: [f32; 2],
+    /// Pixels per CSS pixel, with the transforms that only make things bigger or smaller.
+    pub scale: f32,
+    /// The scale of its glyphs, which stay the same while a transform is on its way.
+    pub glyph_scale: f32,
+    pub opacity: f32,
+    pub clip: [f32; 4],
+    pub space: Option<Space>,
+}
+
 impl Frame {
-    pub fn new(width: f32, height: f32) -> Self {
+    pub fn new(width: f32, height: f32, scale: f32) -> Self {
         Self {
             origin: [0.0, 0.0],
+            scale,
+            glyph_scale: scale,
             opacity: 1.0,
-            clip: [0.0, 0.0, width, height],
+            clip: [0.0, 0.0, width * scale, height * scale],
+            space: None,
         }
+    }
+
+    pub fn rect(&self, [x, y, width, height]: [f32; 4]) -> [f32; 4] {
+        [
+            self.origin[0] + x * self.scale,
+            self.origin[1] + y * self.scale,
+            width * self.scale,
+            height * self.scale,
+        ]
+    }
+
+    /// A point of the screen in this space; `None` where nothing of it can be seen.
+    pub fn locate(&self, point: [f32; 2]) -> Option<[f32; 2]> {
+        let Some(space) = self.space else {
+            return Some(point);
+        };
+        let point = contains(space.clip, point).then_some(point)?;
+        Some(space.to_screen.inverse()?.map(point))
+    }
+
+    /// The frame after the transform of its box; `None` when the box is flat.
+    fn transformed(mut self, matrix: Matrix, in_motion: bool) -> Option<Self> {
+        let offset = [0, 1].map(|axis| self.origin[axis] + matrix.offset[axis] * self.scale);
+        if matrix.is_straight() {
+            self.origin = offset;
+            return Some(self);
+        }
+        let zoom = matrix.determinant().abs().sqrt();
+        if zoom < FLAT {
+            return None;
+        }
+        self.scale *= zoom;
+        if !in_motion {
+            self.glyph_scale *= zoom;
+        }
+        let turned = Matrix {
+            linear: matrix.linear.map(|v| v / zoom),
+            offset,
+        };
+        if turned.is_straight() {
+            self.origin = offset;
+            return Some(self);
+        }
+        let (to_screen, clip) = match self.space {
+            None => (turned, self.clip),
+            Some(outer) => (
+                outer.to_screen.after(&turned),
+                intersect(outer.clip, outer.to_screen.bounds(self.clip)),
+            ),
+        };
+        self.origin = [0.0, 0.0];
+        self.clip = to_screen.inverse()?.bounds(clip);
+        self.space = Some(Space { to_screen, clip });
+        Some(self)
     }
 }
 
@@ -42,21 +114,8 @@ pub(crate) struct Layers {
 pub(crate) struct Walk<'a> {
     pub doc: &'a Document,
     pub layout: &'a Layout,
-    pub scale: f32,
     /// False while no style sheet uses `z-index`: the tree order is then the painting order.
     pub layered: bool,
-}
-
-pub(crate) fn intersect(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
-    let x0 = a[0].max(b[0]);
-    let y0 = a[1].max(b[1]);
-    let x1 = (a[0] + a[2]).min(b[0] + b[2]);
-    let y1 = (a[1] + a[3]).min(b[1] + b[3]);
-    [x0, y0, (x1 - x0).max(0.0), (y1 - y0).max(0.0)]
-}
-
-pub(crate) fn contains(rect: [f32; 4], [x, y]: [f32; 2]) -> bool {
-    x >= rect[0] && y >= rect[1] && x < rect[0] + rect[2] && y < rect[1] + rect[3]
 }
 
 pub(crate) fn clips(node: &Node) -> bool {
@@ -70,27 +129,30 @@ fn is_layer(node: &Node) -> bool {
 
 fn starts_context(node: &Node) -> bool {
     let style = &node.style;
-    node.parent.is_none() || style.z_index.is_some() || style.opacity < 1.0 || style.moves()
+    node.parent.is_none()
+        || style.z_index.is_some()
+        || style.opacity < 1.0
+        || !style.transform.is_none()
 }
 
 impl Walk<'_> {
-    /// The frame of a box and its border box in scaled pixels; `None` when it is not rendered.
+    /// The frame of a box and its border box; `None` when it is not rendered.
     pub fn place(&self, key: NodeKey, parent: Frame) -> Option<(Frame, [f32; 4])> {
         let style = &self.doc.get(key).style;
         if style.layout.display == Display::None {
             return None;
         }
-        let local = self.layout.local_box(self.doc, key);
-        let shift = style.shift([local[2], local[3]]);
-        let origin = [0, 1].map(|axis| parent.origin[axis] + local[axis] + shift[axis]);
-        let frame = Frame {
-            origin,
+        let [x, y, width, height] = self.layout.local_box(self.doc, key);
+        let [left, top, ..] = parent.rect([x, y, width, height]);
+        let mut frame = Frame {
+            origin: [left, top],
             opacity: parent.opacity * style.opacity,
-            clip: parent.clip,
+            ..parent
         };
-        let scale = self.scale;
-        let rect = [origin[0], origin[1], local[2], local[3]].map(|v| v * scale);
-        Some((frame, rect))
+        if let Some(matrix) = style.matrix([width, height]) {
+            frame = frame.transformed(matrix, style.in_motion)?;
+        }
+        Some((frame, frame.rect([0.0, 0.0, width, height])))
     }
 
     /// The frame of what is inside a box; `None` when nothing of it can show.
@@ -98,10 +160,8 @@ impl Walk<'_> {
         let node = self.doc.get(key);
         let mut clip = frame.clip;
         if clips(node) {
-            let [top, right, bottom, left] = self
-                .layout
-                .borders(self.doc, key)
-                .map(|width| width * self.scale);
+            let borders = self.layout.borders(self.doc, key);
+            let [top, right, bottom, left] = borders.map(|width| width * frame.scale);
             let inner = [
                 rect[0] + left,
                 rect[1] + top,
@@ -111,7 +171,7 @@ impl Walk<'_> {
             clip = intersect(clip, inner);
         }
         (clip[2] > 0.0 && clip[3] > 0.0).then(|| Frame {
-            origin: [0, 1].map(|axis| frame.origin[axis] - node.scroll[axis]),
+            origin: [0, 1].map(|axis| frame.origin[axis] - node.scroll[axis] * frame.scale),
             clip,
             ..frame
         })

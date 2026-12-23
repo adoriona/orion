@@ -2,11 +2,13 @@ use taffy::{Rect, Size};
 
 use super::computed::ComputedStyle;
 use super::grid;
+use super::keyframes::apply_animation;
 use super::keywords::{self, lookup};
-use super::motion::{ALL_PROPERTIES, Animatable, Easing, Translate};
+use super::motion::{ALL_PROPERTIES, Animatable, easings, times};
 use super::pictures;
 use super::property::{Axis, Property, Side};
 use super::sheet::Declaration;
+use super::transform::{Shift, Transform};
 use super::value::{Length, Value};
 
 fn set<T>(slot: &mut T, value: Option<T>) {
@@ -169,18 +171,14 @@ fn apply_motion(style: &mut ComputedStyle, property: Property, value: &Value, em
         Property::TransitionDuration => transition.durations = times(items),
         Property::TransitionDelay => transition.delays = times(items),
         Property::TransitionTimingFunction => {
-            transition.easings = items
-                .iter()
-                .filter_map(|item| match item {
-                    Value::Bezier(points) => Some(Easing(*points)),
-                    _ => None,
-                })
-                .collect();
+            transition.easings = easings(items);
         }
+        Property::Animation(_) => apply_animation(style, property, value),
         Property::Transform => {
-            if let Value::Translate(axes) = value {
-                style.translate = translate(axes, em);
-            }
+            style.transform = Transform::from_value(value, em);
+        }
+        Property::TransformOrigin => {
+            style.transform_origin = Shift::from_values(value.items(), em);
         }
         Property::ObjectViewBox
         | Property::Tint
@@ -189,29 +187,6 @@ fn apply_motion(style: &mut ComputedStyle, property: Property, value: &Value, em
         | Property::BorderImageWidth => pictures::apply(style, property, value, em),
         _ => {}
     }
-}
-
-fn times(items: &[Value]) -> Vec<f32> {
-    items
-        .iter()
-        .filter_map(|item| match item {
-            Value::Time(ms) => Some(*ms),
-            _ => None,
-        })
-        .collect()
-}
-
-fn translate(axes: &[Length; 2], em: f32) -> Translate {
-    let mut out = Translate::default();
-    for (axis, length) in axes.iter().enumerate() {
-        match *length {
-            Length::Px(px) => out.px[axis] = px,
-            Length::Em(e) => out.px[axis] = e * em,
-            Length::Percent(p) => out.fraction[axis] = p,
-            Length::Auto => {}
-        }
-    }
-    out
 }
 
 fn line_height(value: &Value, font_size: f32) -> Option<f32> {

@@ -1,4 +1,11 @@
 import {
+  animation,
+  ANIMATION_NAME,
+  animationIterationCount,
+  animationName,
+  keywordList,
+} from "./animation.ts";
+import {
   border,
   borderColor,
   borderSide,
@@ -7,7 +14,7 @@ import {
   borderStyle,
   borderWidth,
 } from "./borders.ts";
-import { SIDES } from "./contract.ts";
+import { FILL_MODES, PLAY_DIRECTIONS, PLAY_STATES, SIDES } from "./contract.ts";
 import { fontFamily, fontWeight } from "./fonts.ts";
 import { gridArea, gridAuto, gridAutoFlow, gridAxis, gridLine, gridTemplate } from "./grid.ts";
 import { KEYWORD_PROPERTIES } from "./keywords.ts";
@@ -24,14 +31,9 @@ import {
   zIndex,
 } from "./longhands.ts";
 import { background, flex, gap, inset, margin, overflow, padding, place } from "./shorthands.ts";
-import {
-  transform,
-  transition,
-  transitionDelay,
-  transitionDuration,
-  transitionProperty,
-  transitionTimingFunction,
-} from "./motion.ts";
+import { delays, durations, easings } from "./timing.ts";
+import { transform, transformOrigin } from "./transform.ts";
+import { transition, transitionProperty } from "./transition.ts";
 import {
   borderImage,
   borderImageRepeat,
@@ -119,10 +121,20 @@ export const PROPERTIES = new Map<string, Expander>([
   ["background", background],
   ["transition", transition],
   ["transition-property", transitionProperty],
-  ["transition-duration", transitionDuration],
-  ["transition-timing-function", transitionTimingFunction],
-  ["transition-delay", transitionDelay],
+  ["transition-duration", durations],
+  ["transition-timing-function", easings],
+  ["transition-delay", delays],
   ["transform", transform],
+  ["transform-origin", transformOrigin],
+  ["animation", animation],
+  [ANIMATION_NAME, animationName],
+  ["animation-duration", durations],
+  ["animation-timing-function", easings],
+  ["animation-delay", delays],
+  ["animation-iteration-count", animationIterationCount],
+  ["animation-direction", keywordList(PLAY_DIRECTIONS)],
+  ["animation-fill-mode", keywordList(FILL_MODES)],
+  ["animation-play-state", keywordList(PLAY_STATES)],
   ["object-view-box", objectViewBox],
   ["border-image", borderImage],
   ["border-image-source", borderImageSource],

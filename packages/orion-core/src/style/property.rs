@@ -12,6 +12,19 @@ pub(super) enum Axis {
     Height,
 }
 
+/// The longhands of `animation`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum AnimationPart {
+    Name,
+    Duration,
+    Easing,
+    Delay,
+    Iterations,
+    Direction,
+    Fill,
+    Paused,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum GridEdge {
     Start,
@@ -56,7 +69,9 @@ pub(super) enum Property {
     TransitionDuration,
     TransitionTimingFunction,
     TransitionDelay,
+    Animation(AnimationPart),
     Transform,
+    TransformOrigin,
     ObjectViewBox,
     Tint,
     BorderImageSource,
@@ -107,7 +122,34 @@ const SINGLE: &[(&str, Property)] = &[
         Property::TransitionTimingFunction,
     ),
     ("transition-delay", Property::TransitionDelay),
+    ("animation-name", Property::Animation(AnimationPart::Name)),
+    (
+        "animation-duration",
+        Property::Animation(AnimationPart::Duration),
+    ),
+    (
+        "animation-timing-function",
+        Property::Animation(AnimationPart::Easing),
+    ),
+    ("animation-delay", Property::Animation(AnimationPart::Delay)),
+    (
+        "animation-iteration-count",
+        Property::Animation(AnimationPart::Iterations),
+    ),
+    (
+        "animation-direction",
+        Property::Animation(AnimationPart::Direction),
+    ),
+    (
+        "animation-fill-mode",
+        Property::Animation(AnimationPart::Fill),
+    ),
+    (
+        "animation-play-state",
+        Property::Animation(AnimationPart::Paused),
+    ),
     ("transform", Property::Transform),
+    ("transform-origin", Property::TransformOrigin),
     ("object-view-box", Property::ObjectViewBox),
     ("-orion-tint", Property::Tint),
     ("border-image-source", Property::BorderImageSource),

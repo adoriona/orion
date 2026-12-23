@@ -1,4 +1,6 @@
 const ALL_SIDES: u32 = 15u;
+const TURNED: f32 = 1.0;
+const TURNED_JOINED: f32 = 2.0;
 
 struct Globals {
     viewport: vec2<f32>,
@@ -17,9 +19,13 @@ struct Instance {
     @location(1) uv: vec4<f32>,
     @location(2) color: vec4<f32>,
     @location(3) border_color: vec4<f32>,
-    // x: radius, y: border sides to draw, z: 1 for glyphs, 2 for images
+    // x: radius, y: border sides to draw, z: 1 for glyphs, 2 for images,
+    // w: 1 for turned boxes, 2 for turned pieces that touch the next one
     @location(4) params: vec4<f32>,
     @location(5) clip: vec4<f32>,
+    @location(6) linear: vec4<f32>,
+    @location(7) offset: vec4<f32>,
+    @location(8) screen_clip: vec4<f32>,
 };
 
 struct VsOut {
@@ -33,6 +39,9 @@ struct VsOut {
     @location(6) @interpolate(flat) clip: vec4<f32>,
     @location(7) @interpolate(flat) uv_bounds: vec4<f32>,
     @location(8) @interpolate(flat) widths: vec4<f32>,
+    // Where it is before it turns.
+    @location(9) at: vec2<f32>,
+    @location(10) @interpolate(flat) screen_clip: vec4<f32>,
 };
 
 @vertex
@@ -42,17 +51,27 @@ fn vs(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
         vec2(0.0, 1.0), vec2(1.0, 0.0), vec2(1.0, 1.0),
     );
     let c = corners[vi];
-    let p = inst.rect.xy + c * inst.rect.zw;
+    // A pixel more around a turned box holds its smooth edge.
+    let grow = select(0.0, 1.0, inst.params.w == TURNED);
+    let size = inst.rect.zw;
+    let local = c * size + (c * 2.0 - 1.0) * grow;
+    let at = inst.rect.xy + local;
+    let turned = mat2x2(inst.linear.xy, inst.linear.zw) * at + inst.offset.xy;
+    let p = select(at, turned, inst.params.w > 0.5);
     var out: VsOut;
     out.pos = vec4(p.x / globals.viewport.x * 2.0 - 1.0, 1.0 - p.y / globals.viewport.y * 2.0, 0.0, 1.0);
-    out.local = c * inst.rect.zw;
-    out.size = inst.rect.zw;
-    out.uv = (inst.uv.xy + c * inst.uv.zw) / globals.atlas;
+    out.local = local;
+    out.size = size;
+    out.at = at;
+    out.screen_clip = inst.screen_clip;
+    out.uv = (inst.uv.xy + local / max(size, vec2(1e-6)) * inst.uv.zw) / globals.atlas;
     out.color = inst.color;
     out.border_color = inst.border_color;
     out.params = inst.params;
     out.clip = inst.clip;
-    out.uv_bounds = vec4(inst.uv.xy + vec2(0.5), inst.uv.xy + inst.uv.zw - vec2(0.5)) / globals.atlas.xyxy;
+    // Pictures stop at their last texel; glyphs reach the empty one around them.
+    let inset = select(-0.5, 0.5, inst.params.z > 1.5);
+    out.uv_bounds = vec4(inst.uv.xy + vec2(inset), inst.uv.xy + inst.uv.zw - vec2(inset)) / globals.atlas.xyxy;
     out.widths = inst.uv;
     return out;
 }
@@ -87,21 +106,37 @@ fn draws_side(p: vec2<f32>, size: vec2<f32>, widths: vec4<f32>, sides: u32) -> b
     return ((sides >> nearest) & 1u) == 1u;
 }
 
+fn inside(p: vec2<f32>, rect: vec4<f32>) -> bool {
+    return p.x >= rect.x && p.y >= rect.y && p.x < rect.x + rect.z && p.y < rect.y + rect.w;
+}
+
+// How much of a pixel of a turned box its clip leaves.
+fn clip_cover(p: vec2<f32>, clip: vec4<f32>) -> f32 {
+    let room = min(p - clip.xy, clip.xy + clip.zw - p) + 0.5;
+    return clamp(room.x, 0.0, 1.0) * clamp(room.y, 0.0, 1.0);
+}
+
 @fragment
 fn fs(in: VsOut) -> @location(0) vec4<f32> {
-    let p = in.pos.xy;
-    if p.x < in.clip.x || p.y < in.clip.y || p.x >= in.clip.x + in.clip.z || p.y >= in.clip.y + in.clip.w {
+    let turned = in.params.w > 0.5;
+    if !inside(in.pos.xy, select(in.clip, in.screen_clip, turned)) {
         discard;
     }
+    let cover = select(1.0, clip_cover(in.at, in.clip), turned);
+    return paint(in) * cover;
+}
+
+fn paint(in: VsOut) -> vec4<f32> {
     if in.params.z > 1.5 {
         let half = in.size * 0.5;
         let r = min(in.params.x, min(half.x, half.y));
-        let mask = clamp(0.5 - rounded_box(in.local - half, half, r), 0.0, 1.0);
+        let edge = clamp(0.5 - rounded_box(in.local - half, half, r), 0.0, 1.0);
+        let mask = select(edge, 1.0, in.params.w == TURNED_JOINED);
         let uv = clamp(in.uv, in.uv_bounds.xy, in.uv_bounds.zw);
         return textureSampleLevel(image_tex, image_sampler, uv, 0.0) * vec4(in.color.rgb, 1.0) * (in.color.a * mask);
     }
     if in.params.z > 0.5 {
-        let a = textureSampleLevel(atlas_tex, atlas_sampler, in.uv, 0.0).r * in.color.a;
+        let a = textureSampleLevel(atlas_tex, atlas_sampler, clamp(in.uv, in.uv_bounds.xy, in.uv_bounds.zw), 0.0).r * in.color.a;
         return vec4(in.color.rgb * a, a);
     }
     let half = in.size * 0.5;

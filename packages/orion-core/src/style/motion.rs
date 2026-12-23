@@ -1,4 +1,7 @@
 use super::computed::ComputedStyle;
+use super::property::Property;
+use super::transform::Transform;
+use super::value::Value;
 
 const SOLVE_STEPS: u32 = 24;
 const SOLVE_EPSILON: f32 = 1e-5;
@@ -41,6 +44,18 @@ impl Animatable {
             .map(|&(_, property)| property)
     }
 
+    pub(super) fn of(property: Property) -> Option<Self> {
+        match property {
+            Property::Opacity => Some(Animatable::Opacity),
+            Property::Color => Some(Animatable::Color),
+            Property::BackgroundColor => Some(Animatable::BackgroundColor),
+            Property::BorderColor => Some(Animatable::BorderColor),
+            Property::Transform => Some(Animatable::Transform),
+            Property::Tint => Some(Animatable::Tint),
+            _ => None,
+        }
+    }
+
     pub fn inherited(self) -> bool {
         self == Animatable::Color
     }
@@ -51,7 +66,7 @@ impl Animatable {
             Animatable::Color => AnimValue::Color(style.color),
             Animatable::BackgroundColor => AnimValue::Color(style.background),
             Animatable::BorderColor => AnimValue::Borders(style.border_colors),
-            Animatable::Transform => AnimValue::Translate(style.translate),
+            Animatable::Transform => AnimValue::Transform(style.transform.clone()),
             Animatable::Tint => AnimValue::Color(style.tint),
         }
     }
@@ -62,31 +77,19 @@ impl Animatable {
             (Animatable::Color, AnimValue::Color(c)) => style.color = c,
             (Animatable::BackgroundColor, AnimValue::Color(c)) => style.background = c,
             (Animatable::BorderColor, AnimValue::Borders(c)) => style.border_colors = c,
-            (Animatable::Transform, AnimValue::Translate(t)) => style.translate = t,
+            (Animatable::Transform, AnimValue::Transform(t)) => style.transform = t,
             (Animatable::Tint, AnimValue::Color(c)) => style.tint = c,
             _ => {}
         }
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub(crate) struct Translate {
-    pub px: [f32; 2],
-    pub fraction: [f32; 2],
-}
-
-impl Translate {
-    pub fn offset(&self, size: [f32; 2]) -> [f32; 2] {
-        [0, 1].map(|axis| self.px[axis] + self.fraction[axis] * size[axis])
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) enum AnimValue {
     Number(f32),
     Color([f32; 4]),
     Borders([[f32; 4]; 4]),
-    Translate(Translate),
+    Transform(Transform),
 }
 
 fn lerp(a: f32, b: f32, t: f32) -> f32 {
@@ -106,18 +109,15 @@ fn mix_colors(a: [f32; 4], b: [f32; 4], t: f32) -> [f32; 4] {
 }
 
 impl AnimValue {
-    pub fn mix(self, to: AnimValue, t: f32) -> AnimValue {
+    pub fn mix(&self, to: &AnimValue, t: f32) -> AnimValue {
         match (self, to) {
-            (AnimValue::Number(a), AnimValue::Number(b)) => AnimValue::Number(lerp(a, b, t)),
-            (AnimValue::Color(a), AnimValue::Color(b)) => AnimValue::Color(mix_colors(a, b, t)),
+            (AnimValue::Number(a), AnimValue::Number(b)) => AnimValue::Number(lerp(*a, *b, t)),
+            (AnimValue::Color(a), AnimValue::Color(b)) => AnimValue::Color(mix_colors(*a, *b, t)),
             (AnimValue::Borders(a), AnimValue::Borders(b)) => {
                 AnimValue::Borders([0, 1, 2, 3].map(|side| mix_colors(a[side], b[side], t)))
             }
-            (AnimValue::Translate(a), AnimValue::Translate(b)) => AnimValue::Translate(Translate {
-                px: [0, 1].map(|i| lerp(a.px[i], b.px[i], t)),
-                fraction: [0, 1].map(|i| lerp(a.fraction[i], b.fraction[i], t)),
-            }),
-            _ => to,
+            (AnimValue::Transform(a), AnimValue::Transform(b)) => AnimValue::Transform(a.mix(b, t)),
+            (_, to) => to.clone(),
         }
     }
 }
@@ -183,7 +183,27 @@ impl Default for TransitionSpec {
     }
 }
 
-fn cycled<T: Copy>(list: &[T], index: usize, fallback: T) -> T {
+pub(super) fn times(items: &[Value]) -> Vec<f32> {
+    items
+        .iter()
+        .filter_map(|item| match item {
+            Value::Time(ms) => Some(*ms),
+            _ => None,
+        })
+        .collect()
+}
+
+pub(super) fn easings(items: &[Value]) -> Vec<Easing> {
+    items
+        .iter()
+        .filter_map(|item| match item {
+            Value::Bezier(points) => Some(Easing(*points)),
+            _ => None,
+        })
+        .collect()
+}
+
+pub(super) fn cycled<T: Copy>(list: &[T], index: usize, fallback: T) -> T {
     if list.is_empty() {
         fallback
     } else {

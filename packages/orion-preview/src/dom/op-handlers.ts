@@ -1,7 +1,7 @@
 import { BATCH_NOT_ARRAY, badOps, OP_NOT_ARRAY, unknownOp } from "../messages.ts";
 import type { CoreDeclaration } from "./inline-style.ts";
 import { idArg, type Op, optionalIdArg, stringArg } from "./op-args.ts";
-import { parseInlineValue, parseStyleTable, type SheetRule } from "./style-table.ts";
+import { parseInlineValue, parseStyleTable, type StyleSheet } from "./style-table.ts";
 
 export interface TreeTarget {
   createElement(id: number, tag: string): void;
@@ -15,7 +15,7 @@ export interface TreeTarget {
 
 export interface OpTarget {
   tree: TreeTarget;
-  setStyleSheet(key: string, rules: SheetRule[]): void;
+  setStyleSheet(key: string, sheet: StyleSheet): void;
 }
 
 type Handler = (target: OpTarget, op: Op) => void;
@@ -60,8 +60,8 @@ const HANDLERS = new Map<string, Handler>([
   [
     OP_STYLE_SHEET,
     (target, op) => {
-      const rules = parseStyleTable(op[2] ?? null);
-      target.setStyleSheet(stringArg(op, 1), rules);
+      const sheet = parseStyleTable(op[2] ?? null);
+      target.setStyleSheet(stringArg(op, 1), sheet);
     },
   ],
 ]);

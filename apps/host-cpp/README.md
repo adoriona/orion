@@ -16,6 +16,7 @@ packages/tooling/dev.sh hosts
 - `src/shop_host.hpp`, `src/shop_host.cpp`: the game side of the shop.
 - `src/canvas.hpp`, `src/canvas.cpp`: software rasterizer for the display list.
 - `src/border.hpp`, `src/border.cpp`: the rounded box and its border, one side at a time.
+- `src/placement.hpp`, `src/placement.cpp`: the pixels an item covers, turned or not.
 - `src/json.hpp`: the few JSON pieces the example needs.
 - `src/messages.hpp`: output texts.
 - `CMakeLists.txt`: the same build for CMake users.

@@ -10,7 +10,7 @@
 #include "orion.hpp"
 
 // Software rasterizer for the display list: premultiplied blending, rounded rects with borders,
-// 8-bit glyph masks, pictures and clip rects, the same math as the GPU renderer.
+// 8-bit glyph masks, pictures, clip rects and turned boxes, the same math as the GPU renderer.
 class Canvas {
  public:
   using Key = std::tuple<std::uint16_t, std::uint16_t, std::uint16_t>;
@@ -39,7 +39,6 @@ class Canvas {
   void glyph(const OrionDrawItem& item);
   void image(const OrionDrawItem& item);
   void blend(int x, int y, const float* rgb, float alpha);
-  bool bounds(const float* rect, const float* clip, int out[4]) const;
 
   std::uint32_t width_;
   std::uint32_t height_;

@@ -3,7 +3,8 @@ use taffy::Overflow;
 use crate::Ui;
 use crate::dom::{Document, NodeId, NodeKey, NodeKind};
 use crate::focus;
-use crate::stacking::{Frame, Walk, contains};
+use crate::geometry::contains;
+use crate::stacking::{Frame, Walk};
 use crate::style::{pointer_state_reaches_descendants, sheets_use_pointer_state};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,7 +69,7 @@ impl InputState {
 /// The box on top at a point: the painting order, backwards.
 fn hit_test(walk: Walk, key: NodeKey, parent: Frame, point: [f32; 2]) -> Option<NodeKey> {
     let node = walk.doc.get(key);
-    if !matches!(node.kind, NodeKind::Element(_)) || !contains(parent.clip, point) {
+    if !matches!(node.kind, NodeKind::Element(_)) || !shows(&parent, point) {
         return None;
     }
     let (frame, rect) = walk.place(key, parent)?;
@@ -82,7 +83,13 @@ fn hit_test(walk: Walk, key: NodeKey, parent: Frame, point: [f32; 2]) -> Option<
             return Some(hit);
         }
     }
-    contains(rect, point).then_some(key)
+    let inside = frame.locate(point).is_some_and(|p| contains(rect, p));
+    inside.then_some(key)
+}
+
+fn shows(frame: &Frame, point: [f32; 2]) -> bool {
+    let point = frame.locate(point);
+    point.is_some_and(|point| contains(frame.clip, point))
 }
 
 pub(crate) fn scroll_by(ui: &mut Ui, x: f32, y: f32, dx: f32, dy: f32) -> bool {
@@ -117,12 +124,8 @@ pub(crate) fn chain(doc: &Document, key: Option<NodeKey>) -> Vec<NodeKey> {
 
 pub(crate) fn hit(ui: &mut Ui, x: f32, y: f32) -> Option<NodeKey> {
     ui.ensure_layout();
-    let walk = Walk {
-        scale: 1.0,
-        ..ui.walk()
-    };
-    let frame = Frame::new(ui.viewport.width, ui.viewport.height);
-    hit_test(walk, ui.doc.root(), frame, [x, y])
+    let frame = Frame::new(ui.viewport.width, ui.viewport.height, 1.0);
+    hit_test(ui.walk(), ui.doc.root(), frame, [x, y])
 }
 
 pub(crate) fn mark_state_change(ui: &mut Ui, changed: Vec<NodeKey>) {
@@ -194,7 +197,7 @@ pub(crate) fn pointer_down(ui: &mut Ui, x: f32, y: f32) -> Vec<UiEvent> {
         .collect();
     events.extend(focus::pointer_focus(ui, target));
     if let Some(field) = focus::current(ui).filter(|&k| crate::text_input::is_input(&ui.doc, k)) {
-        crate::text_input::place_caret(ui, field, x);
+        crate::text_input::place_caret(ui, field, [x, y]);
     }
     events
 }

@@ -15,6 +15,8 @@ pub const STYLE_MISSING_SELECTOR: &str = "style rule: missing selector";
 pub const STYLE_EMPTY_SELECTOR: &str = "style rule: empty selector";
 pub const STYLE_MISSING_DECLARATIONS: &str = "style rule: missing declarations";
 pub const STYLE_DECLARATION_SHAPE: &str = "declaration must be [name, value]";
+pub const KEYFRAMES_SHAPE: &str = "keyframes: missing frames";
+pub const KEYFRAME_OFFSET: &str = "keyframe: missing offset";
 
 pub fn unknown_node(id: u32) -> String {
     format!("unknown node {id}")

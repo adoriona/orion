@@ -24,14 +24,34 @@ export type Value =
 
 export type Declaration = [string, Value];
 
+/** A declaration and where the source has it. */
+export interface PlacedDeclaration {
+  declaration: Declaration;
+  at: number;
+}
+
 export interface Rule {
   selector: Compound[];
   declarations: Declaration[];
 }
 
+export interface Keyframe {
+  /** From 0 to 1. */
+  offset: number;
+  /** How it goes on to the next one; the animation's own easing when it has none. */
+  easing?: Value;
+  declarations: Declaration[];
+}
+
+export interface Keyframes {
+  name: string;
+  frames: Keyframe[];
+}
+
 export interface StyleTable {
   version: number;
   rules: Rule[];
+  keyframes?: Keyframes[];
 }
 
 export interface CssError {

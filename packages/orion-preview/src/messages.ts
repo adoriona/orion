@@ -28,6 +28,8 @@ export const STYLE_ON_TEXT = "inline style only exists on elements";
 export const SET_TEXT_ON_ELEMENT = "op s targets text nodes";
 
 export const STYLE_MISSING_RULES = "style table: missing rules";
+export const KEYFRAMES_SHAPE = "keyframes: missing frames";
+export const KEYFRAME_OFFSET = "keyframe: missing offset";
 export const STYLE_MISSING_SELECTOR = "style rule: missing selector";
 export const STYLE_EMPTY_SELECTOR = "style rule: empty selector";
 export const STYLE_MISSING_DECLARATIONS = "style rule: missing declarations";

@@ -19,6 +19,8 @@ imports at `@adoriona/orion-vue`. It depends on Vite 8.
 - `src/fonts.ts`, `src/font-file.ts`: the fonts of the bundle, their families and weights.
 - `src/css/fonts.ts`: `font-family` and `font-weight`, checked against those fonts.
 - `src/css/compile-css.ts`: `compileCss`, CSS source to style table plus lint errors.
+- `src/css/transition.ts`, `src/css/transform.ts`, `src/css/animation.ts`, `src/css/keyframes.ts`:
+  everything that moves.
 - `src/css/format-errors.ts`: `formatErrors`, `file:line:column: message` lines.
 - `src/css/types.ts`: `StyleTable`, `CssError` and the rest of the table types.
 - `src/css/properties.ts`: the supported properties and how each one expands.
@@ -41,6 +43,7 @@ graph LR
   CssModule --> Compile[css/compile-css.ts]
   Compile --> Selector[css/parse-selector.ts]
   Compile --> Expand[css/expand-declaration.ts]
+  Compile --> Keyframes[css/keyframes.ts]
   Expand --> Props[css/properties.ts]
   Props --> Longhands[css/longhands.ts]
   Props --> Shorthands[css/shorthands.ts]

@@ -23,7 +23,12 @@ export function App() {
         <span className="total">{PIECES}</span>
       </div>
       <div className="details">
-        <img className="portrait" src={icons} style={{ objectViewBox: cellBox(selected.cell) }} />
+        <img
+          key={selected.name}
+          className="portrait"
+          src={icons}
+          style={{ objectViewBox: cellBox(selected.cell) }}
+        />
         <span className="name">{`${material} ${selected.name.toLowerCase()} of the old workshop`}</span>
         <span className="material">{material}</span>
         <p className="note">{selected.note}</p>

@@ -6,6 +6,7 @@ import { cssValue } from "../src/dom/css-value.ts";
 import { DEFAULT_FONT_SIZE, inlineStyle } from "../src/dom/inline-style.ts";
 import { matchingRules } from "../src/dom/rule-order.ts";
 import { escapeIdent, selectorText } from "../src/dom/selector-text.ts";
+import { keyframesText } from "../src/dom/keyframes.ts";
 import { parseStyleTable } from "../src/dom/style-table.ts";
 
 const selector = (compounds: unknown[]): string => selectorText(compounds.map(parseCompound));
@@ -57,7 +58,7 @@ test("identifiers are escaped like CSS.escape", () => {
 });
 
 test("rules order by specificity, then sheet order", () => {
-  const rules = parseStyleTable({
+  const { rules } = parseStyleTable({
     version: 0,
     rules: [
       { selector: [{ id: "a" }], declarations: [] },
@@ -94,7 +95,9 @@ test("table values become CSS text the way the core reads them", () => {
 });
 
 test("inline style starts from the reset and resolves font size like the core", () => {
-  const [rule] = parseStyleTable({
+  const {
+    rules: [rule],
+  } = parseStyleTable({
     version: 0,
     rules: [
       {
@@ -158,7 +161,7 @@ test("pictures and frames reach the browser as CSS", () => {
 });
 
 test("a tint is a filter on a picture and a recoloured copy on a frame", () => {
-  const rules = parseStyleTable({
+  const { rules } = parseStyleTable({
     version: 0,
     rules: [
       {
@@ -206,4 +209,40 @@ test("the last colour of a side wins, alone or with the others", () => {
   const { cssText } = inlineStyle([...sides, color("border-left-color", 1)], element);
   assert.match(cssText, /border-top-color: rgba\(0, 0, 0, 1\)/);
   assert.match(cssText, /border-left-color: rgba\(255, 0, 0, 1\)/);
+});
+
+test("transforms and animations reach the browser as CSS", () => {
+  const list = [{ translate: [{ px: 0 }, { pct: 10 }] }, { call: ["scale", 2, 1] }];
+  assert.equal(css("parts", { list }), "translate(0px, 10%) scale(2, 1)");
+  assert.equal(css("parts", { list: [{ call: ["rotate", -45] }] }), "rotate(-45deg)");
+  const { keyframes, rules } = parseStyleTable({
+    version: 0,
+    rules: [{ selector: [{}], declarations: [["animation-name", { list: ["glow", "none"] }]] }],
+    keyframes: [
+      {
+        name: "glow",
+        frames: [
+          { offset: 0.25, easing: { bezier: [0, 0, 1, 1] }, declarations: [["opacity", 0.5]] },
+          { offset: 1, declarations: [["-orion-tint", { color: [1, 0, 0, 1] }]] },
+        ],
+      },
+    ],
+  });
+  const [onBox, onPicture] = keyframesText(keyframes).split("\n");
+  assert.equal(
+    onBox,
+    "@keyframes glow { 25% { opacity: 0.5; animation-timing-function: cubic-bezier(0, 0, 1, 1); } 100% {  } }",
+  );
+  assert.match(onPicture ?? "", /^@keyframes glow-on-picture .*100% \{ filter: url/);
+  const names = (isPicture: boolean) =>
+    /animation-name: ([^;]+);/.exec(
+      inlineStyle(rules[0]?.declarations ?? [], { ...element, tint: { ...tint, isPicture } })
+        .cssText,
+    )?.[1];
+  assert.equal(names(false), "glow, none");
+  assert.equal(names(true), "glow-on-picture, none");
+  assert.throws(
+    () => parseStyleTable({ version: 0, rules: [], keyframes: [{ name: "a" }] }),
+    /missing frames/,
+  );
 });

@@ -18,7 +18,7 @@ function recorder(): { target: OpTarget; calls: unknown[][] } {
       setText: record("setText"),
       setStyle: record("setStyle"),
     },
-    setStyleSheet: (key, rules) => calls.push(["setStyleSheet", key, rules.length]),
+    setStyleSheet: (key, sheet) => calls.push(["setStyleSheet", key, sheet.rules.length]),
   };
   return { target, calls };
 }

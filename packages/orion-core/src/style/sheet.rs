@@ -1,5 +1,6 @@
 use serde_json::Value as Json;
 
+use super::keyframes::Keyframes;
 use super::property::Property;
 use super::selector::Compound;
 use super::value::Value;
@@ -13,6 +14,7 @@ pub struct StyleSheet {
     pub(super) rules: Vec<Rule>,
     /// Some rule sets a `z-index`.
     pub(super) layered: bool,
+    pub(super) keyframes: Vec<Keyframes>,
 }
 
 #[derive(Debug, Clone)]
@@ -28,7 +30,7 @@ pub(crate) struct Declaration {
     pub(super) value: Value,
 }
 
-fn array<'a>(json: &'a Json, key: &str, missing: &str) -> Result<&'a Vec<Json>, Error> {
+pub(super) fn array<'a>(json: &'a Json, key: &str, missing: &str) -> Result<&'a Vec<Json>, Error> {
     json.get(key)
         .and_then(Json::as_array)
         .ok_or_else(|| Error::new(missing))
@@ -52,7 +54,11 @@ impl StyleSheet {
             .collect::<Result<Vec<Rule>, _>>()?;
         let mut declarations = rules.iter().flat_map(|rule| &rule.declarations);
         let layered = declarations.any(|d| d.property == Property::ZIndex);
-        Ok(Self { rules, layered })
+        Ok(Self {
+            rules,
+            layered,
+            keyframes: Keyframes::all_from_json(json)?,
+        })
     }
 
     pub fn rule_count(&self) -> usize {
@@ -97,16 +103,17 @@ impl Rule {
             return Err(Error::new(messages::STYLE_EMPTY_SELECTOR));
         }
         let specificity = selector.iter().map(Compound::specificity).sum();
-        let declarations = array(json, "declarations", messages::STYLE_MISSING_DECLARATIONS)?
-            .iter()
-            .map(Declaration::from_json)
-            .collect::<Result<_, _>>()?;
         Ok(Rule {
             selector,
             specificity,
-            declarations,
+            declarations: declarations(json)?,
         })
     }
+}
+
+pub(super) fn declarations(json: &Json) -> Result<Vec<Declaration>, Error> {
+    let list = array(json, "declarations", messages::STYLE_MISSING_DECLARATIONS)?;
+    list.iter().map(Declaration::from_json).collect()
 }
 
 fn property(name: &str) -> Result<Property, Error> {

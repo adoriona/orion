@@ -3,6 +3,7 @@ use taffy::{
 };
 
 use super::computed::{TextAlign, TextOverflow};
+use super::keyframes::{Direction as PlayDirection, Fill};
 use crate::text::{Direction, WhiteSpace};
 
 pub(super) const DISPLAY: &[(&str, Display)] = &[
@@ -89,6 +90,30 @@ pub(super) const TEXT_OVERFLOW: &[(&str, TextOverflow)] = &[
     ("clip", TextOverflow::Clip),
     ("ellipsis", TextOverflow::Ellipsis),
 ];
+
+const fn play(reverse: bool, alternate: bool) -> PlayDirection {
+    PlayDirection { reverse, alternate }
+}
+
+pub(super) const PLAY_DIRECTION: &[(&str, PlayDirection)] = &[
+    ("normal", play(false, false)),
+    ("reverse", play(true, false)),
+    ("alternate", play(false, true)),
+    ("alternate-reverse", play(true, true)),
+];
+
+const fn fill(before: bool, after: bool) -> Fill {
+    Fill { before, after }
+}
+
+pub(super) const FILL: &[(&str, Fill)] = &[
+    ("none", fill(false, false)),
+    ("forwards", fill(false, true)),
+    ("backwards", fill(true, false)),
+    ("both", fill(true, true)),
+];
+
+pub(super) const PLAY_STATE: &[(&str, bool)] = &[("running", false), ("paused", true)];
 
 pub(super) const DIRECTION: &[(&str, Direction)] =
     &[("ltr", Direction::Ltr), ("rtl", Direction::Rtl)];

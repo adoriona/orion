@@ -117,6 +117,14 @@ typedef struct {
   uint32_t image;
   // The piece of the picture to stretch over `rect`, in pixels of the picture.
   float source[4];
+  // A piece of a frame: when it is turned, its edges touch the next one and are not smoothed.
+  bool joined;
+  // Its box is turned, flipped or stretched: `rect` and `clip` are as before that.
+  bool turned;
+  // `a, b, c, d, e, f` of the CSS `matrix()`, from there to the screen.
+  float matrix[6];
+  // What can be seen of a turned item, on screen.
+  float screen_clip[4];
 } OrionDrawItem;
 
 typedef struct {

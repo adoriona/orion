@@ -4,11 +4,14 @@ mod field;
 mod image;
 mod text;
 
+use std::ops::Range;
+
 use crate::Viewport;
 use crate::dom::{NodeKey, NodeKind};
+use crate::geometry::Matrix;
 use crate::images::{ImageId, Images};
 use crate::layout::is_text_run;
-use crate::stacking::{Frame, Walk};
+use crate::stacking::{Frame, Space, Walk};
 use crate::text::Fonts;
 
 pub(crate) use field::Field;
@@ -57,15 +60,41 @@ pub enum DrawItem {
         /// Multiplies the picture: its tint, and how opaque it is.
         color: [f32; 4],
         radius: f32,
+        /// It continues in the next piece of the frame, so its edges are not smoothed.
+        joined: bool,
         clip: [f32; 4],
     },
+}
+
+/// Items of a box that is turned, flipped or stretched. Their coordinates are those of the box
+/// before that, and `matrix` takes them to the screen.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Turn {
+    pub items: Range<usize>,
+    pub matrix: Matrix,
+    /// On screen, besides the `clip` of each item.
+    pub clip: [f32; 4],
 }
 
 #[derive(Debug, Clone, Default)]
 pub struct DisplayList {
     pub items: Vec<DrawItem>,
+    /// In the order of their items; the ones in none of them are drawn as they are.
+    pub turns: Vec<Turn>,
     pub width: u32,
     pub height: u32,
+}
+
+impl DisplayList {
+    /// Each item with the turn it belongs to.
+    pub fn placed(&self) -> impl Iterator<Item = (&DrawItem, Option<&Turn>)> {
+        let mut turns = self.turns.iter().peekable();
+        self.items.iter().enumerate().map(move |(index, item)| {
+            while turns.next_if(|turn| turn.items.end <= index).is_some() {}
+            let turn = turns.peek().copied();
+            (item, turn.filter(|turn| turn.items.start <= index))
+        })
+    }
 }
 
 fn faded(mut c: [f32; 4], opacity: f32) -> [f32; 4] {
@@ -99,7 +128,8 @@ pub(crate) fn build(
     out.items.clear();
     out.width = (viewport.width * viewport.scale).round() as u32;
     out.height = (viewport.height * viewport.scale).round() as u32;
-    let frame = Frame::new(out.width as f32, out.height as f32);
+    out.turns.clear();
+    let frame = Frame::new(viewport.width, viewport.height, viewport.scale);
     let mut painter = Painter {
         walk,
         images,
@@ -117,20 +147,25 @@ impl Painter<'_> {
             return;
         };
         let node = walk.doc.get(key);
+        let first = self.out.items.len();
         if matches!(node.kind, NodeKind::Text(_)) {
             self.text(key, frame);
+            self.turn(first, frame.space);
             return;
         }
         if visible(rect, frame.clip) {
             self.background(key, rect, frame);
             self.image(key, frame);
             self.field(key, frame);
+            self.turn(first, frame.space);
         }
         let Some(inner) = walk.inside(key, frame, rect) else {
             return;
         };
         if is_text_run(walk.doc, key) {
+            let first = self.out.items.len();
             self.text(key, inner);
+            self.turn(first, inner.space);
             return;
         }
         let layers = walk.layers(key, inner);
@@ -142,6 +177,25 @@ impl Painter<'_> {
         }
         for layer in &layers.front {
             self.node(layer.key, layer.parent);
+        }
+    }
+
+    /// The items from `first` on belong to a turned box.
+    fn turn(&mut self, first: usize, space: Option<Space>) {
+        let end = self.out.items.len();
+        let Some(space) = space.filter(|_| end > first) else {
+            return;
+        };
+        let turn = Turn {
+            items: first..end,
+            matrix: space.to_screen,
+            clip: space.clip,
+        };
+        match self.out.turns.last_mut() {
+            Some(last) if last.items.end == first && last.matrix == turn.matrix => {
+                last.items.end = end;
+            }
+            _ => self.out.turns.push(turn),
         }
     }
 }

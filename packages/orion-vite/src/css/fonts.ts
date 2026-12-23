@@ -7,7 +7,7 @@ import {
   weightWithoutFile,
 } from "./messages.ts";
 import { parseNumber } from "./parse-number.ts";
-import type { Declaration, Expander, LintFont, Reporter } from "./types.ts";
+import type { Declaration, Expander, LintFont, PlacedDeclaration, Reporter } from "./types.ts";
 
 const FAMILY = "font-family";
 const WEIGHT = "font-weight";
@@ -19,11 +19,6 @@ const RELATIVE_WEIGHTS = new Set(["bolder", "lighter"]);
 const MAX_WEIGHT = 1000;
 const FAMILY_NAME = /^(?:"([^"]+)"|'([^']+)'|([A-Za-z_][\w-]*(?: [\w-]+)*))$/;
 const FAMILY_SEPARATOR = /,(?=(?:[^"]*"[^"]*")*[^"]*$)(?=(?:[^']*'[^']*')*[^']*$)/;
-
-export interface PlacedDeclaration {
-  declaration: Declaration;
-  at: number;
-}
 
 export const fontFamily: Expander = ({ prop, tokens }) => {
   const text = tokens.join(" ");

@@ -30,13 +30,7 @@ impl Painter<'_> {
             return;
         };
         let content = self.walk.layout.content_box(self.walk.doc, key);
-        let scale = self.walk.scale;
-        let rect = [
-            (frame.origin[0] + content[0]) * scale,
-            (frame.origin[1] + content[1]) * scale,
-            content[2] * scale,
-            content[3] * scale,
-        ];
+        let rect = frame.rect(content);
         let style = &self.walk.doc.get(key).style;
         let Some((rect, source)) =
             images::source(self.walk.doc, self.images, key).and_then(|s| inside(rect, s, size))
@@ -48,7 +42,8 @@ impl Painter<'_> {
             image,
             source,
             color: faded(style.tint, frame.opacity),
-            radius: style.border_radius * scale,
+            radius: style.border_radius * frame.scale,
+            joined: false,
             clip: frame.clip,
         });
     }

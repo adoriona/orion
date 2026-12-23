@@ -3,6 +3,7 @@ mod animate;
 mod dom;
 mod error;
 mod focus;
+mod geometry;
 mod images;
 mod input;
 mod layout;
@@ -20,9 +21,10 @@ pub use access::AccessNode;
 pub use dom::NodeId;
 pub use error::Error;
 pub use focus::Action;
+pub use geometry::Matrix;
 pub use images::{ImageId, ImageUpload};
 pub use input::{EventKind, UiEvent};
-pub use paint::{DisplayList, DrawItem, GlyphKey, GlyphUpload};
+pub use paint::{DisplayList, DrawItem, GlyphKey, GlyphUpload, Turn};
 pub use style::{CSS_CONTRACT, StyleSheet};
 pub use text_input::Key;
 
@@ -235,7 +237,6 @@ impl Ui {
                 Walk {
                     doc: &self.doc,
                     layout: &self.layout,
-                    scale: self.viewport.scale,
                     layered: style::sheets_use_layers(&self.sheets),
                 },
                 &self.images,
@@ -253,7 +254,6 @@ impl Ui {
         Walk {
             doc: &self.doc,
             layout: &self.layout,
-            scale: self.viewport.scale,
             layered: style::sheets_use_layers(&self.sheets),
         }
     }

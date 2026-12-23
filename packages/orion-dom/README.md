@@ -38,6 +38,7 @@ graph LR
   Element --> Queue[op-queue.ts]
   Element --> Inline[inline-style.ts]
   Inline --> Values[style-values.ts]
+  Values --> Transforms[transform-values.ts]
   Text --> Queue
   Styles[style-sheets.ts] --> Queue
   Queue -- __orionTakeOps --> Core[Orion core]

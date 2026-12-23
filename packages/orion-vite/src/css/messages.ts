@@ -95,7 +95,7 @@ export const weightWithoutFile = (weight: string, known: number[], family?: stri
   `font-weight: ${weight} has no font file; ${family ? `"${family}"` : "the bundle"} has ${known.join(", ") || "none"}`;
 
 export const notATime = (token: string): string => `"${token}" is not a time (use ms or s)`;
-export const NEGATIVE_DURATION = "a transition duration cannot be negative";
+export const NEGATIVE_DURATION = "a duration cannot be negative";
 export const unsupportedTransition = (prop: string): string =>
   `transitions on "${prop}" are not supported; use opacity, color, background-color, border-color, transform or -orion-tint`;
 export const unknownEasing = (token: string): string =>
@@ -103,9 +103,31 @@ export const unknownEasing = (token: string): string =>
 export const bezierArity = (token: string): string => `${token} needs 4 numbers`;
 export const transitionItemArity = (item: string): string =>
   `"${item}" has more than two times (duration and delay)`;
-export const ONE_TRANSFORM = "transform takes one translate() function";
 export const unknownTransform = (token: string): string =>
-  `"${token}" is not a supported transform; use translate(), translateX() or translateY()`;
+  `"${token}" is not a supported transform; use translate(), scale() or rotate()`;
+export const flatTransform = (name: string): string =>
+  `${name}() is not supported; use translate(), scale() and rotate()`;
+export const transformArity = (token: string, most: number): string =>
+  `${token} takes ${most === 1 ? "one value" : `1 to ${most} values`}`;
+export const notAnAngle = (token: string): string =>
+  `"${token}" is not an angle (use deg, turn, rad or grad)`;
+export const ORIGIN_ARITY = "transform-origin takes 1 or 2 values";
+export const originAxes = (value: string): string =>
+  `transform-origin: "${value}" does not name one place on each axis`;
+
+export const badAnimationName = (token: string): string => `"${token}" is not an animation name`;
+export const badIterations = (token: string): string =>
+  `animation: cannot read "${token}" (a count is a number or infinite)`;
+export const animationItemArity = (item: string): string =>
+  `animation: "${item}" says the same thing twice`;
+export const unknownAnimation = (name: string): string =>
+  `animation: this file has no @keyframes ${name}`;
+export const badKeyframesName = (name: string): string =>
+  `@keyframes: "${name}" is not a name for an animation`;
+export const badKeyframe = (selector: string): string =>
+  `"${selector}" is not a keyframe (use from, to or a percentage up to 100%)`;
+export const notAnimated = (prop: string): string =>
+  `keyframes cannot animate "${prop}"; use opacity, color, background-color, border-color, transform or -orion-tint`;
 
 export const EMPTY_SELECTOR = "empty selector";
 export const SIBLING_COMBINATORS = "sibling combinators (+, ~) are not supported";

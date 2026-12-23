@@ -1,4 +1,6 @@
 import {
+  KEYFRAME_OFFSET,
+  KEYFRAMES_SHAPE,
   STYLE_DECLARATION_SHAPE,
   STYLE_EMPTY_SELECTOR,
   STYLE_MISSING_DECLARATIONS,
@@ -11,6 +13,7 @@ import { parseCompound, specificity, usesPointerState } from "./compound.ts";
 import { parseCoreValue } from "./core-value.ts";
 import type { CoreDeclaration } from "./inline-style.ts";
 import { field, unsignedInteger } from "./json-fields.ts";
+import type { CoreKeyframe, CoreKeyframes } from "./keyframes.ts";
 import { PROPERTY_KINDS } from "./properties.ts";
 import { selectorText } from "./selector-text.ts";
 
@@ -21,6 +24,12 @@ export interface SheetRule {
   pointerState: boolean;
 }
 
+export interface StyleSheet {
+  rules: SheetRule[];
+  keyframes: CoreKeyframes[];
+}
+
+const EASING = "animation-timing-function";
 const TABLE_VERSION = 0;
 const DECLARATION_LENGTH = 2;
 
@@ -58,8 +67,29 @@ function parseRule(json: unknown): SheetRule {
   };
 }
 
-export function parseStyleTable(json: unknown): SheetRule[] {
+function parseKeyframe(json: unknown): CoreKeyframe {
+  const offset = field(json, "offset");
+  if (typeof offset !== "number") throw new Error(KEYFRAME_OFFSET);
+  const easing = field(json, "easing");
+  const declarations = requireList(json, "declarations", STYLE_MISSING_DECLARATIONS);
+  return {
+    offset,
+    easing: easing === undefined ? undefined : declarationOf(EASING, easing),
+    declarations: declarations.map(parseDeclaration),
+  };
+}
+
+function parseKeyframes(json: unknown): CoreKeyframes {
+  const frames = requireList(json, "frames", KEYFRAMES_SHAPE);
+  return { name: String(field(json, "name") ?? ""), frames: frames.map(parseKeyframe) };
+}
+
+export function parseStyleTable(json: unknown): StyleSheet {
   const version = unsignedInteger(field(json, "version"));
   if (version !== TABLE_VERSION) throw new Error(styleVersion(version, TABLE_VERSION));
-  return requireList(json, "rules", STYLE_MISSING_RULES).map(parseRule);
+  const keyframes = field(json, "keyframes");
+  return {
+    rules: requireList(json, "rules", STYLE_MISSING_RULES).map(parseRule),
+    keyframes: Array.isArray(keyframes) ? keyframes.map(parseKeyframes) : [],
+  };
 }

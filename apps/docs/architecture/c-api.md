@@ -79,10 +79,19 @@ the CSS, and blending is premultiplied (`dst = src + dst * (1 - src.a)`).
 | Kind                    | Fields                                                                     | Draw                                                                                                                                                                                                                                                                                                                                                           |
 | ----------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ORION_DRAW_KIND_RECT`  | `rect`, `color`, `radius`, `border_widths`, `border_color`, `border_sides` | rounded box; coverage from its signed distance at the pixel center, the background covers the whole box and the border is drawn over it in the ring between the outer edge and `border_widths` inside it (a transparent border shows the background, as in CSS). Only the sides in `border_sides` are drawn: a box with borders of two colors is several items |
-| `ORION_DRAW_KIND_GLYPH` | `rect`, `color`, `glyph`                                                   | the 8-bit mask uploaded for `glyph`, placed at `rect` one to one, times `color`                                                                                                                                                                                                                                                                                |
+| `ORION_DRAW_KIND_GLYPH` | `rect`, `color`, `glyph`                                                   | the 8-bit mask uploaded for `glyph`, stretched over `rect` (one to one unless the text is scaled), times `color`                                                                                                                                                                                                                                               |
 | `ORION_DRAW_KIND_IMAGE` | `rect`, `image`, `radius`, `color` (alpha is the opacity)                  | the picture uploaded for `image`, stretched over `rect`, clipped to the rounded box; for a `host:` texture registered without pixels, the host's own texture                                                                                                                                                                                                   |
 
-Every item has a `clip` rect; pixels outside it are skipped. The GPU renderer in `orion-wgpu` and
+Every item has a `clip` rect; pixels outside it are skipped.
+
+An item with `turned` belongs to a box that is rotated, flipped or stretched unevenly. Its `rect` and
+`clip` are as if it were not, `matrix` takes a point from there to the screen (`x' = a x + c y + e`,
+`y' = b x + d y + f`), and `screen_clip` is a second clip, on screen. To draw it, take each pixel
+back through the inverse of `matrix` and apply the table above. Straight edges need smoothing then,
+except between the pieces of one frame, which have `joined`. A host that ignores these fields draws
+such boxes upright, in the wrong place.
+
+The GPU renderer in `orion-wgpu` and
 the small software rasterizer in `apps/host-cpp` follow these rules and agree to within 1/255
 per channel.
 
@@ -98,7 +107,7 @@ their id; see [Images](./images).
 | `orion_action` with `ORION_ACTION_*`                                             | gamepad and keyboard navigation                  |
 | `orion_touch_start`, `orion_touch_move`, `orion_touch_end`, `orion_touch_cancel` | one call per finger                              |
 | `orion_text_input`, `orion_key` with `ORION_KEY_*`, `orion_text_input_rect`      | text fields and the soft keyboard                |
-| `orion_animating`, `orion_set_reduced_motion`                                    | transitions and flings                           |
+| `orion_animating`, `orion_set_reduced_motion`                                    | transitions, animations and flings               |
 | `orion_set_image`                                                                | pictures for `<img>`, including `host:` textures |
 | `orion_accessibility_json`, `orion_set_text_scale`                               | screen readers and text size                     |
 

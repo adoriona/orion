@@ -42,7 +42,7 @@ impl Painter<'_> {
             border.slices[side].of(length).min(length)
         };
         let slices = [slice(TOP), slice(RIGHT), slice(BOTTOM), slice(LEFT)];
-        let widths = self.frame_widths(key, border, slices, phys);
+        let widths = self.frame_widths(key, border, slices, phys, frame.scale);
         let across = cuts(phys[0], phys[2], widths[LEFT], widths[RIGHT]);
         let down = cuts(phys[1], phys[3], widths[TOP], widths[BOTTOM]);
         let source_across = [0.0, slices[LEFT], size[0] - slices[RIGHT], size[0]];
@@ -67,6 +67,7 @@ impl Painter<'_> {
                     source,
                     color,
                     radius: 0.0,
+                    joined: true,
                     clip: frame.clip,
                 });
             }
@@ -80,6 +81,7 @@ impl Painter<'_> {
         border: &BorderImage,
         slices: [f32; 4],
         phys: [f32; 4],
+        scale: f32,
     ) -> [f32; 4] {
         let borders = self.walk.layout.borders(self.walk.doc, key);
         let widths = [TOP, RIGHT, BOTTOM, LEFT].map(|side| {
@@ -88,7 +90,7 @@ impl Painter<'_> {
                 FrameWidth::Px(px) => px,
                 FrameWidth::Slice => slices[side],
             };
-            width * self.walk.scale
+            width * scale
         });
         let fit = |available: f32, sum: f32| {
             if sum > available {

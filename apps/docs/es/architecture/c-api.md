@@ -84,10 +84,19 @@ entre 0 y 1 tal como están en el CSS, y la mezcla es premultiplicada
 | Tipo                    | Campos                                                                     | Cómo se pinta                                                                                                                                                                                                                                                                                                                                                          |
 | ----------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ORION_DRAW_KIND_RECT`  | `rect`, `color`, `radius`, `border_widths`, `border_color`, `border_sides` | caja redondeada; la cobertura sale de su distancia con signo en el centro del píxel, el fondo cubre toda la caja y el borde se pinta encima, en el anillo entre el contorno y `border_widths` hacia dentro (un borde transparente deja ver el fondo, como en CSS). Solo se pintan los lados de `border_sides`: una caja con bordes de dos colores son varios elementos |
-| `ORION_DRAW_KIND_GLYPH` | `rect`, `color`, `glyph`                                                   | la máscara de 8 bits subida para `glyph`, colocada en `rect` uno a uno, por `color`                                                                                                                                                                                                                                                                                    |
+| `ORION_DRAW_KIND_GLYPH` | `rect`, `color`, `glyph`                                                   | la máscara de 8 bits subida para `glyph`, estirada sobre `rect` (uno a uno si el texto no está escalado), por `color`                                                                                                                                                                                                                                                  |
 | `ORION_DRAW_KIND_IMAGE` | `rect`, `image`, `radius`, `color` (el alfa es la opacidad)                | la imagen subida para `image`, estirada sobre `rect` y recortada a la caja redondeada; para una textura `host:` registrada sin píxeles, la propia textura del host                                                                                                                                                                                                     |
 
-Cada elemento tiene un rectángulo `clip`; los píxeles fuera de él se saltan. El renderer de GPU de
+Cada elemento tiene un rectángulo `clip`; los píxeles fuera de él se saltan.
+
+Un elemento con `turned` pertenece a una caja girada, dada la vuelta o estirada de forma desigual. Su
+`rect` y su `clip` son como si no lo estuviera, `matrix` lleva un punto de ahí a la pantalla
+(`x' = a x + c y + e`, `y' = b x + d y + f`) y `screen_clip` es un segundo recorte, en pantalla. Para
+pintarlo, lleva cada píxel hacia atrás con la inversa de `matrix` y aplica la tabla de arriba. Los
+bordes rectos necesitan entonces suavizado, menos entre las piezas de un mismo marco, que tienen
+`joined`. Un host que no mira estos campos pinta esas cajas rectas y en otro sitio.
+
+El renderer de GPU de
 `orion-wgpu` y el pequeño rasterizador por software de `apps/host-cpp` siguen estas reglas y
 coinciden con un margen de 1/255 por canal.
 
@@ -103,7 +112,7 @@ id como clave; ver [Imágenes](./images).
 | `orion_action` con `ORION_ACTION_*`                                              | navegación con mando y teclado                    |
 | `orion_touch_start`, `orion_touch_move`, `orion_touch_end`, `orion_touch_cancel` | una llamada por dedo                              |
 | `orion_text_input`, `orion_key` con `ORION_KEY_*`, `orion_text_input_rect`       | campos de texto y teclado en pantalla             |
-| `orion_animating`, `orion_set_reduced_motion`                                    | transiciones y flings                             |
+| `orion_animating`, `orion_set_reduced_motion`                                    | transiciones, animaciones y flings                |
 | `orion_set_image`                                                                | imágenes para `<img>`, incluidas texturas `host:` |
 | `orion_accessibility_json`, `orion_set_text_scale`                               | lectores de pantalla y tamaño del texto           |
 

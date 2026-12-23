@@ -1,4 +1,4 @@
-import { CONTRACT_LATER, CONTRACT_VERSION, PROPERTY_SINCE } from "./contract.ts";
+import { CONTRACT_LATER, CONTRACT_VERSION, PROPERTY_SINCE, VALUES_SINCE } from "./contract.ts";
 import { fail } from "./lint-error.ts";
 import {
   IMPORTANT_UNSUPPORTED,
@@ -30,6 +30,9 @@ function checkInContract(prop: string, value: string, contract: number): void {
   if (unsupported) fail(unsupported);
   if (CONTRACT_LATER.has(prop)) fail(later(prop));
   checkVersion(prop, contract);
+  const newer = VALUES_SINCE.find((entry) => entry.prop === prop && entry.value.test(value));
+  if (newer && newer.since > contract)
+    fail(newerContract(`${prop}: ${value}`, newer.since, contract));
 }
 
 function propertyValue(prop: string, value: string): PropertyValue {

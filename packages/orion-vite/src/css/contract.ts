@@ -29,6 +29,18 @@ const LAYERS_AND_GRID = [
   "place-items",
   "place-self",
 ];
+const ANIMATIONS = [
+  "transform-origin",
+  "animation",
+  "animation-name",
+  "animation-duration",
+  "animation-timing-function",
+  "animation-delay",
+  "animation-iteration-count",
+  "animation-direction",
+  "animation-fill-mode",
+  "animation-play-state",
+];
 
 export const PROPERTY_SINCE = new Map<string, number>([
   ["direction", 1],
@@ -50,11 +62,17 @@ export const PROPERTY_SINCE = new Map<string, number>([
   ["border-image-width", 4],
   ["border-image-repeat", 4],
   ["-orion-tint", 4],
-  ...[...BORDER_SIDES, ...GRID_LINES, ...LAYERS_AND_GRID].map((prop): [string, number] => [
-    prop,
-    4,
-  ]),
+  ...[...BORDER_SIDES, ...GRID_LINES, ...LAYERS_AND_GRID, ...ANIMATIONS].map(
+    (prop): [string, number] => [prop, 4],
+  ),
 ]);
+
+/** Values that came after their property did. */
+export const VALUES_SINCE = [
+  { prop: "display", value: /^grid$/, since: 4 },
+  { prop: "transform", value: /scale|rotate|\)\s*\S/, since: 4 },
+];
+export const KEYFRAMES_SINCE = 4;
 
 export const CONTRACT_LATER = new Set([
   "font-style",
@@ -69,7 +87,6 @@ export const CONTRACT_LATER = new Set([
   "image-rendering",
   "box-shadow",
   "outline",
-  "animation",
   "grid",
   "grid-template",
   "grid-template-areas",
@@ -136,15 +153,22 @@ export const EASINGS = new Map([
   ["ease-out", [0, 0, 0.58, 1]],
   ["ease-in-out", [0.42, 0, 0.58, 1]],
 ]);
-export const TRANSFORMS_LATER = new Set([
-  "scale",
-  "scaleX",
-  "scaleY",
-  "rotate",
+export const TRANSFORMS_UNSUPPORTED = new Set([
   "skew",
   "skewX",
   "skewY",
   "matrix",
+  "matrix3d",
+  "translateZ",
   "translate3d",
+  "scaleZ",
+  "scale3d",
+  "rotateX",
+  "rotateY",
+  "rotateZ",
+  "rotate3d",
   "perspective",
 ]);
+export const PLAY_DIRECTIONS = new Set(["normal", "reverse", "alternate", "alternate-reverse"]);
+export const FILL_MODES = new Set([NONE, "forwards", "backwards", "both"]);
+export const PLAY_STATES = new Set(["running", "paused"]);

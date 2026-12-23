@@ -2,8 +2,11 @@ use std::rc::Rc;
 
 use taffy::{Display, Position, Style};
 
-use super::motion::{TransitionSpec, Translate};
+use super::keyframes::AnimationLists;
+use super::motion::TransitionSpec;
 use super::pictures::{BorderImage, ViewBox};
+use super::transform::{Shift, Transform};
+use crate::geometry::Matrix;
 use crate::text::{Direction, NORMAL_WEIGHT, WhiteSpace};
 
 const DEFAULT_FONT_SIZE: f32 = 16.0;
@@ -47,8 +50,12 @@ pub(crate) struct ComputedStyle {
     pub z_index: Option<i32>,
     pub direction: Direction,
     pub opacity: f32,
-    pub translate: Translate,
+    pub transform: Transform,
+    pub transform_origin: Shift,
+    /// The transform is on its way: text keeps its glyphs and stretches them.
+    pub in_motion: bool,
     pub transition: TransitionSpec,
+    pub animation: Option<Rc<AnimationLists>>,
     pub view_box: Option<ViewBox>,
     pub tint: [f32; 4],
     pub border_image: Option<Rc<BorderImage>>,
@@ -76,8 +83,11 @@ impl Default for ComputedStyle {
             z_index: None,
             direction: Direction::Ltr,
             opacity: 1.0,
-            translate: Translate::default(),
+            transform: Transform::default(),
+            transform_origin: Shift::CENTRE,
+            in_motion: false,
             transition: TransitionSpec::default(),
+            animation: None,
             view_box: None,
             tint: UNTINTED,
             border_image: None,
@@ -86,13 +96,8 @@ impl Default for ComputedStyle {
 }
 
 impl ComputedStyle {
-    pub fn shift(&self, size: [f32; 2]) -> [f32; 2] {
-        self.translate.offset(size)
-    }
-
-    /// A `transform` starts a stacking context, even one that leaves the box in place.
-    pub fn moves(&self) -> bool {
-        self.translate != Translate::default()
+    pub fn matrix(&self, size: [f32; 2]) -> Option<Matrix> {
+        self.transform.matrix(size, self.transform_origin)
     }
 
     fn same_font(&self, other: &Self) -> bool {

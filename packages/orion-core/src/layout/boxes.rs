@@ -1,5 +1,6 @@
 use super::{Layout, is_hidden};
 use crate::dom::{Document, NodeKey};
+use crate::geometry::Matrix;
 
 impl Layout {
     pub fn local_box(&self, doc: &Document, key: NodeKey) -> [f32; 4] {
@@ -44,26 +45,37 @@ impl Layout {
         }
     }
 
-    fn shifted_box(&self, doc: &Document, key: NodeKey) -> [f32; 4] {
-        let b = self.local_box(doc, key);
-        let shift = doc.get(key).style.shift([b[2], b[3]]);
-        [b[0] + shift[0], b[1] + shift[1], b[2], b[3]]
+    /// From the coordinates of a box, whose corner is the origin, to those of the root.
+    pub fn to_root(&self, doc: &Document, key: NodeKey) -> Matrix {
+        let mut all = Matrix::IDENTITY;
+        let mut scroll = [0.0, 0.0];
+        let mut current = Some(key);
+        while let Some(key) = current {
+            let node = doc.get(key);
+            let [x, y, width, height] = self.local_box(doc, key);
+            all.offset = [0, 1].map(|axis| all.offset[axis] - scroll[axis]);
+            if let Some(matrix) = node.style.matrix([width, height]) {
+                all = matrix.after(&all);
+            }
+            all.offset = [all.offset[0] + x, all.offset[1] + y];
+            scroll = node.parent.map_or(scroll, |parent| doc.get(parent).scroll);
+            current = node.parent;
+        }
+        all
     }
 
+    /// The upright box around it on screen, with its transform and those of its ancestors.
     pub fn absolute_box(&self, doc: &Document, key: NodeKey) -> [f32; 4] {
-        let mut b = self.shifted_box(doc, key);
-        let mut parent = doc.get(key).parent;
-        while let Some(p) = parent {
-            if is_hidden(doc, p) {
-                b = [0.0; 4];
-            }
-            let pb = self.shifted_box(doc, p);
-            let scroll = doc.get(p).scroll;
-            b[0] += pb[0] - scroll[0];
-            b[1] += pb[1] - scroll[1];
-            parent = doc.get(p).parent;
+        let mut ancestors = std::iter::successors(doc.get(key).parent, |&p| doc.get(p).parent);
+        if ancestors.any(|p| is_hidden(doc, p)) {
+            return [0.0; 4];
         }
-        b
+        let [_, _, width, height] = self.local_box(doc, key);
+        let to_root = self.to_root(doc, key);
+        if to_root.is_straight() {
+            return [to_root.offset[0], to_root.offset[1], width, height];
+        }
+        to_root.bounds([0.0, 0.0, width, height])
     }
 
     pub fn scroll_range(&self, doc: &Document, key: NodeKey) -> [f32; 2] {

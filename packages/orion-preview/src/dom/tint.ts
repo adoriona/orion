@@ -9,6 +9,16 @@ export interface TintTarget {
 }
 
 const WHITE = 1;
+/** Ends the name of the keyframes a picture plays: its tint is a filter there. */
+export const ON_PICTURE = "-on-picture";
+const NONE = "none";
+const SEPARATOR = ", ";
+
+export const pictureAnimations = (names: string): string =>
+  names
+    .split(SEPARATOR)
+    .map((name) => (name === NONE ? name : name + ON_PICTURE))
+    .join(SEPARATOR);
 
 export function tintFilter([red = 1, green = 1, blue = 1, alpha = 1]: readonly number[]): string {
   const rows = [

@@ -19,13 +19,15 @@ const LIST_SEPARATOR = ", ";
 const UNIT_SUFFIX = { px: "px", pct: "%", em: "em", fr: "fr", number: "" } as const;
 
 const SPAN = "span";
+const ROTATE = "rotate";
 
 /** The parts of a value with spaces between them, as grid tracks and box sides are written. */
 export const spacedText = (value: CoreValue): string =>
   value.kind === "list" ? value.items.map(partText).join(" ") : partText(value);
 
 function callText(name: string, args: string[]): string {
-  return name === SPAN ? `${name} ${args.join(" ")}` : `${name}(${args.join(LIST_SEPARATOR)})`;
+  if (name === SPAN) return `${name} ${args.join(" ")}`;
+  return `${name}(${args.join(LIST_SEPARATOR)}${name === ROTATE ? "deg" : ""})`;
 }
 
 /** CSS text of a list, time, easing or translate value; the browser animates it in DOM mode. */

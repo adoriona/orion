@@ -54,7 +54,7 @@ pub(crate) fn restyle(
                 style.layout.item_is_replaced =
                     crate::images::is_image(doc, key) || crate::text_input::is_input(doc, key);
                 let node = doc.get(key);
-                motion.restyle(key, &node.style, &mut style, !node.styled);
+                motion.restyle(key, &node.style, &mut style, !node.styled, sheets);
                 style
             }
         };

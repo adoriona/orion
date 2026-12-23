@@ -172,7 +172,7 @@ impl OrionRuntime {
 
     pub(crate) fn refresh_display_list(&mut self) {
         let list = self.runtime.ui.display_list();
-        self.items = list.items.iter().map(OrionDrawItem::from).collect();
+        self.items = list.placed().map(OrionDrawItem::new).collect();
         self.frame_size = [list.width, list.height];
     }
 

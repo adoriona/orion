@@ -72,8 +72,8 @@ pub(crate) fn bind_group(
     });
     let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some(labels::ATLAS_SAMPLER),
-        mag_filter: wgpu::FilterMode::Nearest,
-        min_filter: wgpu::FilterMode::Nearest,
+        mag_filter: wgpu::FilterMode::Linear,
+        min_filter: wgpu::FilterMode::Linear,
         ..Default::default()
     });
     device.create_bind_group(&wgpu::BindGroupDescriptor {

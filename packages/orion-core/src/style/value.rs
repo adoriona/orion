@@ -35,7 +35,6 @@ pub(super) enum Value {
     Keyword(String),
     Time(f32),
     Bezier([f32; 4]),
-    Translate([Length; 2]),
     Url(Rc<str>),
     ViewBox(ViewBox),
     /// A share of the free space of a grid, `fr`.
@@ -81,7 +80,11 @@ impl Value {
                 .ok_or_else(|| Error::new(messages::bad_value(property)));
         }
         if let Some(axes) = map.get(TRANSLATE).and_then(Json::as_array) {
-            return translate(axes, property);
+            let axes = axes.iter().map(|axis| Self::from_json(axis, property));
+            return Ok(Value::Call(
+                TRANSLATE.to_owned(),
+                axes.collect::<Result<_, _>>()?,
+            ));
         }
         if let Some(url) = map.get(URL).and_then(Json::as_str) {
             return Ok(Value::Url(url.into()));
@@ -198,18 +201,4 @@ fn view_box(sides: &[Json]) -> Option<ViewBox> {
         origin: [x, y],
         size: [width, height],
     })
-}
-
-fn translate(axes: &[Json], property: &str) -> Result<Value, Error> {
-    let lengths: Vec<Length> = axes
-        .iter()
-        .map(|axis| match Value::from_json(axis, property)? {
-            Value::Length(length) if length != Length::Auto => Ok(length),
-            _ => Err(Error::new(messages::bad_value(property))),
-        })
-        .collect::<Result<_, _>>()?;
-    lengths
-        .try_into()
-        .map(Value::Translate)
-        .map_err(|_| Error::new(messages::bad_value(property)))
 }

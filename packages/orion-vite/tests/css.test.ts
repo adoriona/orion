@@ -133,20 +133,6 @@ test("transitions expand into list longhands", () => {
   assert.deepEqual(decls["transition-delay"], { list: [{ ms: 0 }, { ms: 50 }] });
 });
 
-test("transform takes one translate function", () => {
-  assert.deepEqual(expandDeclaration("transform", "translateY(-4px)"), [
-    ["transform", { translate: [{ px: 0 }, { px: -4 }] }],
-  ]);
-  assert.deepEqual(expandDeclaration("transform", "translate(50%, 1em)"), [
-    ["transform", { translate: [{ pct: 50 }, { em: 1 }] }],
-  ]);
-  assert.throws(() => expandDeclaration("transform", "scale(2)"), /not implemented yet/);
-  assert.throws(
-    () => expandDeclaration("transform", "translateX(1px) translateY(2px)"),
-    /one translate/,
-  );
-});
-
 test("transitions reject what the core cannot animate", () => {
   assert.throws(() => expandDeclaration("transition", "width 1s"), /not supported/);
   assert.throws(() => expandDeclaration("transition-duration", "-1s"), /negative/);

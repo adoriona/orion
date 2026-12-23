@@ -4,7 +4,8 @@ A box of supplies in React that shows how far CSS goes with two small pictures. 
 piece of one sheet (`object-view-box`), every panel and button stretches the same frame in nine
 pieces (`border-image`), and one white drawing takes the colour of each material (`-orion-tint`).
 The slots sit in a grid, each count hangs over its neighbours (`z-index`), a long name ends in an
-ellipsis and the notes keep their line breaks.
+ellipsis and the notes keep their line breaks. The chosen piece sways (`@keyframes`, `rotate()`), and
+its portrait grows into place: it has a `key`, so a new choice starts the animation again.
 `pnpm build:examples` writes `dist/`, which `dev.sh demo gallery` runs natively.
 
 ## Public files

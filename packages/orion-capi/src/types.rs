@@ -1,6 +1,6 @@
 use std::ffi::{c_char, c_void};
 
-use orion_core::{DrawItem, GlyphKey, GlyphUpload, ImageUpload};
+use orion_core::{DrawItem, GlyphKey, GlyphUpload, ImageUpload, Turn};
 
 pub const ORION_ABI_VERSION: u32 = 3;
 
@@ -84,6 +84,14 @@ pub struct OrionDrawItem {
     pub image: u32,
     /// The piece of the picture to stretch over `rect`, in pixels of the picture.
     pub source: [f32; 4],
+    /// A piece of a frame: when it is turned, its edges touch the next one and are not smoothed.
+    pub joined: bool,
+    /// Its box is turned, flipped or stretched: `rect` and `clip` are as before that.
+    pub turned: bool,
+    /// `a, b, c, d, e, f` of the CSS `matrix()`, from there to the screen.
+    pub matrix: [f32; 6],
+    /// What can be seen of a turned item, on screen.
+    pub screen_clip: [f32; 4],
 }
 
 #[repr(C)]
@@ -119,8 +127,44 @@ impl From<GlyphKey> for OrionGlyphKey {
     }
 }
 
-impl From<&DrawItem> for OrionDrawItem {
-    fn from(item: &DrawItem) -> Self {
+const STILL: OrionDrawItem = OrionDrawItem {
+    kind: OrionDrawKind::Rect,
+    rect: [0.0; 4],
+    color: [0.0; 4],
+    clip: [0.0; 4],
+    radius: 0.0,
+    border_widths: [0.0; 4],
+    border_color: [0.0; 4],
+    border_sides: 0,
+    glyph: OrionGlyphKey {
+        font: 0,
+        glyph: 0,
+        size: 0,
+    },
+    image: 0,
+    source: [0.0; 4],
+    joined: false,
+    turned: false,
+    matrix: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+    screen_clip: [0.0; 4],
+};
+
+impl OrionDrawItem {
+    pub(crate) fn new((item, turn): (&DrawItem, Option<&Turn>)) -> Self {
+        let Some(turn) = turn else {
+            return Self::upright(item);
+        };
+        let [a, b, c, d] = turn.matrix.linear;
+        let [e, f] = turn.matrix.offset;
+        Self {
+            turned: true,
+            matrix: [a, b, c, d, e, f],
+            screen_clip: turn.clip,
+            ..Self::upright(item)
+        }
+    }
+
+    fn upright(item: &DrawItem) -> Self {
         match *item {
             DrawItem::Rect {
                 rect,
@@ -139,9 +183,7 @@ impl From<&DrawItem> for OrionDrawItem {
                 border_widths,
                 border_color,
                 border_sides: sides,
-                glyph: OrionGlyphKey::default(),
-                image: 0,
-                source: [0.0; 4],
+                ..STILL
             },
             DrawItem::Glyph {
                 rect,
@@ -153,13 +195,8 @@ impl From<&DrawItem> for OrionDrawItem {
                 rect,
                 color,
                 clip,
-                radius: 0.0,
-                border_widths: [0.0; 4],
-                border_color: [0.0; 4],
-                border_sides: 0,
                 glyph: key.into(),
-                image: 0,
-                source: [0.0; 4],
+                ..STILL
             },
             DrawItem::Image {
                 rect,
@@ -167,6 +204,7 @@ impl From<&DrawItem> for OrionDrawItem {
                 source,
                 color,
                 radius,
+                joined,
                 clip,
             } => Self {
                 kind: OrionDrawKind::Image,
@@ -174,12 +212,10 @@ impl From<&DrawItem> for OrionDrawItem {
                 color,
                 clip,
                 radius,
-                border_widths: [0.0; 4],
-                border_color: [0.0; 4],
-                border_sides: 0,
-                glyph: OrionGlyphKey::default(),
                 image,
                 source,
+                joined,
+                ..STILL
             },
         }
     }

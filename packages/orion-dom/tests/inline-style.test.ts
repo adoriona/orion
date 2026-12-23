@@ -49,6 +49,16 @@ test("each value reaches the core typed, and only when it changes", () => {
     },
   ]);
   assert.deepEqual(sent("objectViewBox", "none"), ["none"]);
+  assert.deepEqual(sent("transform", "translate(0, 1em) scale(1.5, 50%) rotate(-0.25turn)"), [
+    {
+      list: [
+        { translate: [{ px: 0 }, { em: 1 }] },
+        { call: ["scale", 1.5, 0.5] },
+        { call: ["rotate", -90] },
+      ],
+    },
+  ]);
+  assert.deepEqual(sent("transformOrigin", "bottom left"), [{ list: [{ pct: 0 }, { pct: 100 }] }]);
   assert.deepEqual(sent("transform", null), [null]);
   assert.deepEqual(sent("transform", ""), []);
 });
@@ -87,7 +97,8 @@ test("names and values outside the list warn once and change nothing", (context)
   style.setProperty("width", "wide");
   style.setProperty("width", -1);
   style.setProperty("left", Number.NaN);
-  style.setProperty("transform", "scale(2)");
+  style.setProperty("transform", "skew(2deg)");
+  style.setProperty("transform-origin", "left right");
   assert.deepEqual(ops(), []);
   assert.deepEqual(
     warn.mock.calls.map((call) => call.arguments[0]),
@@ -95,7 +106,8 @@ test("names and values outside the list warn once and change nothing", (context)
       "[orion] inline style: color is not supported; use a class from a CSS file",
       '[orion] inline style: "wide" is not a value for width',
       '[orion] inline style: "NaN" is not a value for left',
-      '[orion] inline style: "scale(2)" is not a value for transform',
+      '[orion] inline style: "skew(2deg)" is not a value for transform',
+      '[orion] inline style: "left right" is not a value for transform-origin',
     ],
   );
 });

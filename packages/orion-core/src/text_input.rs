@@ -182,10 +182,11 @@ pub(crate) fn blurred(ui: &mut Ui, key: NodeKey) -> Option<UiEvent> {
 }
 
 /// Puts the caret of a just-pressed field under the pointer.
-pub(crate) fn place_caret(ui: &mut Ui, key: NodeKey, x: f32) {
+pub(crate) fn place_caret(ui: &mut Ui, key: NodeKey, point: [f32; 2]) {
     ui.ensure_layout();
     let content = ui.layout.content_box(&ui.doc, key);
-    let origin = ui.layout.absolute_box(&ui.doc, key);
+    let from_root = ui.layout.to_root(&ui.doc, key).inverse();
+    let [x, _] = from_root.map_or(point, |matrix| matrix.map(point));
     let style = field_style(&ui.doc.get(key).style);
     let text = value(&ui.doc, key).to_owned();
     let current = ui.caret.index(&ui.doc, key);
@@ -193,7 +194,7 @@ pub(crate) fn place_caret(ui: &mut Ui, key: NodeKey, x: f32) {
         prefix_width(&mut ui.fonts, &style, &text, current),
         content[2],
     );
-    let local = x - origin[0] - content[0] + shift;
+    let local = x - content[0] + shift;
     let boundaries = text.char_indices().map(|(i, _)| i).chain([text.len()]);
     let index = boundaries
         .min_by(|&a, &b| {

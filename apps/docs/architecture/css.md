@@ -35,7 +35,7 @@ yet. See [Input and focus](./input) for when `:focus-visible` applies.
 | Pictures             | `object-view-box`, `border-image` (`-source`, `-slice`, `-width`, `-repeat`), `-orion-tint`; see [Images](./images)                                                                                                                                                 |
 | Text                 | `font-size`, `font-family`, `font-weight`, `line-height`, `text-align` (`start`, `end`, `left`, `center`, `right`), `direction` (`ltr`, `rtl`), `white-space` (`normal`, `nowrap`, `pre`, `pre-wrap`, `pre-line`), `text-overflow` (`clip`, `ellipsis`)             |
 | Overflow             | `overflow`, `overflow-x`, `overflow-y` (`visible`, `hidden`, `clip`, `scroll`, `auto`); `scroll` and `auto` clip and scroll with the wheel, without scrollbars                                                                                                      |
-| Motion               | `transition` and its longhands, `transform` (`translate()`, `translateX()`, `translateY()`); see [Animations](./animations)                                                                                                                                         |
+| Motion               | `transition` and its longhands, `animation` and its longhands, `@keyframes`, `transform` (translate, scale and rotate functions), `transform-origin`; see [Animations](./animations)                                                                                |
 
 ### Grid
 
@@ -79,13 +79,13 @@ orion({ contract: 0 });
 // overflow-y needs CSS contract 1; this UI pins contract 0
 ```
 
-| Version | Phase | Adds                                                                                                                                   |
-| ------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| 0       | O0    | Selectors, flexbox, box model, borders, colors, `font-size`, `line-height`, `text-align`                                               |
-| 1       | O2    | `direction`, `text-align: start` and `end`, `overflow`, `overflow-x`, `overflow-y`                                                     |
-| 2       | O4    | `transition` and its longhands, `transform`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`                                  |
-| 3       | O5    | `font-family`, `font-weight`                                                                                                           |
-| 4       | O5    | `object-view-box`, `border-image` and its longhands, `-orion-tint`, grid, `z-index`, a border per side, `white-space`, `text-overflow` |
+| Version | Phase | Adds                                                                                                                                                                                                                              |
+| ------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0       | O0    | Selectors, flexbox, box model, borders, colors, `font-size`, `line-height`, `text-align`                                                                                                                                          |
+| 1       | O2    | `direction`, `text-align: start` and `end`, `overflow`, `overflow-x`, `overflow-y`                                                                                                                                                |
+| 2       | O4    | `transition` and its longhands, `transform`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`                                                                                                                             |
+| 3       | O5    | `font-family`, `font-weight`                                                                                                                                                                                                      |
+| 4       | O5    | `object-view-box`, `border-image` and its longhands, `-orion-tint`, grid, `z-index`, a border per side, `white-space`, `text-overflow`, `scale()` and `rotate()`, `transform-origin`, `animation` and its longhands, `@keyframes` |
 
 ## Values
 
@@ -103,7 +103,7 @@ There are three kinds:
 - **Not in the subset**, with what to use instead: `float`, `clear`, multi-column layout,
   `filter` and `backdrop-filter`, physical units such as `cm` or `pt`, dashed or
   dotted borders, `!important`.
-- **Planned, not implemented yet**: for example `animation`, `box-shadow`, `vw` and
+- **Planned, not implemented yet**: for example `box-shadow`, `vw` and
   `vh`, `var()` and `calc()`, at-rules such as `@media`, named grid areas and per-corner
   radius.
 - **Unknown** properties and malformed values.
@@ -157,7 +157,7 @@ marker.current.style.transform = `translate(${x}px, ${y}px)`;
 
 - **Position**: `top`, `right`, `bottom`, `left`.
 - **Size**: `width`, `height`, and their `min-` and `max-` forms.
-- **`opacity`**, **`transform`** and **`object-view-box`**.
+- **`opacity`**, **`transform`**, **`transform-origin`** and **`object-view-box`**.
 - Names in `camelCase` or with dashes. A number is a length in pixels (or the opacity); text takes
   `px`, `%`, `em` and `rem`, and `auto` where CSS does.
 - `null`, `undefined`, `false` and `""` take the value out, and the style sheets decide again.

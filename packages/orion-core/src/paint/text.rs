@@ -52,32 +52,22 @@ impl Painter<'_> {
         let node = doc.get(key);
         let style = &node.style;
         let text_box = self.walk.layout.text_box(doc, key);
-        let content_x = frame.origin[0] + text_box[0];
-        let content_y = frame.origin[1] + text_box[1];
-        let content_w = text_box[2];
-        let scale = self.walk.scale;
-        let bounds = [content_x, content_y, content_w, text_box[3]].map(|v| v * scale);
-        if !visible(bounds, frame.clip) {
+        let [content_x, content_y, content_w, _] = text_box;
+        if !visible(frame.rect(text_box), frame.clip) {
             return;
         }
         let text = doc.text_content(key);
         let layout = self
             .fonts
             .layout(&text, &text_style(style), Some(content_w + LAYOUT_SLACK));
-        let ink = Ink {
-            size: glyph_size(style.font_size, scale),
-            color: faded(style.color, frame.opacity),
-            clip: frame.clip,
-        };
+        let color = faded(style.color, frame.opacity);
+        let ink = Ink::new(style.font_size, color, frame);
         let cut = cuts_text(node) && is_text_run(doc, key);
         for (i, line) in layout.lines.iter().enumerate() {
             let free = content_w - line.width;
             let offset = align_offset(style, free);
             let top = content_y + i as f32 * layout.line_height;
-            let origin = [
-                content_x + offset,
-                ((top + layout.baseline) * scale).round(),
-            ];
+            let origin = [content_x + offset, top + layout.baseline];
             if cut && free < -LAYOUT_SLACK {
                 self.cut_line(line, style, content_w, origin, ink);
             } else {
@@ -106,9 +96,11 @@ impl Painter<'_> {
         }
     }
 
-    /// Glyphs of one line from `origin` (logical x, physical baseline y).
+    /// Glyphs of one line; `origin` is its start and baseline, in the coordinates of the box.
     pub(super) fn line(&mut self, glyphs: &[PlacedGlyph], origin: [f32; 2], ink: Ink) {
-        let scale = self.walk.scale;
+        let Ink { frame, stretch, .. } = ink;
+        let [left, baseline, ..] = frame.rect([origin[0], origin[1], 0.0, 0.0]);
+        let snap = |v: f32| if ink.crisp { v.round() } else { v };
         for placed in glyphs {
             let key = GlyphKey {
                 font: placed.font,
@@ -119,13 +111,14 @@ impl Painter<'_> {
             if info.width == 0 || info.height == 0 {
                 continue;
             }
-            let px = ((origin[0] + placed.x) * scale).round() + info.xmin as f32;
-            let py = (origin[1] + placed.y * scale).round() - info.ymin as f32 - info.height as f32;
+            let size = [info.width, info.height].map(|side| side as f32 * stretch);
+            let x = snap(left + placed.x * frame.scale) + info.xmin as f32 * stretch;
+            let y = snap(snap(baseline) + placed.y * frame.scale) - info.ymin as f32 * stretch;
             self.out.items.push(DrawItem::Glyph {
-                rect: [px, py, info.width as f32, info.height as f32],
+                rect: [x, y - size[1], size[0], size[1]],
                 key,
                 color: ink.color,
-                clip: ink.clip,
+                clip: frame.clip,
             });
         }
     }
@@ -134,11 +127,24 @@ impl Painter<'_> {
 /// What every glyph of a text shares.
 #[derive(Clone, Copy)]
 pub(super) struct Ink {
-    pub size: u16,
-    pub color: [f32; 4],
-    pub clip: [f32; 4],
+    size: u16,
+    color: [f32; 4],
+    frame: Frame,
+    /// Pixels per pixel of the glyph as it was rasterised.
+    stretch: f32,
+    /// Glyphs fall on whole pixels.
+    crisp: bool,
 }
 
-pub(super) fn glyph_size(font_size: f32, scale: f32) -> u16 {
-    (font_size * scale).round().max(1.0) as u16
+impl Ink {
+    pub fn new(font_size: f32, color: [f32; 4], frame: Frame) -> Self {
+        let stretch = frame.scale / frame.glyph_scale;
+        Self {
+            size: (font_size * frame.glyph_scale).round().max(1.0) as u16,
+            color,
+            frame,
+            stretch,
+            crisp: frame.space.is_none() && stretch == 1.0,
+        }
+    }
 }
