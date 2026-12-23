@@ -5,7 +5,7 @@ use crate::dom::{Document, NodeId, NodeKey, NodeKind};
 use crate::focus;
 use crate::geometry::contains;
 use crate::stacking::{Frame, Layer, Walk};
-use crate::style::{pointer_state_reaches_descendants, sheets_use_pointer_state};
+use crate::style::reach_of_state;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EventKind {
@@ -148,21 +148,20 @@ pub(crate) fn hit(ui: &mut Ui, x: f32, y: f32) -> Option<NodeKey> {
 }
 
 pub(crate) fn mark_state_change(ui: &mut Ui, changed: Vec<NodeKey>) {
-    if !sheets_use_pointer_state(&ui.sheets) {
-        return;
-    }
-    let subtree = pointer_state_reaches_descendants(&ui.sheets);
     for key in changed {
         if !ui.doc.contains(key) {
             continue;
         }
-        if subtree {
+        let reach = reach_of_state(&ui.doc, key, &ui.sheets);
+        if reach.descendants {
             ui.doc.mark_subtree(key);
-        } else {
+        } else if reach.itself {
             ui.doc.mark_restyle(key);
+        } else {
+            continue;
         }
+        ui.dirty.style = true;
     }
-    ui.dirty.style = true;
 }
 
 fn set_pointer_state(ui: &mut Ui, hover: Vec<NodeKey>, active: Vec<NodeKey>) {

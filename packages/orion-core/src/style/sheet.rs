@@ -4,6 +4,8 @@ use serde_json::Value as Json;
 
 use super::keyframes::Keyframes;
 use super::property::Property;
+use super::reach::Asked;
+use super::rule_index::RuleIndex;
 use super::selector::Compound;
 use super::value::Value;
 use crate::error::Error;
@@ -14,6 +16,8 @@ pub const TABLE_VERSION: u64 = 0;
 #[derive(Debug, Clone, Default)]
 pub struct StyleSheet {
     pub(super) rules: Vec<Rule>,
+    pub(super) index: RuleIndex,
+    pub(super) asked: Asked,
     /// What its `url()` values name.
     pub(crate) pictures: Vec<Rc<str>>,
     pub(super) keyframes: Vec<Keyframes>,
@@ -61,6 +65,8 @@ impl StyleSheet {
         };
         let pictures = declarations().filter_map(picture).collect();
         Ok(Self {
+            index: RuleIndex::new(&rules),
+            asked: Asked::new(&rules),
             rules,
             pictures,
             keyframes: Keyframes::all_from_json(json)?,
@@ -70,24 +76,6 @@ impl StyleSheet {
     pub fn rule_count(&self) -> usize {
         self.rules.len()
     }
-
-    pub(super) fn uses_pointer_state(&self) -> bool {
-        self.rules.iter().any(|r| has_pointer_state(&r.selector))
-    }
-
-    pub(super) fn pointer_state_reaches_descendants(&self) -> bool {
-        self.rules
-            .iter()
-            .filter_map(|r| r.selector.split_last())
-            .any(|(_, ancestors)| has_pointer_state(ancestors))
-    }
-}
-
-fn has_pointer_state(compounds: &[Compound]) -> bool {
-    compounds
-        .iter()
-        .flat_map(|c| &c.pseudo)
-        .any(|p| p.is_state())
 }
 
 impl Rule {

@@ -4,7 +4,7 @@ use crate::Ui;
 use crate::dom::{Element, NodeKind};
 use crate::error::Error;
 use crate::messages;
-use crate::style::{Declaration, StyleSheet};
+use crate::style::{Declaration, StyleSheet, classes_reach_descendants, id_reaches_descendants};
 
 type OpResult = Result<(), Error>;
 type Handler = fn(&mut Ui, &[Json]) -> OpResult;
@@ -116,19 +116,25 @@ fn write_attribute(ui: &mut Ui, op: &[Json], value: Option<String>) -> OpResult 
     let NodeKind::Element(element) = &mut ui.doc.get_mut(key).kind else {
         return Err(Error::new(messages::ATTRIBUTE_ON_TEXT));
     };
-    match name {
+    let inside = match name {
         "class" => {
             let classes = value.unwrap_or_default();
-            element.classes = classes.split_whitespace().map(str::to_owned).collect();
+            let classes = classes.split_whitespace().map(str::to_owned).collect();
+            let old = std::mem::replace(&mut element.classes, classes);
+            classes_reach_descendants(&old, &element.classes, &ui.sheets)
         }
-        "id" => element.id = value,
+        "id" => {
+            let old = std::mem::replace(&mut element.id, value);
+            id_reaches_descendants(old.as_deref(), element.id.as_deref(), &ui.sheets)
+        }
         _ => {
             element.attributes.retain(|(k, _)| k != name);
             if let Some(value) = value {
                 element.attributes.push((name.to_owned(), value));
             }
+            name == crate::focus::DISABLED
         }
-    }
+    };
     if name == crate::images::SRC {
         ui.doc.get_mut(key).flags.layout_style = true;
         ui.dirty.layout = true;
@@ -137,7 +143,11 @@ fn write_attribute(ui: &mut Ui, op: &[Json], value: Option<String>) -> OpResult 
         ui.doc.get_mut(key).flags.text = true;
         ui.dirty.layout = true;
     }
-    ui.doc.mark_subtree(key);
+    if inside {
+        ui.doc.mark_subtree(key);
+    } else {
+        ui.doc.mark_restyle(key);
+    }
     Ok(())
 }
 

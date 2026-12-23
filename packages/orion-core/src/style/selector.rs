@@ -1,6 +1,6 @@
 use serde_json::Value as Json;
 
-use crate::dom::{Document, NodeKey, NodeKind};
+use crate::dom::{Document, Element, NodeKey, NodeKind};
 use crate::error::Error;
 use crate::focus::is_disabled;
 use crate::input::InputState;
@@ -54,9 +54,9 @@ const PSEUDO_CLASSES: &[(&str, Pseudo)] = &[
 
 #[derive(Debug, Clone)]
 pub(super) struct Compound {
-    tag: Option<String>,
-    id: Option<String>,
-    classes: Vec<String>,
+    pub tag: Option<String>,
+    pub id: Option<String>,
+    pub classes: Vec<String>,
     pub pseudo: Vec<Pseudo>,
     combinator: Combinator,
 }
@@ -103,13 +103,18 @@ impl Compound {
         let NodeKind::Element(element) = &node.kind else {
             return false;
         };
-        self.tag.as_ref().is_none_or(|tag| *tag == element.tag)
-            && (self.id.is_none() || self.id == element.id)
-            && self.classes.iter().all(|c| element.classes.contains(c))
+        self.names(element)
             && self
                 .pseudo
                 .iter()
                 .all(|&p| pseudo_matches(p, doc, key, input))
+    }
+
+    /// Whether the element has the tag, id and classes it asks for, whatever its state.
+    pub fn names(&self, element: &Element) -> bool {
+        self.tag.as_ref().is_none_or(|tag| *tag == element.tag)
+            && (self.id.is_none() || self.id == element.id)
+            && self.classes.iter().all(|c| element.classes.contains(c))
     }
 }
 

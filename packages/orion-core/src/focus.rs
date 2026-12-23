@@ -59,7 +59,7 @@ impl Action {
 
 const FOCUSABLE_TAGS: &[&str] = &["button", "input", "select", "textarea", "a"];
 const ATTR_TABINDEX: &str = "tabindex";
-const ATTR_DISABLED: &str = "disabled";
+pub(crate) const DISABLED: &str = "disabled";
 const ATTR_AUTOFOCUS: &str = "autofocus";
 
 pub(crate) fn attribute<'a>(element: &'a Element, name: &str) -> Option<&'a str> {
@@ -78,7 +78,7 @@ pub(crate) fn element(doc: &Document, key: NodeKey) -> Option<&Element> {
 }
 
 pub(crate) fn is_disabled(doc: &Document, key: NodeKey) -> bool {
-    element(doc, key).is_some_and(|e| attribute(e, ATTR_DISABLED).is_some())
+    element(doc, key).is_some_and(|e| attribute(e, DISABLED).is_some())
 }
 
 fn rendered(doc: &Document, key: NodeKey) -> bool {

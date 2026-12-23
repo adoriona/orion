@@ -7,18 +7,8 @@ use super::selector::matches;
 use super::sheet::{Declaration, Rule, StyleSheet};
 use super::value::{Length, Value};
 use crate::animate::Motion;
-use crate::dom::{Document, NodeKey, NodeKind};
+use crate::dom::{Document, Element, NodeKey, NodeKind};
 use crate::input::InputState;
-
-pub(crate) fn sheets_use_pointer_state(sheets: &[(String, StyleSheet)]) -> bool {
-    sheets.iter().any(|(_, sheet)| sheet.uses_pointer_state())
-}
-
-pub(crate) fn pointer_state_reaches_descendants(sheets: &[(String, StyleSheet)]) -> bool {
-    sheets
-        .iter()
-        .any(|(_, sheet)| sheet.pointer_state_reaches_descendants())
-}
 
 /// Recomputes flagged nodes; returns true when a change reaches layout.
 pub(crate) fn restyle(
@@ -41,7 +31,7 @@ pub(crate) fn restyle(
         let style = match &doc.get(key).kind {
             NodeKind::Text(_) => ComputedStyle::inherit(&parent),
             NodeKind::Element(element) => {
-                let rules = matching_rules(doc, key, sheets, input);
+                let rules = matching_rules(doc, key, element, sheets, input);
                 let declarations = rules
                     .iter()
                     .flat_map(|rule| &rule.declarations)
@@ -84,18 +74,21 @@ pub(crate) fn restyle(
 fn matching_rules<'a>(
     doc: &Document,
     key: NodeKey,
+    element: &Element,
     sheets: &'a [(String, StyleSheet)],
     input: &InputState,
 ) -> Vec<&'a Rule> {
-    let mut matched: Vec<(u32, usize, &Rule)> = sheets
-        .iter()
-        .flat_map(|(_, sheet)| &sheet.rules)
-        .enumerate()
-        .filter(|(_, rule)| matches(doc, key, &rule.selector, input))
-        .map(|(order, rule)| (rule.specificity, order, rule))
-        .collect();
-    matched.sort_by_key(|&(specificity, order, _)| (specificity, order));
-    matched.into_iter().map(|(_, _, rule)| rule).collect()
+    let mut matched: Vec<(u32, usize, usize, &Rule)> = Vec::new();
+    for (sheet_at, (_, sheet)) in sheets.iter().enumerate() {
+        for rule_at in sheet.index.candidates(element) {
+            let rule = &sheet.rules[rule_at];
+            if matches(doc, key, &rule.selector, input) {
+                matched.push((rule.specificity, sheet_at, rule_at, rule));
+            }
+        }
+    }
+    matched.sort_unstable_by_key(|&(specificity, sheet, rule, _)| (specificity, sheet, rule));
+    matched.into_iter().map(|(.., rule)| rule).collect()
 }
 
 fn compute<'a>(
