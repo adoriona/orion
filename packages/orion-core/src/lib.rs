@@ -23,7 +23,7 @@ pub use dom::NodeId;
 pub use error::Error;
 pub use focus::Action;
 pub use geometry::Matrix;
-pub use images::{ImageId, ImageUpload};
+pub use images::{ImageId, ImageUpload, premultiplied};
 pub use input::{EventKind, UiEvent};
 pub use paint::{DisplayList, DrawItem, GlyphKey, GlyphUpload, Turn};
 pub use style::{CSS_CONTRACT, StyleSheet};
@@ -259,19 +259,24 @@ impl Ui {
         }
     }
 
-    fn ensure_layout(&mut self) {
-        if self.dirty.style {
-            let layout_changed = style::restyle(
-                &mut self.doc,
-                &self.sheets,
-                &self.input,
-                &mut self.motion,
-                self.text_scale,
-            );
-            self.dirty.style = false;
-            self.dirty.layout |= layout_changed;
-            self.dirty.paint = true;
+    fn ensure_style(&mut self) {
+        if !self.dirty.style {
+            return;
         }
+        let layout_changed = style::restyle(
+            &mut self.doc,
+            &self.sheets,
+            &self.input,
+            &mut self.motion,
+            self.text_scale,
+        );
+        self.dirty.style = false;
+        self.dirty.layout |= layout_changed;
+        self.dirty.paint = true;
+    }
+
+    fn ensure_layout(&mut self) {
+        self.ensure_style();
         let mut moved = std::mem::take(&mut self.doc.transforms_changed);
         if self.dirty.layout {
             moved = true;

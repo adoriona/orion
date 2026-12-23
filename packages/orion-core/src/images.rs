@@ -1,9 +1,10 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::Ui;
 use crate::dom::{Document, NodeKey, NodeKind};
 use crate::error::Error;
 use crate::focus::attribute;
+use crate::layout::is_hidden;
 use crate::messages;
 
 pub(crate) const IMG_TAG: &str = "img";
@@ -33,7 +34,8 @@ pub(crate) struct Images {
     uploads: Vec<ImageUpload>,
 }
 
-fn premultiplied(mut data: Vec<u8>) -> Vec<u8> {
+/// Straight RGBA8 pixels as the renderer wants them.
+pub fn premultiplied(mut data: Vec<u8>) -> Vec<u8> {
     for pixel in data.as_chunks_mut::<BYTES_PER_PIXEL>().0 {
         let alpha = u16::from(pixel[3]);
         for channel in &mut pixel[..3] {
@@ -76,7 +78,7 @@ impl Images {
                 id,
                 width,
                 height,
-                data: premultiplied(data),
+                data,
             });
         }
         Ok(id)
@@ -118,6 +120,28 @@ pub(crate) fn source(doc: &Document, images: &Images, key: NodeKey) -> Option<[f
     Some([x, y, width, height])
 }
 
+/// The elements that are not in a `display: none`, in order.
+fn displayed(doc: &Document) -> Vec<NodeKey> {
+    let mut out = Vec::new();
+    let mut hidden = HashSet::new();
+    for key in doc.preorder() {
+        let inside = doc.get(key).parent.is_some_and(|p| hidden.contains(&p));
+        if inside || is_hidden(doc, key) {
+            hidden.insert(key);
+        } else {
+            out.push(key);
+        }
+    }
+    out
+}
+
+fn drawn(doc: &Document, key: NodeKey) -> impl Iterator<Item = &str> {
+    let frame = doc.get(key).style.border_image.as_deref();
+    src(doc, key)
+        .into_iter()
+        .chain(frame.and_then(|image| image.source.as_deref()))
+}
+
 fn missing(ui: &Ui) -> Vec<String> {
     let (doc, images) = (&ui.doc, &ui.images);
     let in_sheets = ui.sheets.iter().flat_map(|(_, sheet)| &sheet.pictures);
@@ -155,6 +179,27 @@ impl Ui {
         height: u32,
         pixels: Option<Vec<u8>>,
     ) -> Result<ImageId, Error> {
+        self.give(src, width, height, pixels.map(premultiplied))
+    }
+
+    /// The same for pixels that went through `premultiplied` already, on another thread.
+    pub fn set_premultiplied_image(
+        &mut self,
+        src: &str,
+        width: u32,
+        height: u32,
+        pixels: Vec<u8>,
+    ) -> Result<ImageId, Error> {
+        self.give(src, width, height, Some(pixels))
+    }
+
+    fn give(
+        &mut self,
+        src: &str,
+        width: u32,
+        height: u32,
+        pixels: Option<Vec<u8>>,
+    ) -> Result<ImageId, Error> {
         let id = self.images.set(src, width, height, pixels)?;
         mark_users(&mut self.doc, src);
         self.dirty.layout = true;
@@ -166,6 +211,18 @@ impl Ui {
     /// loads them.
     pub fn missing_images(&self) -> Vec<String> {
         missing(self)
+    }
+
+    /// Those of the missing pictures that the next frame draws. The others are only named: by an
+    /// element inside a `display: none`, or by a rule that no element uses.
+    pub fn missing_images_in_view(&mut self) -> HashSet<String> {
+        self.ensure_style();
+        displayed(&self.doc)
+            .into_iter()
+            .flat_map(|key| drawn(&self.doc, key))
+            .filter(|src| self.images.id(src).is_none())
+            .map(str::to_owned)
+            .collect()
     }
 
     pub fn take_image_uploads(&mut self) -> Vec<ImageUpload> {

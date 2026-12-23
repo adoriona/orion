@@ -18,6 +18,21 @@ import potion from "./icons/potion.png";
 - The picture's size is the element's intrinsic size. With only `width` or `height` set in CSS,
   the other side keeps the picture's ratio. Padding and `border-radius` apply.
 
+## Read ahead of time
+
+Bundle pictures are read on threads of their own. A frame waits only for the ones it draws, so a
+screen never opens with holes, but large pictures on their first frame hold it. An `<img>` inside a
+`display: none` is read too and nobody waits for it, as in a browser. Name the pictures of a screen
+that way a little before it opens:
+
+```tsx
+<div style={{ display: "none" }}>
+  <img src={map} />
+</div>
+```
+
+A picture that was read stays, even when no element shows it.
+
 ## From the host
 
 A `src` that starts with `host:` names a picture the host provides, for example a character

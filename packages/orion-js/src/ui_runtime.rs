@@ -198,6 +198,7 @@ impl UiRuntime {
                 .map_or(0.0, |last| (now_ms - last).max(0.0));
             rt.last_update_ms = Some(now_ms);
             rt.ui.advance(dt as f32);
+            rt.images.deliver(&mut rt.ui, &rt.log);
             let changed = rt.ui.update();
             if !delivered && !changed && events.is_empty() {
                 rt.js.idle();
@@ -242,7 +243,7 @@ impl UiRuntime {
             return Ok(());
         };
         self.ui.apply_ops(&ops)?;
-        self.images.load_missing(&mut self.ui, &self.log);
+        self.images.ask_for_missing(&self.ui);
         Ok(())
     }
 

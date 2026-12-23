@@ -83,3 +83,29 @@ fn bundle_pictures_load_and_paths_stay_inside_the_bundle() {
         .count();
     assert_eq!(drawn, 2);
 }
+
+const HIDDEN: &str = r#"
+let pending = JSON.stringify([
+  ["c", 1, "div"], ["y", 1, "display", "none"], ["i", 0, 1, null],
+  ["c", 2, "img"], ["a", 2, "src", "icons/dot.png"], ["i", 1, 2, null],
+]);
+globalThis.__orionTakeOps = () => { const ops = pending; pending = null; return ops; };
+"#;
+const MOST_UPDATES: usize = 500;
+
+#[test]
+fn a_hidden_picture_is_read_before_it_shows() {
+    let mut ui = Ui::new();
+    ui.set_viewport(200.0, 200.0, 1.0);
+    let mut runtime = UiRuntime::new(ui, Rc::new(|_, _| ())).unwrap();
+    runtime.set_image_folder(&bundle_dir());
+    runtime.load("app.js", HIDDEN).unwrap();
+
+    let read = (0..MOST_UPDATES).any(|at| {
+        runtime.update(at as f64).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(2));
+        runtime.ui.missing_images().is_empty()
+    });
+    assert!(read, "nothing asked for it to be drawn, and it is there");
+    assert_eq!(runtime.ui.take_image_uploads().len(), 1);
+}

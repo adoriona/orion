@@ -1,6 +1,7 @@
 mod bridge;
 mod bundle;
 mod collector;
+mod decoder;
 mod error;
 mod host;
 mod host_api;

@@ -2,8 +2,9 @@ use std::collections::HashSet;
 use std::io::Cursor;
 use std::path::{Component, Path, PathBuf};
 
-use orion_core::Ui;
+use orion_core::{Ui, premultiplied};
 
+use crate::decoder::{Decoded, Decoder, Job};
 use crate::log::{LogLevel, LogSink};
 use crate::messages;
 
@@ -21,7 +22,9 @@ const RGBA: usize = 4;
 #[derive(Default)]
 pub(crate) struct ImageLoader {
     root: Option<PathBuf>,
-    failed: HashSet<String>,
+    asked: HashSet<String>,
+    waiting: HashSet<String>,
+    decoder: Decoder,
 }
 
 fn base64(text: &str) -> Result<Vec<u8>, String> {
@@ -42,7 +45,7 @@ fn base64(text: &str) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-pub(crate) fn decode_png(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>), String> {
+pub(crate) fn decode_png(bytes: &[u8]) -> Decoded {
     let limits = png::Limits {
         bytes: MAX_DECODE_BYTES,
     };
@@ -62,7 +65,7 @@ pub(crate) fn decode_png(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>), String> {
         png::ColorType::Grayscale => expand(&buffer, 1, |p| [p[0], p[0], p[0], u8::MAX]),
         png::ColorType::Indexed => return Err(messages::bad_png(messages::PNG_INDEXED)),
     };
-    Ok((info.width, info.height, rgba))
+    Ok((info.width, info.height, premultiplied(rgba)))
 }
 
 fn expand(pixels: &[u8], channels: usize, to_rgba: impl Fn(&[u8]) -> [u8; RGBA]) -> Vec<u8> {
@@ -72,23 +75,37 @@ fn expand(pixels: &[u8], channels: usize, to_rgba: impl Fn(&[u8]) -> [u8; RGBA])
 impl ImageLoader {
     pub fn set_root(&mut self, root: &Path) {
         self.root = Some(root.to_owned());
-        self.failed.clear();
+        self.asked.clone_from(&self.waiting);
     }
 
-    /// Gives the core every bundle picture its `<img>` elements wait for; each bad file is
-    /// reported once.
-    pub fn load_missing(&mut self, ui: &mut Ui, log: &LogSink) {
+    /// Starts on every bundle picture that nobody has read yet, away from the frame.
+    pub fn ask_for_missing(&mut self, ui: &Ui) {
         for src in ui.missing_images() {
-            if src.starts_with(HOST_IMAGE_PREFIX) || self.failed.contains(&src) {
+            if src.starts_with(HOST_IMAGE_PREFIX) || !self.asked.insert(src.clone()) {
                 continue;
             }
-            let loaded = self.read(&src).and_then(|(width, height, rgba)| {
-                ui.set_image(&src, width, height, Some(rgba))
+            let job = self.job(&src);
+            self.waiting.insert(src.clone());
+            self.decoder.ask(src, job);
+        }
+    }
+
+    /// Gives the core the pictures that are ready, and waits for those the next frame draws. Each
+    /// bad file is reported once.
+    pub fn deliver(&mut self, ui: &mut Ui, log: &LogSink) {
+        if self.waiting.is_empty() {
+            return;
+        }
+        let mut needed = ui.missing_images_in_view();
+        needed.retain(|src| self.waiting.contains(src));
+        for (src, picture) in self.decoder.take(&needed) {
+            self.waiting.remove(&src);
+            let given = picture.and_then(|(width, height, rgba)| {
+                ui.set_premultiplied_image(&src, width, height, rgba)
                     .map_err(|e| e.to_string())
             });
-            if let Err(message) = loaded {
+            if let Err(message) = given {
                 log(LogLevel::Warn, &messages::image_failed(&src, &message));
-                self.failed.insert(src);
             }
         }
     }
@@ -108,12 +125,16 @@ impl ImageLoader {
         Ok(root.join(relative))
     }
 
-    fn read(&self, src: &str) -> Result<(u32, u32, Vec<u8>), String> {
+    fn job(&self, src: &str) -> Job {
         if let Some(data) = src.strip_prefix(DATA_PNG_PREFIX) {
-            return decode_png(&base64(data)?);
+            let data = data.to_owned();
+            return Box::new(move || decode_png(&base64(&data)?));
         }
-        let path = self.path(src)?;
-        let bytes = std::fs::read(&path).map_err(|e| messages::unreadable(&path, e))?;
-        decode_png(&bytes)
+        let path = self.path(src);
+        Box::new(move || {
+            let path = path?;
+            let bytes = std::fs::read(&path).map_err(|e| messages::unreadable(&path, e))?;
+            decode_png(&bytes)
+        })
     }
 }

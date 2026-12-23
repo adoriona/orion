@@ -105,3 +105,23 @@ fn the_pixel_count_must_match_the_size() {
     let error = ui.set_image(ICON, 2, 2, Some(vec![0; 3])).unwrap_err();
     assert!(error.to_string().contains("width x height x 4"), "{error}");
 }
+
+#[test]
+fn only_displayed_elements_wait_for_their_pictures() {
+    let mut ui = ui();
+    ui.apply_ops(
+        r#"[["c",4,"div"],["y",4,"display","none"],["i",0,4,null],
+            ["c",5,"img"],["a",5,"src","images/later.png"],["i",4,5,null]]"#,
+    )
+    .unwrap();
+    let in_view = |ui: &mut Ui| {
+        let mut names: Vec<String> = ui.missing_images_in_view().into_iter().collect();
+        names.sort();
+        names
+    };
+    assert_eq!(in_view(&mut ui), [PORTRAIT, ICON]);
+    assert_eq!(ui.missing_images().len(), 3);
+
+    ui.apply_ops(r#"[["y",4,"display","flex"]]"#).unwrap();
+    assert_eq!(in_view(&mut ui), [PORTRAIT, ICON, "images/later.png"]);
+}

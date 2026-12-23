@@ -109,6 +109,7 @@ pub const PNG_TOO_BIG: &str = "the picture is too large";
 pub const PNG_INDEXED: &str = "indexed colours were not expanded";
 pub const IMAGE_OUTSIDE: &str = "the path leaves the bundle folder";
 pub const IMAGE_NOT_PNG: &str = "only .png files are loaded from the bundle";
+pub const PICTURE_GAVE_UP: &str = "the picture could not be read";
 pub const NO_IMAGE_FOLDER: &str = "this runtime has no bundle folder for pictures";
 pub const BAD_DATA_URL: &str = "the data: URL is not valid base64";
 

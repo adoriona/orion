@@ -19,6 +19,21 @@ import potion from "./icons/potion.png";
   `height`, el otro lado mantiene la proporción de la imagen. El padding y `border-radius` se
   aplican.
 
+## Leer antes de tiempo
+
+Las imágenes del bundle se leen en hilos propios. Un cuadro solo espera las que dibuja: así una
+pantalla nunca se abre con huecos, pero las imágenes grandes frenan su primer cuadro. Un `<img>`
+dentro de un `display: none` también se lee y nadie lo espera, como en un navegador. Nombra así las
+imágenes de una pantalla un poco antes de abrirla:
+
+```tsx
+<div style={{ display: "none" }}>
+  <img src={map} />
+</div>
+```
+
+Una imagen leída se queda, aunque ningún elemento la muestre.
+
 ## Desde el host
 
 Un `src` que empieza con `host:` nombra una imagen que da el host, por ejemplo el retrato de un
