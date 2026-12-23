@@ -1,6 +1,6 @@
 use taffy::{Rect, Size};
 
-use super::computed::ComputedStyle;
+use super::computed::{ComputedStyle, LineHeight};
 use super::grid;
 use super::keyframes::apply_animation;
 use super::keywords::{self, lookup};
@@ -125,7 +125,7 @@ fn apply_paint(style: &mut ComputedStyle, property: Property, value: &Value, em:
             style.font_families = crate::text::families(value.items().iter().map(Value::keyword));
         }
         Property::FontWeight => set(&mut style.font_weight, value.px(em).map(|w| w as u16)),
-        Property::LineHeight => set(&mut style.line_height, line_height(value, style.font_size)),
+        Property::LineHeight => set(&mut style.line_height, line_height(value, em)),
         Property::TextAlign => set(
             &mut style.text_align,
             lookup(keywords::TEXT_ALIGN, value.keyword()),
@@ -193,11 +193,11 @@ fn apply_motion(style: &mut ComputedStyle, property: Property, value: &Value, em
     }
 }
 
-fn line_height(value: &Value, font_size: f32) -> Option<f32> {
+fn line_height(value: &Value, em: f32) -> Option<LineHeight> {
     match value {
-        Value::Number(n) => Some(*n),
-        Value::Length(Length::Px(px)) => Some(px / font_size),
-        Value::Length(Length::Em(em)) => Some(*em),
+        Value::Number(n) => Some(LineHeight::Factor(*n)),
+        Value::Length(Length::Px(px)) => Some(LineHeight::Px(*px)),
+        Value::Length(Length::Em(ems)) => Some(LineHeight::Px(ems * em)),
         _ => None,
     }
 }

@@ -57,7 +57,7 @@ pub(crate) fn text_style(style: &crate::style::ComputedStyle) -> TextStyle {
         families: Rc::clone(&style.font_families),
         weight: style.font_weight,
         size: style.font_size,
-        line_height: style.line_height,
+        line_height: style.line_height.factor(style.font_size),
         direction: style.direction,
         white_space: style.white_space,
     }

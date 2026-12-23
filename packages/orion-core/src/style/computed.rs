@@ -10,10 +10,26 @@ use crate::geometry::Matrix;
 use crate::text::{Direction, NORMAL_WEIGHT, WhiteSpace};
 
 const DEFAULT_FONT_SIZE: f32 = 16.0;
-const DEFAULT_LINE_HEIGHT: f32 = 1.25;
+const DEFAULT_LINE_HEIGHT: LineHeight = LineHeight::Factor(1.25);
 const OPAQUE_BLACK: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
 const UNTINTED: [f32; 4] = [1.0; 4];
 const TRANSPARENT: [f32; 4] = [0.0; 4];
+
+/// A number follows the font size of who inherits it, a length stays as it is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum LineHeight {
+    Factor(f32),
+    Px(f32),
+}
+
+impl LineHeight {
+    pub fn factor(self, font_size: f32) -> f32 {
+        match self {
+            Self::Factor(factor) => factor,
+            Self::Px(px) => px / font_size,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum TextAlign {
@@ -43,7 +59,7 @@ pub(crate) struct ComputedStyle {
     pub font_size: f32,
     pub font_families: Rc<str>,
     pub font_weight: u16,
-    pub line_height: f32,
+    pub line_height: LineHeight,
     pub text_align: TextAlign,
     pub white_space: WhiteSpace,
     pub text_overflow: TextOverflow,
