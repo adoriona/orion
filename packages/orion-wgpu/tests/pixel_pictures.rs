@@ -1,3 +1,5 @@
+use std::sync::{LazyLock, Mutex, PoisonError};
+
 use orion_core::{StyleSheet, Ui};
 use orion_wgpu::{OFFSCREEN_FORMAT, Offscreen, Renderer};
 
@@ -8,6 +10,18 @@ const BLUE: [u8; 4] = [0, 0, 255, 255];
 const GREEN: [u8; 4] = [0, 255, 0, 255];
 const PIECE: u32 = 2;
 const NO_GPU: &str = "the test needs a GPU or a software one";
+
+/// One for the whole program, as in a real host: opening the driver from several threads at once can crash it.
+static GPU: LazyLock<Mutex<(wgpu::Device, wgpu::Queue)>> = LazyLock::new(|| {
+    let instance =
+        wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
+    let adapter =
+        pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
+            .expect(NO_GPU);
+    Mutex::new(
+        pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).unwrap(),
+    )
+});
 
 /// A row of the first two texels of a sheet, `width` pixels wide; the third texel is green.
 fn row(width: f32, rendering: &str) -> Vec<[u8; 4]> {
@@ -33,18 +47,13 @@ fn row(width: f32, rendering: &str) -> Vec<[u8; 4]> {
 }
 
 fn draw(ui: &mut Ui) -> Vec<[u8; 4]> {
-    let instance =
-        wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
-    let adapter =
-        pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
-            .expect(NO_GPU);
-    let (device, queue) =
-        pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).unwrap();
-    let target = Offscreen::new(&device, SIDE, SIDE);
-    let mut renderer = Renderer::new(&device, OFFSCREEN_FORMAT);
-    renderer.prepare(&device, &queue, ui);
-    renderer.draw(&device, &queue, &target.view, wgpu::Color::BLACK);
-    let bytes = target.read_rgba(&device, &queue);
+    let gpu = GPU.lock().unwrap_or_else(PoisonError::into_inner);
+    let (device, queue) = &*gpu;
+    let target = Offscreen::new(device, SIDE, SIDE);
+    let mut renderer = Renderer::new(device, OFFSCREEN_FORMAT);
+    renderer.prepare(device, queue, ui);
+    renderer.draw(device, queue, &target.view, wgpu::Color::BLACK);
+    let bytes = target.read_rgba(device, queue);
     bytes.as_chunks::<4>().0.to_vec()
 }
 
