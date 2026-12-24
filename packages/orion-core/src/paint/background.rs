@@ -6,6 +6,10 @@ const SIDES: usize = 4;
 
 impl Painter<'_> {
     pub(super) fn background(&mut self, key: NodeKey, phys: [f32; 4], frame: &Frame) {
+        // The edge of a box is smoothed, so an empty one would still tint the pixels around it.
+        if phys[2] <= 0.0 || phys[3] <= 0.0 {
+            return;
+        }
         let walk = self.walk;
         let style = &walk.doc.get(key).style;
         let mut widths = [0.0; SIDES];

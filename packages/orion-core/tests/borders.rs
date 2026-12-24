@@ -71,3 +71,12 @@ fn each_colour_draws_its_own_sides_over_the_background() {
         ]
     );
 }
+
+#[test]
+fn a_box_without_width_or_height_draws_nothing() {
+    let filled = r#"["background-color", {"color": [1, 0, 0, 1]}]"#;
+    assert_eq!(borders(filled).len(), 1);
+    for empty in ["width", "height"] {
+        assert!(borders(&format!(r#"["{empty}", {{"px": 0}}], {filled}"#)).is_empty());
+    }
+}
