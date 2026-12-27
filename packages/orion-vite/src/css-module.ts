@@ -14,6 +14,8 @@ const PREFIX = "\0orion-css:";
 const SUFFIX = ".orion.js";
 const CSS_EXTENSION = ".css";
 const NODE_MODULES = "/node_modules/";
+/** `import table from "./x.css?table"` hands the table over instead of putting it on. */
+const TABLE = "table";
 
 interface CssLoadContext {
   addWatchFile(id: string): void;
@@ -25,14 +27,25 @@ interface CssLoadContext {
   }): never;
 }
 
-const virtualId = (file: string): string => PREFIX + file + SUFFIX;
-const cssFileOf = (id: string): string => id.slice(PREFIX.length, -SUFFIX.length);
+const virtualId = (file: string, query = ""): string => PREFIX + file + SUFFIX + query;
+
+function sheetOf(id: string): { file: string; query: string } {
+  const end = id.lastIndexOf(SUFFIX);
+  return { file: id.slice(PREFIX.length, end), query: id.slice(end + SUFFIX.length) };
+}
 
 export function resolveCssImport(source: string, importer: string | undefined): string | undefined {
-  if (!source.endsWith(CSS_EXTENSION) || !importer || importer.includes(NODE_MODULES)) return;
-  const from = importer.startsWith(PREFIX) ? cssFileOf(importer) : importer.split("?")[0];
-  const file = isAbsolute(source) ? source : resolve(dirname(from), source);
-  return virtualId(file);
+  const [path, query] = source.split("?");
+  if (!path.endsWith(CSS_EXTENSION) || !importer || importer.includes(NODE_MODULES)) return;
+  if (query !== undefined && !new URLSearchParams(query).has(TABLE)) return;
+  const from = importer.startsWith(PREFIX) ? sheetOf(importer).file : importer.split("?")[0];
+  const file = isAbsolute(path) ? path : resolve(dirname(from), path);
+  return virtualId(file, query && `?${query}`);
+}
+
+function tableModuleCode(folder: string, table: StyleTable): string {
+  const { imports, code } = importedPictures(table, folder);
+  return [...imports, `export default ${code};`].join("\n");
 }
 
 function styleModuleCode(
@@ -63,10 +76,10 @@ export function loadCssModule(
   target: CompileTarget,
 ) {
   if (!id.startsWith(PREFIX)) return;
-  const file = cssFileOf(id);
+  const { file, query } = sheetOf(id);
   context.addWatchFile(file);
   const { table, errors } = compileCss(readFileSync(file, "utf8"), target);
-  const key = relative(root, file);
+  const key = relative(root, file) + query;
   const text = errors.length > 0 ? formatErrors(key, errors) : null;
   sink.diagnostics.delete(key);
   if (text && sink.mode === "fail") {
@@ -75,13 +88,15 @@ export function loadCssModule(
   }
   if (text) sink.diagnostics.set(key, text);
   if (text && sink.mode === "notify") context.warn(cssLintFailed(text));
+  if (query) return tableModuleCode(dirname(file), table);
   return styleModuleCode(key, dirname(file), table, sink.mode === "notify" ? text : undefined);
 }
 
 export function cssHotUpdate(moduleGraph: EnvironmentModuleGraph, file: string) {
   if (!file.endsWith(CSS_EXTENSION)) return;
-  const mod = moduleGraph.getModuleById(virtualId(file));
-  if (!mod) return;
-  moduleGraph.invalidateModule(mod);
-  return [mod];
+  const id = virtualId(file);
+  const changed = [...moduleGraph.idToModuleMap.values()].filter((mod) => mod.id?.startsWith(id));
+  if (changed.length === 0) return;
+  for (const mod of changed) moduleGraph.invalidateModule(mod);
+  return changed;
 }

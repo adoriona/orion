@@ -25,8 +25,8 @@ imports at `@adoriona/orion-vue`. It depends on Vite 8.
 - `src/css/types.ts`: `StyleTable`, `CssError` and the rest of the table types.
 - `src/css/properties.ts`: the supported properties and how each one expands.
 - `src/css/messages.ts`: every lint message.
-- `src/css-module.ts`, `src/css-errors.ts`: the virtual CSS modules and how lint errors are
-  handled (fail, report or notify).
+- `src/css-module.ts`, `src/css-errors.ts`: the virtual CSS modules (a sheet that puts itself on, or
+  only its table with `?table`) and how lint errors are handled (fail, report or notify).
 - `src/host-types.ts`: `hostTypes`, host schema to `host.d.ts` text.
 - `src/host-module.ts`: `virtual:orion-host` and writing `host.d.ts`.
 - `src/adapter-deps.ts`: per-adapter Vite settings (dedupe, pre-bundling, the Vue alias).

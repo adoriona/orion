@@ -141,6 +141,20 @@ Los errores se tratan de una de tres formas:
 Las dos últimas permiten comparar una hoja rota en el navegador y en el host: los dos dibujan las
 mismas reglas y muestran las mismas líneas.
 
+## Una hoja como tabla
+
+Una hoja importada se aplica en cuanto arranca la UI. Con `?table` el import solo da su tabla, y
+`setStyleSheet` la aplica con un nombre. Una hoja que toma un nombre ya usado reemplaza a la anterior
+y conserva su lugar en el orden, así que una UI puede cambiar todo su aspecto mientras corre:
+
+```ts
+import { setStyleSheet } from "@adoriona/orion-dom";
+import dark from "./dark.css?table";
+import light from "./light.css?table";
+
+const wear = (look: "dark" | "light") => setStyleSheet("look", look === "dark" ? dark : light);
+```
+
 ## Estilos en línea
 
 Un valor que la pantalla calcula mientras corre, como cuánto se llena una barra o dónde va una

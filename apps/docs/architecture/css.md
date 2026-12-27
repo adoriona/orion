@@ -139,6 +139,20 @@ Errors are handled in one of three ways:
 The last two let you compare a broken stylesheet in the browser and in the host: both draw the
 same rules and show the same lines.
 
+## A sheet as a table
+
+An imported sheet is on as soon as the UI starts. With `?table` the import only gives its table, and
+`setStyleSheet` puts it on under a name. A sheet that takes a name already in use replaces the one
+before and keeps its place in the order, so a UI can change its whole look while it runs:
+
+```ts
+import { setStyleSheet } from "@adoriona/orion-dom";
+import dark from "./dark.css?table";
+import light from "./light.css?table";
+
+const wear = (look: "dark" | "light") => setStyleSheet("look", look === "dark" ? dark : light);
+```
+
 ## Inline styles
 
 A value that a screen works out while it runs, such as how full a bar is or where a marker sits,
