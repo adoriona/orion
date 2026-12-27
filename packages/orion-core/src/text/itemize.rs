@@ -30,12 +30,13 @@ fn inherits_font(c: char) -> bool {
     c.is_whitespace() || INHERITING.iter().any(|&(lo, hi)| (lo..=hi).contains(&c))
 }
 
+fn covers(faces: &[FontFace], font: u16, c: char) -> bool {
+    let charmap = faces[font as usize].shaping.charmap();
+    charmap.map_unicode(c).is_some()
+}
+
 fn covering_font(faces: &[FontFace], chain: &[u16], c: char) -> Option<u16> {
-    let covers = |font: &u16| {
-        let charmap = faces[*font as usize].shaping.charmap();
-        charmap.map_unicode(c).is_some()
-    };
-    chain.iter().copied().find(covers)
+    chain.iter().copied().find(|&font| covers(faces, font, c))
 }
 
 pub(super) fn runs(faces: &[FontFace], chain: &[u16], text: &str, levels: &[Level]) -> Vec<Run> {
@@ -44,8 +45,10 @@ pub(super) fn runs(faces: &[FontFace], chain: &[u16], text: &str, levels: &[Leve
         let end = start + c.len_utf8();
         let rtl = levels[start].is_rtl();
         let current = runs.last().filter(|run| run.rtl == rtl).map(|run| run.font);
+        // A font cut down to one script may have no space.
+        let stays = |font| inherits_font(c) && (!c.is_whitespace() || covers(faces, font, c));
         let font = match current {
-            Some(font) if inherits_font(c) => font,
+            Some(font) if stays(font) => font,
             _ => covering_font(faces, chain, c)
                 .or(current)
                 .unwrap_or(chain[0]),
