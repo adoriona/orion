@@ -95,3 +95,19 @@ fn a_space_its_font_lacks_comes_from_another() {
     assert!(keys.iter().all(|(_, key)| key.font == 1 && key.glyph != 0));
     assert_eq!(keys.len(), 2);
 }
+
+#[test]
+fn a_font_added_later_draws_the_text_that_waited_for_it() {
+    let mut ui = Ui::new();
+    ui.add_font(LATIN).unwrap();
+    ui.set_viewport(400.0, 300.0, 1.0);
+    ui.apply_ops(r#"[["c",1,"span"],["t",2,"ส"],["i",1,2,null],["i",0,1,null]]"#)
+        .unwrap();
+    ui.update();
+    assert!(glyphs(&ui).iter().all(|(_, key)| key.glyph == 0));
+    ui.add_font(THAI).unwrap();
+    assert!(ui.update());
+    let keys = glyphs(&ui);
+    assert!(keys.iter().all(|(_, key)| key.font == 1 && key.glyph != 0));
+    assert!(!keys.is_empty());
+}

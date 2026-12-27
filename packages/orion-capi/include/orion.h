@@ -317,6 +317,18 @@ OrionStatus orion_set_image(OrionRuntime *runtime,
                             const uint8_t *rgba,
                             uint32_t *id);
 
+// The font that `family` and `weight` of a style ask for from now on, and that draws what the others
+// lack; `bytes` is a TrueType or OpenType file and is copied. Returns
+// `ORION_STATUS_ERROR` when it cannot be read.
+//
+// # Safety
+// `runtime` must be a live runtime; `bytes` readable for `len` bytes; `family` NUL-terminated UTF-8.
+OrionStatus orion_add_font(OrionRuntime *runtime,
+                           const uint8_t *bytes,
+                           size_t len,
+                           const char *family,
+                           uint16_t weight);
+
 // The current display list, valid until the next call to this function or `orion_update`. After
 // a crash it is the last one this function returned.
 //

@@ -182,3 +182,29 @@ pub unsafe extern "C" fn orion_set_image(
         })
     }
 }
+
+/// The font that `family` and `weight` of a style ask for from now on, and that draws what the others
+/// lack; `bytes` is a TrueType or OpenType file and is copied. Returns
+/// `ORION_STATUS_ERROR` when it cannot be read.
+///
+/// # Safety
+/// `runtime` must be a live runtime; `bytes` readable for `len` bytes; `family` NUL-terminated UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn orion_add_font(
+    runtime: *mut OrionRuntime,
+    bytes: *const u8,
+    len: usize,
+    family: *const c_char,
+    weight: u16,
+) -> OrionStatus {
+    unsafe {
+        with(runtime, |r| {
+            let family = text(family)?;
+            let bytes = std::slice::from_raw_parts(bytes, len);
+            r.runtime
+                .ui
+                .add_font_face(bytes, family, weight)
+                .map_err(|e| e.to_string())
+        })
+    }
+}

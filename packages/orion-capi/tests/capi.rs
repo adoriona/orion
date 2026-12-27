@@ -6,6 +6,8 @@ use orion_capi::*;
 mod common;
 use common::*;
 
+const THAI: &[u8] = include_bytes!("../../fonts/NotoSansThai-Regular.ttf");
+
 #[test]
 fn first_frame_paints_rects_and_glyphs() {
     let runtime = counter();
@@ -229,4 +231,21 @@ fn a_hanging_community_ui_reports_limit_exceeded() {
     assert!(last_error(&runtime).contains("limit"));
     let again = unsafe { orion_update(runtime.0, 16.0, ptr::null_mut()) };
     assert_eq!(again, OrionStatus::LimitExceeded);
+}
+
+#[test]
+fn a_font_can_come_after_the_bundle() {
+    let runtime = counter();
+    let add = |bytes: &[u8]| unsafe {
+        orion_add_font(
+            runtime.0,
+            bytes.as_ptr(),
+            bytes.len(),
+            c"Thai".as_ptr(),
+            400,
+        )
+    };
+    assert_eq!(add(THAI), OrionStatus::Ok);
+    assert_eq!(add(b"no font"), OrionStatus::Error);
+    assert!(!last_error(&runtime).is_empty());
 }

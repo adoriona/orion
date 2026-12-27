@@ -136,6 +136,7 @@ mod tests {
                 orion_reply(runtime, 1, text, ptr::null()),
                 orion_grant_permissions(runtime, 0),
                 orion_set_image(runtime, text, 1, 1, ptr::null(), id),
+                orion_add_font(runtime, text.cast(), 0, text, 400),
             ]
         };
         assert!(statuses.iter().all(|&s| s == OrionStatus::Crashed));

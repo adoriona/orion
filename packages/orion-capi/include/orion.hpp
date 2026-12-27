@@ -233,6 +233,12 @@ class Runtime {
     return id;
   }
 
+  // A font for text laid out from now on; `bytes` is a TrueType or OpenType file.
+  void add_font(const std::uint8_t* bytes, std::size_t length, std::string_view family,
+                std::uint16_t weight = 400) {
+    check(orion_add_font(get(), bytes, length, std::string(family).c_str(), weight));
+  }
+
   std::optional<std::string> text_by_class(std::string_view class_name) {
     const char* text = orion_text_by_class(get(), std::string(class_name).c_str());
     if (!text) return std::nullopt;
