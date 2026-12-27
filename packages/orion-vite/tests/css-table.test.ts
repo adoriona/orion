@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { cssErrorSink } from "../src/css-errors.ts";
 import { loadCssModule, resolveCssImport } from "../src/css-module.ts";
+import type { RewriteCss } from "../src/options.ts";
 
 const context = {
   addWatchFile: () => undefined,
@@ -14,12 +15,12 @@ const context = {
   },
 };
 
-function moduleOf(source: string, css: string): string | undefined {
+function moduleOf(source: string, css: string, rewrite?: RewriteCss): string | undefined {
   const folder = mkdtempSync(join(tmpdir(), "orion-table-"));
   try {
     writeFileSync(join(folder, "app.css"), css);
     const id = resolveCssImport(source, join(folder, "app.ts"));
-    return id && loadCssModule(context, id, folder, cssErrorSink("build"), {});
+    return id && loadCssModule(context, id, folder, cssErrorSink("build"), { rewrite });
   } finally {
     rmSync(folder, { recursive: true });
   }
@@ -41,4 +42,15 @@ test("a table has the pictures and the errors of its sheet", () => {
 
 test("any other query is left to Vite", () => {
   assert.equal(moduleOf("./app.css?raw", ".a { width: 4px; }"), undefined);
+});
+
+test("the app can rewrite a sheet for what its import asks", () => {
+  const inks: Record<string, string> = { dark: "#fff", light: "#000" };
+  const rewrite: RewriteCss = (source, file, query) => {
+    assert.match(file, /app\.css$/);
+    return source.replace("$ink", inks[query.get("look") ?? "light"]);
+  };
+  const css = ".a { color: $ink; }";
+  assert.match(moduleOf("./app.css?table&look=dark", css, rewrite) ?? "", /\[1,1,1,1\]/);
+  assert.match(moduleOf("./app.css", css, rewrite) ?? "", /\[0,0,0,1\]/);
 });

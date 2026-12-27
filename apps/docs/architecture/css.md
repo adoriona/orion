@@ -153,6 +153,10 @@ import light from "./light.css?table";
 const wear = (look: "dark" | "light") => setStyleSheet("look", look === "dark" ? dark : light);
 ```
 
+Two looks that only differ in a few values can share one sheet. The plugin's `rewriteCss` option gets
+the source, the file and the query of the import, and returns what is compiled, so `$ink` can be one
+colour in `./app.css?table&look=dark` and another one without it.
+
 ## Inline styles
 
 A value that a screen works out while it runs, such as how full a bar is or where a marker sits,

@@ -155,6 +155,10 @@ import light from "./light.css?table";
 const wear = (look: "dark" | "light") => setStyleSheet("look", look === "dark" ? dark : light);
 ```
 
+Dos aspectos que solo cambian en unos valores pueden compartir una hoja. La opción `rewriteCss` del
+plugin recibe el código, el archivo y la consulta del import, y devuelve lo que se compila, así que
+`$ink` puede ser un color en `./app.css?table&look=dark` y otro sin ella.
+
 ## Estilos en línea
 
 Un valor que la pantalla calcula mientras corre, como cuánto se llena una barra o dónde va una

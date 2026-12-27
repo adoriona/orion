@@ -8,6 +8,7 @@ import { formatErrors } from "./css/format-errors.ts";
 import type { CompileTarget, StyleTable } from "./css/types.ts";
 import { importedPictures } from "./css-pictures.ts";
 import { cssLintFailed } from "./messages.ts";
+import type { RewriteCss } from "./options.ts";
 
 // The virtual id must not end in .css, or Vite's own CSS plugins would take it.
 const PREFIX = "\0orion-css:";
@@ -73,12 +74,14 @@ export function loadCssModule(
   id: string,
   root: string,
   sink: CssErrorSink,
-  target: CompileTarget,
+  { rewrite, ...target }: CompileTarget & { rewrite?: RewriteCss },
 ) {
   if (!id.startsWith(PREFIX)) return;
   const { file, query } = sheetOf(id);
   context.addWatchFile(file);
-  const { table, errors } = compileCss(readFileSync(file, "utf8"), target);
+  const written = readFileSync(file, "utf8");
+  const source = rewrite ? rewrite(written, file, new URLSearchParams(query)) : written;
+  const { table, errors } = compileCss(source, target);
   const key = relative(root, file) + query;
   const text = errors.length > 0 ? formatErrors(key, errors) : null;
   sink.diagnostics.delete(key);

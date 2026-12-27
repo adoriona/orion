@@ -32,7 +32,7 @@ export default function orion(options: OrionOptions = {}): Plugin {
   const entry = options.entry ?? DEFAULT_ENTRY;
   let fonts: BundleFont[] = [];
   const contract = options.contract ?? CONTRACT_VERSION;
-  const { permissions, hostApi } = options;
+  const { permissions, hostApi, rewriteCss: rewrite } = options;
   const unknown = permissions?.find((name) => !PERMISSIONS.includes(name));
   if (unknown) throw new Error(unknownPermission(unknown, PERMISSIONS));
   const host: HostFiles = {
@@ -69,7 +69,7 @@ export default function orion(options: OrionOptions = {}): Plugin {
       return (
         loadHostModule(id, root(), host) ??
         (config.command === "build" ? loadPicture(this, id) : undefined) ??
-        loadCssModule(this, id, root(), cssErrors, { contract, fonts })
+        loadCssModule(this, id, root(), cssErrors, { contract, fonts, rewrite })
       );
     },
     hotUpdate({ file }) {
