@@ -90,6 +90,7 @@ pub(crate) struct TextStyle {
     pub weight: u16,
     pub size: f32,
     pub line_height: f32,
+    pub letter_spacing: f32,
     pub direction: Direction,
     pub white_space: WhiteSpace,
 }
@@ -101,6 +102,7 @@ struct LayoutKey {
     weight: u16,
     size: u32,
     line_height: u32,
+    letter_spacing: u32,
     max_width: Option<u32>,
     direction: Direction,
     white_space: WhiteSpace,
@@ -154,6 +156,7 @@ impl Fonts {
             weight: style.weight,
             size: style.size.to_bits(),
             line_height: style.line_height.to_bits(),
+            letter_spacing: style.letter_spacing.to_bits(),
             max_width: max_width.map(f32::to_bits),
             direction: style.direction,
             white_space: style.white_space,

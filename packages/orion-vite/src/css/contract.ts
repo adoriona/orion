@@ -20,6 +20,7 @@ const GRID_LINES = ["column", "row"].flatMap((axis) => [
 const LAYERS_AND_GRID = [
   "z-index",
   "white-space",
+  "letter-spacing",
   "image-rendering",
   "text-overflow",
   "pointer-events",
@@ -78,7 +79,6 @@ export const KEYFRAMES_SINCE = 4;
 
 export const CONTRACT_LATER = new Set([
   "font-style",
-  "letter-spacing",
   "text-transform",
   "text-shadow",
   "aspect-ratio",

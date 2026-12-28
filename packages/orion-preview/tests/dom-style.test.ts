@@ -85,7 +85,8 @@ test("table values become CSS text the way the core reads them", () => {
   assert.equal(css("lengthPercentageAuto", "auto", "max-width"), "none");
   assert.equal(css("lengthPercentage", "auto", "padding-top"), undefined);
   assert.equal(css("color", { color: [1, 0.5, 0, 0.25] }, "color"), "rgba(255, 128, 0, 0.25)");
-  assert.equal(css("radius", 6, "border-radius"), "6px");
+  assert.equal(css("length", 6, "border-radius"), "6px");
+  assert.equal(css("length", { em: 0.2 }, "letter-spacing"), "0.2em");
   assert.equal(css("factor", { em: 2 }, "flex-grow"), "40");
   assert.equal(css("opacity", 3, "opacity"), "1");
   assert.equal(css("lineHeight", { px: 30 }, "line-height"), "1.5");

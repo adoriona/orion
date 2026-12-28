@@ -2,8 +2,8 @@ use std::collections::HashMap;
 
 use harfrust::{Buffer, Direction, Script, ShapeOptions, ShapePlan, ShaperFont};
 
-use super::FontFace;
 use super::itemize::Run;
+use super::{FontFace, TextStyle};
 
 pub(crate) type ShapePlans = HashMap<(u16, bool, Option<Script>), ShapePlan>;
 
@@ -22,7 +22,7 @@ pub(super) fn shape_run(
     plans: &mut ShapePlans,
     text: &str,
     run: &Run,
-    size: f32,
+    style: &TextStyle,
 ) -> Vec<ShapedGlyph> {
     let Some(face) = faces.get(run.font as usize) else {
         return Vec::new();
@@ -38,22 +38,32 @@ pub(super) fn shape_run(
     buffer.set_direction(direction);
     buffer.guess_segment_properties();
     let script = buffer.script();
+    let spacing = match script {
+        Some(Script::ARABIC) => 0.0,
+        _ => style.letter_spacing,
+    };
     let plan = plans
         .entry((run.font, run.rtl, script))
         .or_insert_with(|| ShapePlan::new(&face.shaping, direction, script, None, &[]));
     if harfrust::shape(&font, &mut buffer, ShapeOptions::new().plan(Some(plan))).is_err() {
         return Vec::new();
     }
-    let scale = size / f32::from(face.shaping.units_per_em());
-    buffer
-        .glyph_infos()
+    let scale = style.size / f32::from(face.shaping.units_per_em());
+    let infos = buffer.glyph_infos();
+    let ends_cluster = |i: usize| {
+        infos
+            .get(i + 1)
+            .is_none_or(|n| n.cluster != infos[i].cluster)
+    };
+    infos
         .iter()
         .zip(buffer.glyph_positions())
-        .map(|(info, pos)| ShapedGlyph {
+        .enumerate()
+        .map(|(i, (info, pos))| ShapedGlyph {
             font: run.font,
             glyph: info.glyph_id as u16,
             cluster: run.range.start + info.cluster as usize,
-            advance: pos.x_advance as f32 * scale,
+            advance: pos.x_advance as f32 * scale + if ends_cluster(i) { spacing } else { 0.0 },
             x_offset: pos.x_offset as f32 * scale,
             y_offset: pos.y_offset as f32 * scale,
         })

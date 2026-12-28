@@ -43,7 +43,7 @@ const lengthPercentageAuto: Convert = (value, context) =>
     ? (AUTO_LENGTH.get(context.property) ?? AUTO)
     : lengthPercentage(value, context);
 
-const radius: Convert = (value) => {
+const length: Convert = (value) => {
   if (value.kind === "em") return em(value.amount);
   return value.kind === "px" || value.kind === "number" ? px(value.amount) : undefined;
 };
@@ -92,7 +92,7 @@ const CONVERTERS: Record<ValueKind, Convert> = {
   dimension: lengthPercentageAuto,
   lengthPercentageAuto,
   lengthPercentage,
-  radius,
+  length,
   factor,
   opacity,
   color,

@@ -95,7 +95,7 @@ fn paragraph(
     let runs = itemize::runs(faces, chain, text, &bidi.levels);
     let glyphs = runs
         .iter()
-        .map(|run| shape_run(faces, plans, text, run, style.size))
+        .map(|run| shape_run(faces, plans, text, run, style))
         .collect();
     let shaped = Shaped { text, runs, glyphs };
     let prefix = advance_prefix(&shaped);

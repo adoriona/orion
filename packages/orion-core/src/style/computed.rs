@@ -60,6 +60,7 @@ pub(crate) struct ComputedStyle {
     pub font_families: Rc<str>,
     pub font_weight: u16,
     pub line_height: LineHeight,
+    pub letter_spacing: f32,
     pub text_align: TextAlign,
     pub white_space: WhiteSpace,
     pub text_overflow: TextOverflow,
@@ -96,6 +97,7 @@ impl Default for ComputedStyle {
             font_families: Rc::default(),
             font_weight: NORMAL_WEIGHT,
             line_height: DEFAULT_LINE_HEIGHT,
+            letter_spacing: 0.0,
             text_align: TextAlign::Start,
             white_space: WhiteSpace::NORMAL,
             text_overflow: TextOverflow::Clip,
@@ -128,6 +130,7 @@ impl ComputedStyle {
     fn same_font(&self, other: &Self) -> bool {
         self.font_size == other.font_size
             && self.line_height == other.line_height
+            && self.letter_spacing == other.letter_spacing
             && self.font_weight == other.font_weight
             && self.font_families == other.font_families
     }
@@ -157,6 +160,7 @@ impl ComputedStyle {
             font_families: Rc::clone(&parent.font_families),
             font_weight: parent.font_weight,
             line_height: parent.line_height,
+            letter_spacing: parent.letter_spacing,
             text_align: parent.text_align,
             white_space: parent.white_space,
             takes_pointer: parent.takes_pointer,

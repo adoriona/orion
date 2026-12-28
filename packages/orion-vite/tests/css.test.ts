@@ -81,6 +81,9 @@ test("shorthands expand through the property table", () => {
   ]);
   assert.deepEqual(expandDeclaration("position", "static"), [["position", "relative"]]);
   assert.deepEqual(expandDeclaration("line-height", "1.5"), [["line-height", 1.5]]);
+  assert.deepEqual(expandDeclaration("letter-spacing", "0.1em"), [["letter-spacing", { em: 0.1 }]]);
+  assert.deepEqual(expandDeclaration("letter-spacing", "normal"), [["letter-spacing", 0]]);
+  assert.throws(() => expandDeclaration("letter-spacing", "10%"));
   assert.deepEqual(expandDeclaration("border-style", "solid"), []);
   assert.throws(() => expandDeclaration("width", "1px 2px"), /width takes one value/);
   assert.deepEqual(expandDeclaration("overflow", "hidden auto"), [

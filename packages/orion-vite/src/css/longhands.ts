@@ -26,6 +26,11 @@ export const borderRadius: Expander = ({ prop, tokens, single }) => {
   return [[prop, parseLength(single(), { percent: false })]];
 };
 
+export const letterSpacing: Expander = ({ prop, single }) => {
+  const t = single();
+  return [[prop, t === "normal" ? 0 : parseLength(t, { percent: false })]];
+};
+
 export const color: Expander = ({ prop, single }) => [[prop, parseColor(single())]];
 
 export const zIndex: Expander = ({ prop, single }) => {

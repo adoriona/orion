@@ -126,6 +126,7 @@ fn apply_paint(style: &mut ComputedStyle, property: Property, value: &Value, em:
         }
         Property::FontWeight => set(&mut style.font_weight, value.px(em).map(|w| w as u16)),
         Property::LineHeight => set(&mut style.line_height, line_height(value, em)),
+        Property::LetterSpacing => style.letter_spacing = value.px(em).unwrap_or(0.0),
         Property::TextAlign => set(
             &mut style.text_align,
             lookup(keywords::TEXT_ALIGN, value.keyword()),

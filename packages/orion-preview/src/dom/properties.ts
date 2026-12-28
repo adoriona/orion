@@ -3,7 +3,7 @@ export type ValueKind =
   | "dimension"
   | "lengthPercentageAuto"
   | "lengthPercentage"
-  | "radius"
+  | "length"
   | "factor"
   | "opacity"
   | "color"
@@ -51,11 +51,12 @@ export const PROPERTY_KINDS: ReadonlyMap<string, ValueKind> = new Map<string, Va
   ["background-color", "color"],
   ["color", "color"],
   ["border-color", "color"],
-  ["border-radius", "radius"],
+  ["border-radius", "length"],
   ["font-size", "fontSize"],
   ["font-family", "fontFamily"],
   ["font-weight", "factor"],
   ["line-height", "lineHeight"],
+  ["letter-spacing", "length"],
   ["text-align", "keyword"],
   ["direction", "keyword"],
   ["overflow-x", "keyword"],
