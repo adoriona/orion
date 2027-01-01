@@ -1,5 +1,6 @@
 import { badStyleValue, unsupportedStyle } from "./messages.ts";
 import { STYLE_PARSERS, type StyleValue } from "./style-values.ts";
+import { type Motion, motionText, motionValue } from "./transform-values.ts";
 import { warnOnce } from "./warn-once.ts";
 
 type StyleName = keyof typeof STYLE_PARSERS;
@@ -39,7 +40,7 @@ const propsOf = (style: StyleProps): Readonly<Record<string, StyleInput>> =>
 
 /** What one element says of itself, on top of its style sheets: STYLE_PARSERS has the list. */
 class InlineStyle {
-  readonly #values = new Map<StyleName, string>();
+  readonly #values = new Map<StyleName, string | readonly Motion[]>();
   readonly #send: Send;
 
   constructor(send: Send) {
@@ -58,16 +59,26 @@ class InlineStyle {
     this.#send(name, parsed);
   }
 
+  /** `transform` in numbers, for code that moves things on every frame: no text is written or read. */
+  setTransform(...steps: Motion[]): void {
+    const value = motionValue(steps);
+    if (!value) return warnOnce("transform", badStyleValue("transform", motionText(steps)));
+    this.#values.set("transform", steps);
+    this.#send("transform", value);
+  }
+
   removeProperty(property: string): void {
     this.setProperty(property, null);
   }
 
   getPropertyValue(property: string): string {
-    return this.#values.get(NAME_OF.get(property) as StyleName) ?? "";
+    const value = this.#values.get(NAME_OF.get(property) as StyleName) ?? "";
+    return typeof value === "string" ? value : motionText(value);
   }
 
   get cssText(): string {
-    return [...this.#values].map(([name, text]) => `${name}: ${text};`).join(" ");
+    const names = [...this.#values.keys()];
+    return names.map((name) => `${name}: ${this.getPropertyValue(name)};`).join(" ");
   }
 
   set cssText(text: string) {

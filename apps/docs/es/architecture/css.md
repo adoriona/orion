@@ -176,6 +176,14 @@ renderizar. Es la forma más barata de mover algo en cada frame:
 marker.current.style.transform = `translate(${x}px, ${y}px)`;
 ```
 
+Con muchos elementos a la vez, `setTransform` recibe los mismos pasos en números (píxeles, grados y
+factores), así que no se escribe ni se lee ningún texto. Siempre escribe: llámalo cuando algo se haya
+movido.
+
+```tsx
+marker.current.style.setTransform(["translate", x, y], ["rotate", 45], ["scale", 1.2, 1.2]);
+```
+
 - **Posición**: `top`, `right`, `bottom`, `left`.
 - **Tamaño**: `width`, `height` y sus formas `min-` y `max-`.
 - **`font-size`** y **`z-index`**, con las mismas reglas que en una hoja de estilos.

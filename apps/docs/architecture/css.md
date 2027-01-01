@@ -174,6 +174,13 @@ render. That is the cheapest way to move something on every frame:
 marker.current.style.transform = `translate(${x}px, ${y}px)`;
 ```
 
+With many elements at once, `setTransform` takes the same steps as numbers (pixels, degrees and
+factors), so no text is written and read again. It always writes: call it when something has moved.
+
+```tsx
+marker.current.style.setTransform(["translate", x, y], ["rotate", 45], ["scale", 1.2, 1.2]);
+```
+
 - **Position**: `top`, `right`, `bottom`, `left`.
 - **Size**: `width`, `height`, and their `min-` and `max-` forms.
 - **`font-size`** and **`z-index`**, with the same rules as in a style sheet.

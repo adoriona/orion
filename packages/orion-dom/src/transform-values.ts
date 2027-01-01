@@ -4,6 +4,12 @@ type Move = { translate: Length[] };
 export type TransformStep = Move | { call: [name: string, ...args: number[]] };
 export type TransformValue = TransformStep | { list: TransformStep[] };
 
+/** One step of a transform in numbers: px, degrees and factors. */
+export type Motion =
+  | readonly [name: "translate", x: number, y: number]
+  | readonly [name: "scale", x: number, y: number]
+  | readonly [name: "rotate", degrees: number];
+
 interface TransformFunction {
   most: number;
   read(args: string[]): TransformStep | undefined;
@@ -12,6 +18,9 @@ interface TransformFunction {
 const NONE = "none";
 const LIST = /^(?:\w+\([^()]+\)\s*)+$/;
 const FUNCTION = /(\w+)\(([^()]+)\)/g;
+const PLAIN =
+  /(translate|scale|rotate)\((-?\d+(?:\.\d+)?)(px|deg|)(?:, (-?\d+(?:\.\d+)?)(px|))?\) ?/y;
+const PLAIN_UNITS: Record<string, string> = { translate: "px", scale: "", rotate: "deg" };
 const ANGLE = /^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)(deg|grad|rad|turn)$/;
 const DEGREES: Record<string, number> = { deg: 1, grad: 0.9, rad: 180 / Math.PI, turn: 360 };
 const PERCENT = 100;
@@ -51,15 +60,54 @@ function step(name: string, body: string): TransformStep | undefined {
   return known && args.length <= known.most && !args.includes("") ? known.read(args) : undefined;
 }
 
+function asValue(steps: TransformStep[]): TransformValue | undefined {
+  const [first] = steps;
+  if (!first) return undefined;
+  return steps.length === 1 && "translate" in first ? first : { list: steps };
+}
+
+export function motionValue(steps: readonly Motion[]): TransformValue | undefined {
+  const read: TransformStep[] = [];
+  for (const one of steps) {
+    const [name, x, y = 0] = one;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
+    read.push(name === "translate" ? { translate: [{ px: x }, { px: y }] } : { call: [...one] });
+  }
+  return asValue(read);
+}
+
+export const motionText = (steps: readonly Motion[]): string =>
+  steps
+    .map(([name, ...args]) => `${name}(${args.map((arg) => arg + PLAIN_UNITS[name]!).join(", ")})`)
+    .join(" ");
+
+/** What code that moves things on every frame writes, in one pass; the rest is left to the long way. */
+function plain(text: string): TransformValue | undefined {
+  const steps: TransformStep[] = [];
+  for (PLAIN.lastIndex = 0; PLAIN.lastIndex < text.length;) {
+    const found = PLAIN.exec(text);
+    if (!found) return undefined;
+    const [, name = "", first, unit, second, secondUnit = unit] = found;
+    if (unit !== PLAIN_UNITS[name] || secondUnit !== unit) return undefined;
+    const x = Number(first);
+    if (name === "rotate") steps.push({ call: [name, x] });
+    else if (name === "scale")
+      steps.push({ call: [name, x, second === undefined ? x : Number(second)] });
+    else steps.push({ translate: [{ px: x }, { px: Number(second ?? 0) }] });
+  }
+  return asValue(steps);
+}
+
 export function transform(value: string | number): TransformValue | undefined {
   const text = String(value);
   if (text === NONE) return { translate: [ZERO, ZERO] };
+  const known = plain(text);
+  if (known) return known;
   if (!LIST.test(text)) return undefined;
   const found = [...text.matchAll(FUNCTION)].map(([, name = "", body = ""]) => step(name, body));
   const steps = found.filter((one) => one !== undefined);
   if (steps.length < found.length) return undefined;
-  const [first] = steps;
-  return steps.length === 1 && first && "translate" in first ? first : { list: steps };
+  return asValue(steps);
 }
 
 const CENTRE = "center";

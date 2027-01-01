@@ -129,6 +129,28 @@ test("names and values outside the list warn once and change nothing", (context)
   );
 });
 
+test("a transform in numbers is the same as its text", (context) => {
+  const { id, style } = box();
+  style.setTransform(["translate", 12.5, -3], ["rotate", -8], ["scale", 1.2, 1]);
+  const sent = ops();
+  const text = "translate(12.5px, -3px) rotate(-8deg) scale(1.2, 1)";
+  assert.equal(style.transform, text);
+  assert.equal(style.cssText, `transform: ${text};`);
+  const other = box();
+  other.style.transform = text;
+  assert.deepEqual(sent, [["y", id, "transform", ops()[0]?.[3]]]);
+  style.setTransform(["translate", 1, 2]);
+  assert.deepEqual(ops(), [["y", id, "transform", { translate: [{ px: 1 }, { px: 2 }] }]]);
+  quiet(context);
+  style.setTransform(["rotate", Number.NaN]);
+  style.setTransform();
+  assert.deepEqual(ops(), []);
+  assert.equal(style.transform, "translate(1px, 2px)");
+  style.transform = null;
+  assert.deepEqual(ops(), [["y", id, "transform", null]]);
+  assert.equal(style.transform, "");
+});
+
 test("a removed element takes no more styles", () => {
   const element = document.root.appendChild(box());
   element.remove();
