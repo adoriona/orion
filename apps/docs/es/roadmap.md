@@ -11,8 +11,9 @@ sobre un canvas).
 Prueba: un contador en React a 60 fps, con el CSS recargando en el canvas sin perder el estado.
 Pasada en Linux.
 
-**Pendiente: Android.** rquickjs no trae bindings precompilados para Android, así que el build
-necesita bindgen y el NDK de Android. Esa preparación todavía no está hecha.
+**Pendiente: Android.** rquickjs no trae bindings precompilados para Android, así que se generan
+durante el build con bindgen, que necesita libclang y las cabeceras del NDK de Android. La librería
+todavía no ha corrido en un teléfono.
 
 ## O1. Primera UI real (hecha)
 
