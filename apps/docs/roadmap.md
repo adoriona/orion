@@ -10,8 +10,9 @@ component through the wgpu demo, and the preview prototype (Vite and the WASM co
 Test: a React counter at 60 fps, with CSS reloading on the canvas without losing state. Passed on
 Linux.
 
-**Pending: Android.** rquickjs ships no prebuilt bindings for Android, so the build needs bindgen
-and the Android NDK. That setup is not done yet.
+**Pending: Android.** rquickjs ships no prebuilt bindings for Android, so they are generated during
+the build with bindgen, which needs libclang and the headers of the Android NDK. The library has not
+run on a phone yet.
 
 ## O1. First real UI (done)
 

@@ -13,5 +13,9 @@ png.workspace = true
 rquickjs.workspace = true
 serde_json.workspace = true
 
+# rquickjs ships no bindings for Android, so they are generated at build time with the NDK's headers.
+[target.'cfg(target_os = "android")'.dependencies]
+rquickjs = { workspace = true, features = ["bindgen"] }
+
 [lints]
 workspace = true
